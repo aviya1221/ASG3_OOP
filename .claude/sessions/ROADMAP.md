@@ -43,7 +43,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Goal:** `docs/05-optimization-problem.md`.
 - **Read:** the brief (problem statement, features), `docs/05-optimization-problem.md`, the class JSON schema if available.
 - **Done:** objective formula for total waiting time (call → arrival), constraints, online setting; 0 errors.
-- **Decide here:** the full-car case (checklist, doc 05): a passenger who finds the car full re-presses and becomes a new request. Does the metric count their wait from the original call or the new one?
+- **Decided:** full-car case (checklist, doc 05): the passenger re-presses and becomes a new request; the simulator links it to the original (`retry_of`), and the wait is counted from the original call. The allocator does not know about the link. Write this in the assumptions; the field itself goes into doc 08 (S6).
 - **Handoff:**
 
 ### S4: High-level design / SDD (To Do 3) ⬜ (needs S3)
