@@ -1,0 +1,113 @@
+# Session Roadmap: one topic per session (Ex3: Smart Elevator Allocation)
+
+Checklist: [TODO.md](../../TODO.md). Assignment brief: `I2SE_Exe3.docx (1).md` (repository root). Each session handles **one card only**.
+
+## Session protocol
+**Opening** (paste into a new session):
+> Read `.claude/sessions/ROADMAP.md` and do card `S<n>` only. Read only the files listed in the card's "Read" field.
+
+**Closing** (at the end of every session):
+1. Small commits with the `frequent-commit` skill. Every documentation change also goes through `lecturer-doc-check`.
+2. Tick the matching item in `TODO.md`, if there is one.
+3. Update this card: set the status to ✅ and fill in "Handoff" (5 lines max: what was built, important decisions, what is still open).
+4. The `session-handoff` skill says when to switch sessions and prints the next prompt.
+
+**Rules**
+- If the scope grows beyond the card, **open a new card** instead of continuing in the same session.
+- Hitting the card's timebox → stop, write a Handoff, and split the card.
+- Documentation-only cards can run on a cheaper model (`/model`). Design and code cards stay on the strong model.
+
+Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the lecturer or a class decision (the card says which)
+
+---
+
+### S0: Setup 🔄 (small)
+- **Goal:** git repo connected to `https://github.com/aviya1221/ASG3_OOP.git`, the three skills adapted from Ex4, documentation skeleton with lecturer guideline blocks, `TODO.md` mapped to the 12 To Do items.
+- **Read:** `TODO.md`, `docs/README.md`.
+- **Done:** `check_docs.py` = 0 errors; first commit pushed.
+- **Handoff:** Skeleton and skills are in place; `guidelines.lock.json` recorded. All 16 setup decisions reviewed with the user: no F7 (no sensors), 3D demo doc added, no reassignment, deterministic allocator, the assignment brief stays local (gitignored). Still open: first commit + push.
+
+### S1: Docs: README + SoW ⬜ (needs S0)
+- **Goal:** README Problem Statement + Scope; `docs/02-SoW.md` (D-1..D-7, M1..M3, risks, RACI).
+- **Read:** the brief, `README.md`, `docs/02-SoW.md`.
+- **Done:** `check_docs.py` = 0 errors.
+- **Handoff:**
+
+### S2: Docs: SRS + use cases ⬜ (needs S1)
+- **Goal:** `docs/03-SRS.md` (F0..F6, NFRs, data dictionary, traceability matrix), `docs/04-use-cases.md`.
+- **Read:** those two files, `docs/02-SoW.md`, `docs/README.md` (feature ranges).
+- **Done:** `check_docs.py` = 0 errors; every REQ traces to a D-n.
+- **Handoff:**
+
+### S3: Optimization problem (To Do 2) ⬜ (needs S0; best after S2)
+- **Goal:** `docs/05-optimization-problem.md`.
+- **Read:** the brief (problem statement, features), `docs/05-optimization-problem.md`, the class JSON schema if available.
+- **Done:** objective formula for total waiting time (call → arrival), constraints, online setting; 0 errors.
+- **Decide here:** the full-car case (checklist, doc 05): a passenger who finds the car full re-presses and becomes a new request. Does the metric count their wait from the original call or the new one?
+- **Handoff:**
+
+### S4: High-level design / SDD (To Do 3) ⬜ (needs S3)
+- **Goal:** Part A of `docs/06-design.md`: components for simulator + ESP32, PC ↔ ESP32 interface, deployment, requirement allocation.
+- **Read:** `docs/06-design.md`, `docs/03-SRS.md`, the S3 Handoff.
+- **Done:** every REQ allocated to an `SDD §2.n`; 0 errors.
+- **Handoff:**
+
+### S5: Low-level design / EDD (To Do 4) ⬜ (needs S4)
+- **Goal:** Part B of `docs/06-design.md`: class diagram with main public methods and parameters, `EDD-<Name>` blocks, sequence and state diagrams.
+- **Read:** `docs/06-design.md`, the S4 Handoff.
+- **Done:** no "class shows no public method" WARN; 0 errors.
+- **Handoff:**
+
+### S6: Data formats + class JSON schema (To Do 6, 7, 10 docs) ⬜ (needs S3)
+- **Goal:** put the class-agreed JSON schema in `schemas/`, a default `config/simulation.json`, and `docs/08-data-formats.md` (parameters, request list, generator, output format, examples).
+- **Read:** `docs/08-data-formats.md`, the schema file, `check_docs.py` constants (`REQUEST_COLUMNS`, `ELEVATOR_COLUMNS`).
+- **Done:** every JSON field documented; sample files pass `check_docs.py`.
+- **Handoff:**
+
+### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
+- **Goal:** `docs/07-allocation-method.md`: baseline(s), proposed method, cost function, pseudocode, complexity, ESP32 constraints, ADRs, evaluation plan.
+- **Read:** `docs/05-optimization-problem.md`, `docs/07-allocation-method.md`, the S5 Handoff.
+- **Done:** 0 errors; method fits the ESP32 budget on paper.
+- **Handoff:**
+
+### S8: Simulator, generator, allocation, GUI, output (To Do 7, 8, 10 code) ⬜ (needs S5, S6, S7)
+- **Goal:** request generator, simulation engine, allocation method(s), 3D GUI, output writer. Expect to split (S8a generator + engine, S8b allocation + output, S8c 3D GUI).
+- **Read:** `docs/06-design.md` Part B, `docs/08-data-formats.md`, `docs/07-allocation-method.md`.
+- **Done:** a scenario runs end to end and writes the To Do 10 output to `results/`.
+- **Handoff:**
+
+### S9: Testing strategy (To Do 9 docs) ⬜ (needs S5)
+- **Goal:** `docs/09-STP-STD.md` (STP + TC-001..TC-nnn).
+- **Read:** `docs/09-STP-STD.md`, `docs/03-SRS.md`, `docs/06-design.md` class diagram.
+- **Done:** no requirement Gap WARN; 0 errors.
+- **Handoff:**
+
+### S10: Test implementation + benchmark runs ⬜ (needs S8, S9)
+- **Goal:** automated tests per the STD; run the evaluation scenarios.
+- **Read:** `docs/09-STP-STD.md`, the S8 Handoff.
+- **Done:** tests green; results in `results/`.
+- **Handoff:**
+
+### S11: ESP32 + BLE/WiFi link (To Do 11) ⬜ (needs S7, S8)
+- **Goal:** allocation on the ESP32 under `firmware/`; PC simulator sends each src-target request and receives the allocation; hardware-in-the-loop run.
+- **Read:** `firmware/README.md`, `docs/06-design.md` (protocol, EDD-Firmware, EDD-Link), the S8 Handoff.
+- **Done:** HIL run gives the same allocation as the PC run within the time budget.
+- **Open decision (from S0 review):** does the ESP32 use the same allocation component as the PC, or its own implementation? Decide at the start of this card.
+- **Handoff:**
+
+### S12: Demo plan (3D simulation) ⬜ (needs S8)
+- **Goal:** `docs/10-demo-plan.md`: demo script tied to UC/REQ, demo data, rehearsals, backup recording.
+- **Read:** `docs/10-demo-plan.md`, `docs/04-use-cases.md`, the S8 Handoff.
+- **Done:** 0 errors; one full rehearsal logged.
+- **Handoff:**
+
+### S13: Conclusion (To Do 12) ⬜ (needs S10, S11, S12)
+- **Goal:** `docs/11-conclusion.md`.
+- **Read:** `docs/11-conclusion.md`, `docs/02-SoW.md`, results.
+- **Done:** 0 errors.
+- **Handoff:**
+
+---
+
+## Recommended order
+S0, S1, S2, S3, S6, S4, S5, S7, S9, S8, S10, S11, S12, S13

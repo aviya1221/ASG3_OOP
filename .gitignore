@@ -1,0 +1,27 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local state (skills and sessions/ROADMAP.md stay tracked)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# The assignment brief stays local (team decision)
+/I2SE_Exe3*
+
+# ESP32 build output (PlatformIO / Arduino / ESP-IDF)
+.pio/
+firmware/**/build/
+# WiFi credentials stay local, never committed
+firmware/**/secrets.h
+firmware/**/credentials.h
