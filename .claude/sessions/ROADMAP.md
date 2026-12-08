@@ -34,11 +34,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Handoff:** README one-liner, Problem Statement and Scope filled; SoW complete (8/8 sections), 0 errors. D-1..D-7 have measurable criteria: 3 evaluation scenarios (up-peak, down-peak, inter-floor), generator reproducible per JSON + seed, ESP32 reply ≤ 200 ms and 100% match with the PC run. Out of scope adds: real elevator, real keypad/app, reassignment, ML prediction, non-waiting objectives, multi-building. Risks R-1..R-7 defined.
 - **Update after S1:** solo project, so RACI assigns every role to Aviya Cohen. The 200 ms ESP32 reply target was removed from D-6 (only the PC parity check stays); this and the 3 D-3 scenarios are tentative, so confirm them with the user before building NFRs on them. Gantt chart waits for the submission date. S2 must give every SoW in-scope item a `REQ-nn` traced to a `D-n`.
 
-### S2: Docs: SRS + use cases ⬜ (needs S1)
+### S2: Docs: SRS + use cases ✅ (needs S1)
 - **Goal:** `docs/03-SRS.md` (F0..F6, NFRs, data dictionary, traceability matrix), `docs/04-use-cases.md`.
 - **Read:** those two files, `docs/02-SoW.md`, `docs/README.md` (feature ranges).
 - **Done:** `check_docs.py` = 0 errors; every REQ traces to a D-n.
-- **Handoff:**
+- **Handoff:** SRS: 57 REQs (F0 REQ-01..08, F1 10..17, F2 20..25, F3 30..37, F4 40..48, F5 50..59, F6 60..67) + NFR-01..08, each with D-n and MoSCoW; data dictionary; matrix fills the Use case column, Design/Test columns wait for S4/S9. Use cases UC-01..UC-06 with error flows, use-case + 2 activity diagrams, 6 user stories. 0 errors, 0 warnings.
+- **Decisions:** no ESP32 latency NFR (user removed the 200 ms target); ESP32 timeout/retry count come from the run configuration (REQ-64/65), so S6 must add those fields. PC sends the elevator state with each request (REQ-62); S11 still decides shared vs. separate allocator code.
+- **Proposed numbers to confirm with the user:** NFR-06 (1,000 requests, 20 floors, 4 elevators, ≤ 60 s), NFR-07 (≥ 20 redraws/s), NFR-08 (Python 3.13). S3 needs from here: waiting time = arrival − original call time (REQ-52, REQ-17), online + final allocation (REQ-13, REQ-21).
 
 ### S3: Optimization problem (To Do 2) ⬜ (needs S0; best after S2)
 - **Goal:** `docs/05-optimization-problem.md`.
