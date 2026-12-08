@@ -49,53 +49,161 @@ docs/05-optimization-problem.md and docs/07-allocation-method.md.
 
 ## Introduction
 
-_TODO: purpose, scope, definitions, references (brief, papers)._
+**Purpose.** This document states what the smart elevator allocation system must do, in testable statements. It is written for the developer, the tester and the client (the course lecturer). It says what the system does, not how: the formal problem is in [05-optimization-problem.md](05-optimization-problem.md), the design in [06-design.md](06-design.md) and the allocation algorithm in [07-allocation-method.md](07-allocation-method.md).
+
+**Scope.** The system allocates an elevator to every destination-dispatch call in a multi-story building, online, with the goal of minimizing the total waiting time. It has three layers: a PC building simulator with a request generator, output log and 3D view; the allocation method; and an ESP32 microcontroller that runs the allocation and talks to the PC over BLE or WiFi. Each requirement traces to a deliverable `D-n` in [02-SoW.md](02-SoW.md). Physical sensors are out of scope (SoW, Out of Scope), so no requirement depends on sensor data.
+
+**Definitions.** The full list is in the Data Dictionary appendix. The key term is **waiting time**: for one passenger, the time from the call until the passenger reaches the target floor. The objective of the system is the total waiting time over all passengers.
+
+**References.**
+- Ex3 assignment brief: End-to-End design of a smart elevator system (problem statement, features, To Do 1-12).
+- Lecture 02a (Software Engineering Documents) and lecture 03a (Software Project Management).
+- [02-SoW.md](02-SoW.md) (deliverables, scope), [04-use-cases.md](04-use-cases.md) (use cases), [08-data-formats.md](08-data-formats.md) (file formats).
+- The destination dispatch papers and overviews linked in the brief (feature 1).
 
 ## Overall Description
 
-_TODO: product perspective, user classes (passenger, building operator / researcher), operating environment (PC simulator, ESP32), constraints, assumptions._
+**Product perspective.** A self-contained system made of a PC application (simulator, request generator, allocation methods, output writer, 3D view) and ESP32 firmware (allocation method plus the BLE/WiFi link). In PC-only mode the PC makes every allocation; in hardware-in-the-loop mode the PC sends each request to the ESP32 and uses the elevator it returns.
+
+**User classes.**
+- **Passenger**: calls an elevator by entering the source and target floors. Passengers are simulated: they come from the request list.
+- **Researcher (operator)**: prepares the simulation JSON, generates request lists, runs simulations, compares allocation methods and watches the 3D view.
+- **PC simulator** (towards the ESP32): sends requests to the ESP32 and receives allocations.
+
+**Operating environment.** A PC (Windows, macOS or Linux) with Python 3.13 for the simulator and the 3D view; an ESP32 development board connected to the PC over BLE or WiFi for hardware-in-the-loop runs.
+
+**Constraints.**
+- Simulation parameters use the JSON schema agreed through the class (brief, To Do 6).
+- The request list has the columns `time, src, target` (To Do 7); the output adds the allocation and one line per stop with the elevator ID (To Do 10).
+- The allocation method must fit the memory and CPU of the ESP32 (To Do 11).
+
+**Assumptions.**
+- Every passenger enters the target floor at call time (destination dispatch).
+- The allocation is online: a request is allocated at its call time, without knowledge of later requests, and an allocation is final.
+- The allocation method is deterministic.
+- Full car: the passenger calls again and becomes a new request linked to the original by `retry_of`; the waiting time is counted from the original call. The allocation method does not see the link.
 
 ## Specific Requirements
 
 ### Functional Requirements
 
-_TODO: table columns `ID | Requirement | Deliverable | Priority` under each feature._
+Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must / Should / Could).
 
 #### F0: Building Model, Configuration and Modes (`REQ-01` .. `REQ-09`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-01 | The system shall build the building model (number of floors, number of elevators) from the simulation JSON. | D-5 | Must |
+| REQ-02 | The system shall take each elevator's capacity, speed and door time from the simulation JSON. | D-5 | Must |
+| REQ-03 | The system shall give every elevator a unique elevator ID. | D-5 | Must |
+| REQ-04 | The system shall place every elevator at its initial floor from the simulation JSON at time 0. | D-5 | Must |
+| REQ-05 | The system shall reject a simulation JSON that does not match the class-agreed schema, naming the first invalid field. | D-4 | Must |
+| REQ-06 | The system shall run in PC-only mode, in which the PC makes every allocation. | D-5 | Must |
+| REQ-07 | The system shall run in hardware-in-the-loop mode, in which the ESP32 makes every allocation. | D-6 | Must |
+| REQ-08 | The system shall let the user choose the allocation method of a run in the run configuration. | D-3 | Must |
 
 #### F1: Destination Dispatch Requests (`REQ-10` .. `REQ-19`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-10 | The system shall accept a request as a call time, a source floor (`src`) and a target floor (`target`). | D-4 | Must |
+| REQ-11 | The system shall reject a request whose source or target floor is outside the building, logging the reason. | D-5 | Must |
+| REQ-12 | The system shall reject a request whose source floor equals its target floor, logging the reason. | D-5 | Must |
+| REQ-13 | The system shall pass each request to the allocation method at its call time, without information about later requests. | D-3 | Must |
+| REQ-14 | The system shall hand requests with the same call time to the allocation method in file order. | D-5 | Should |
+| REQ-15 | The system shall let passengers with the same or adjacent target floors share one car. | D-3 | Should |
+| REQ-16 | The system shall turn a passenger who finds the allocated car full into a new request with the same floors, linked to the original request by `retry_of`. | D-5 | Must |
+| REQ-17 | The system shall measure the waiting time of a retried passenger from the call time of the original request. | D-5 | Must |
 
 #### F2: Allocation Method (`REQ-20` .. `REQ-29`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-20 | The system shall assign every accepted request to exactly one elevator. | D-3 | Must |
+| REQ-21 | The system shall keep every allocation unchanged after it is made. | D-3 | Must |
+| REQ-22 | The system shall base each allocation only on the request plus the elevator state known to the simulator (floor, direction, load, assigned stops), without sensor data. | D-3 | Must |
+| REQ-23 | The system shall return the same elevator for the same request in the same elevator state. | D-3 | Must |
+| REQ-24 | The system shall provide at least 1 baseline allocation method. | D-3 | Must |
+| REQ-25 | The system shall provide a proposed allocation method whose objective is the total waiting time defined in `05-optimization-problem.md`. | D-3 | Must |
 
 #### F3: Simulation Engine (`REQ-30` .. `REQ-39`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-30 | The system shall advance simulation time in steps of the time step given in the simulation JSON. | D-5 | Must |
+| REQ-31 | The system shall move each elevator between floors at the speed given in the simulation JSON. | D-5 | Must |
+| REQ-32 | The system shall stop an elevator at every floor where one of its assigned passengers boards or leaves. | D-5 | Must |
+| REQ-33 | The system shall keep the doors open for the door time of the elevator at every stop. | D-5 | Must |
+| REQ-34 | The system shall board a waiting passenger only into the elevator allocated to that passenger. | D-5 | Must |
+| REQ-35 | The system shall keep the number of passengers in a car at or below its capacity. | D-5 | Must |
+| REQ-36 | The system shall record the call time, boarding time and arrival time of every passenger. | D-5 | Must |
+| REQ-37 | The system shall end a run when every accepted request has reached its target floor. | D-5 | Must |
 
 #### F4: Simulation Parameters and Request Generator (`REQ-40` .. `REQ-49`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-40 | The system shall read all simulation parameters from one JSON file that follows the class-agreed schema in `schemas/`. | D-4 | Must |
+| REQ-41 | The system shall read a request list from a CSV file whose first columns are `time,src,target`. | D-4 | Must |
+| REQ-42 | The system shall generate a request list from the simulation JSON. | D-4 | Must |
+| REQ-43 | The system shall use the random seed from the simulation JSON when it generates a request list. | D-4 | Must |
+| REQ-44 | The system shall generate up-peak traffic, in which the share of requests from the lobby equals the share set in the simulation JSON. | D-4 | Must |
+| REQ-45 | The system shall generate down-peak traffic, in which the share of requests to the lobby equals the share set in the simulation JSON. | D-4 | Must |
+| REQ-46 | The system shall generate inter-floor traffic, in which source floors are spread uniformly over all floors. | D-4 | Must |
+| REQ-47 | The system shall generate requests only between the start time and the end time set in the simulation JSON. | D-4 | Must |
+| REQ-48 | The system shall write a generated request list sorted by call time, in the format of REQ-41. | D-4 | Must |
 
 #### F5: Output Log and Allocation GUI (`REQ-50` .. `REQ-59`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-50 | The system shall write one output line per request in the request-list format with the allocated elevator ID added. | D-5 | Must |
+| REQ-51 | The system shall write one output line per elevator stop, giving the time, the floor and the elevator ID. | D-5 | Must |
+| REQ-52 | The system shall compute the waiting time of each passenger as arrival time at the target floor minus the original call time. | D-5 | Must |
+| REQ-53 | The system shall report the total waiting time over all passengers of a run. | D-5 | Must |
+| REQ-54 | The system shall report the average waiting time over all passengers of a run. | D-5 | Must |
+| REQ-55 | The system shall report the maximum waiting time over all passengers of a run. | D-5 | Should |
+| REQ-56 | The system shall show a 3D view of the building with every car at its current position during a run. | D-5 | Must |
+| REQ-57 | The system shall show in the 3D view which elevator each waiting passenger is allocated to. | D-5 | Must |
+| REQ-58 | The system shall write to `results/` a table of total waiting time per allocation method per scenario. | D-3 | Must |
+| REQ-59 | The system shall finish a run and write its output file when the user closes the 3D view. | D-5 | Should |
 
 #### F6: ESP32 Microcontroller and Wireless Link (`REQ-60` .. `REQ-69`)
 
-_TODO._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| REQ-60 | The system shall run the allocation method on the ESP32 in hardware-in-the-loop mode. | D-6 | Must |
+| REQ-61 | The system shall send each request (source floor, target floor) from the PC simulator to the ESP32 over BLE or WiFi. | D-6 | Must |
+| REQ-62 | The system shall send the ESP32 the elevator state that the allocation method needs, with each request. | D-6 | Must |
+| REQ-63 | The system shall return the allocated elevator ID from the ESP32 to the PC simulator for each request. | D-6 | Must |
+| REQ-64 | The system shall resend a request to the ESP32 when no reply arrives within the timeout set in the run configuration. | D-6 | Should |
+| REQ-65 | The system shall stop a hardware-in-the-loop run with an error after the retry count set in the run configuration is used up. | D-6 | Should |
+| REQ-66 | The system shall log every request whose ESP32 reply timed out. | D-6 | Should |
+| REQ-67 | The system shall reject an ESP32 reply that names an elevator ID that does not exist, logging the reply. | D-6 | Must |
 
 ### External Interfaces
 
-_TODO: passenger destination input, simulation JSON, request list file, output file, PC ↔ ESP32 BLE/WiFi messages._
+| Interface | Direction | Content | Format defined in |
+|-----------|-----------|---------|-------------------|
+| Passenger destination input | Passenger → system | Call time, source floor, target floor (simulated through the request list) | [08-data-formats.md](08-data-formats.md) |
+| Simulation JSON | Researcher → system | Building, elevator, traffic and run parameters (class-agreed schema) | [08-data-formats.md](08-data-formats.md), `schemas/` |
+| Request list file | Generator / researcher → simulator | CSV with `time,src,target` | [08-data-formats.md](08-data-formats.md) |
+| Output file | Simulator → researcher | Request-list columns plus elevator ID, and one line per stop | [08-data-formats.md](08-data-formats.md) |
+| 3D view | Simulator → researcher | Building, cars, waiting passengers, allocations | [06-design.md](06-design.md) |
+| PC ↔ ESP32 messages | PC → ESP32: request plus elevator state; ESP32 → PC: elevator ID | BLE or WiFi messages | [06-design.md](06-design.md) |
 
 ### Non-Functional Requirements
 
-_TODO: table columns `ID | Requirement (measurable) | Deliverable | Priority`._
+| ID | Requirement | Deliverable | Priority |
+|----|-------------|-------------|----------|
+| NFR-01 | For the same simulation JSON with the same seed, the generator shall write byte-identical request lists in 10 out of 10 runs. | D-4 | Must |
+| NFR-02 | For the same simulation JSON, request list and allocation method, the simulator shall write byte-identical output files in 10 out of 10 runs. | D-5 | Must |
+| NFR-03 | In hardware-in-the-loop mode, the ESP32 shall return the same elevator as the PC-only run for 100% of the requests of the evaluation scenario. | D-6 | Must |
+| NFR-04 | The ESP32 shall allocate 100% of the requests of the evaluation scenario without a memory allocation failure or a reset. | D-6 | Must |
+| NFR-05 | Every simulator output file shall pass the format check of `check_docs.py` with 0 errors. | D-5 | Must |
+| NFR-06 | With the 3D view off, the simulator shall finish a scenario of 1,000 requests in a 20-floor building with 4 elevators in at most 60 s on the development laptop. | D-5 | Should |
+| NFR-07 | The 3D view shall redraw at least 20 times per second for a building of up to 20 floors with up to 4 elevators. | D-5 | Could |
+| NFR-08 | The PC software shall run on Python 3.13 using only the packages listed in the project's requirements file. | D-5 | Should |
 
 ## Appendices
 
@@ -105,10 +213,94 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Data Dictionary
 
-_TODO: request, call time, src, target, waiting time, travel time, elevator ID, stop, capacity, ..._
+| Term | Meaning | Unit / type |
+|------|---------|-------------|
+| Request | One passenger call: call time, source floor, target floor | Row of the request list |
+| Call time (`time`) | Moment the passenger enters the target floor | Seconds from the start of the run |
+| Source floor (`src`) | Floor where the passenger calls the elevator | Integer floor number |
+| Target floor (`target`) | Floor the passenger wants to reach | Integer floor number |
+| Allocation | The elevator ID assigned to a request | Elevator ID |
+| Elevator ID | Unique identifier of one elevator car | Integer |
+| Stop | One halt of an elevator at a floor to let passengers board or leave | Output line: time, floor, elevator ID |
+| Boarding time | Moment the passenger enters the allocated car | Seconds |
+| Arrival time | Moment the passenger leaves the car at the target floor | Seconds |
+| Waiting time | Arrival time minus the original call time (includes riding time) | Seconds |
+| Total waiting time | Sum of the waiting times of all passengers of a run (the objective) | Seconds |
+| Travel time | Arrival time minus boarding time (the part of the waiting time spent in the car) | Seconds |
+| Capacity | Maximum number of passengers in one car | Passengers |
+| Elevator state | Floor, direction, load and assigned stops of one elevator at a given time | Record |
+| `retry_of` | Link from a retry request to the request it repeats after a full car | Request reference |
+| Scenario | One simulation JSON together with one request list | Files |
+| Up-peak / down-peak / inter-floor | Traffic patterns: mostly from the lobby / mostly to the lobby / between all floors | Generator setting |
+| PC-only mode | Run in which the PC makes every allocation | Run setting |
+| Hardware-in-the-loop mode | Run in which the ESP32 makes every allocation | Run setting |
 
 ### Traceability Matrix
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
-| _TODO_ | | | | |
+| REQ-01 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-02 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-03 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-04 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-05 | UC-02, UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-06 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-07 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-08 | UC-02, UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-10 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-11 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-12 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-13 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-14 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-15 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-16 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-17 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-20 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-21 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-22 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-23 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-24 | UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-25 | UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-30 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-31 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-32 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-33 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-34 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-35 | UC-01 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-36 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-37 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-40 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-41 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-42 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-43 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-44 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-45 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-46 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-47 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-48 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-50 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-51 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-52 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-53 | UC-02, UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-54 | UC-02, UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-55 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-56 | UC-06 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-57 | UC-06 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-58 | UC-04 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-59 | UC-06 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-60 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-61 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-62 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-63 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-64 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-65 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-66 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| REQ-67 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-01 | UC-03 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-02 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-03 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-04 | UC-05 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-05 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-06 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-07 | UC-06 | To be allocated in S4 | To be written in S9 | Planned |
+| NFR-08 | UC-02 | To be allocated in S4 | To be written in S9 | Planned |
