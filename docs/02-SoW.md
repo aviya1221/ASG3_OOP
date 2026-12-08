@@ -54,7 +54,7 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 | D-3 | Allocation method: design (`07-allocation-method.md`) and implementation | 5, 8 | The document gives at least one baseline and the proposed method with cost function, pseudocode, time and memory complexity, and `ADR-n` records; both methods run in the simulator on the 3 evaluation scenarios (up-peak, down-peak, inter-floor) and their total and average waiting times are reported in `results/`. |
 | D-4 | Simulation parameters JSON, request list format and request auto-generator | 6, 7 | `config/simulation.json` follows the class-agreed schema in `schemas/`; the request list is a CSV with the columns `time,src,target`; the generator reads the same JSON and, for the same JSON and random seed, writes an identical request list; all sample files pass `check_docs.py`. |
 | D-5 | Building simulator with 3D allocation GUI and output log | 8, 10 | The simulator runs every request list in `data/requests/` to completion and writes, for each, an output file in the To Do 10 format (the request-list columns plus the allocated elevator ID, and one line per stop with the elevator ID) to `results/`; the 3D GUI shows every car's floor and its assigned requests during the run. |
-| D-6 | ESP32 allocation firmware with BLE/WiFi link to the PC simulator | 11 | For one evaluation scenario, the PC simulator sends each src-target request to the ESP32 and receives the elevator ID; the hardware-in-the-loop run gives the same allocation as the PC-only run for 100% of the requests, and each reply arrives within 200 ms. |
+| D-6 | ESP32 allocation firmware with BLE/WiFi link to the PC simulator | 11 | For one evaluation scenario, the PC simulator sends each src-target request to the ESP32 and receives the elevator ID; the hardware-in-the-loop run gives the same allocation as the PC-only run for 100% of the requests. |
 | D-7 | Testing strategy, test suite, 3D demo and conclusion report | 9, 12 | `09-STP-STD.md` has `TC-nnn` cases covering every `REQ-nn`; the automated tests pass; the demo plan (`10-demo-plan.md`) is rehearsed once end to end; `11-conclusion.md` reports the results and compares plan vs. actual against this SoW. |
 
 ## Scope
@@ -83,7 +83,7 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 
 ## Milestones
 
-Estimates use the three-point formula E = (O + 4M + P) / 6, in team working hours (O optimistic, M most likely, P pessimistic).
+Estimates use the three-point formula E = (O + 4M + P) / 6, in working hours (O optimistic, M most likely, P pessimistic).
 
 | ID | Milestone | Deliverables | Checkpoint | O | M | P | E |
 |----|-----------|--------------|------------|---|---|---|---|
@@ -95,7 +95,7 @@ Total expected effort: about 114 hours. The Gantt chart is added when the submis
 
 ## Acceptance Criteria
 
-- Each deliverable is accepted when its criterion in the Deliverables table is met; the team checks it at the end of its milestone.
+- Each deliverable is accepted when its criterion in the Deliverables table is met; Aviya Cohen checks it at the end of its milestone.
 - Every document change passes `check_docs.py` with 0 errors before it is committed.
 - The final submission is accepted when M1, M2 and M3 are complete, the repository runs from the README Quick Start on a clean machine, and the conclusion reports the measured waiting times.
 - The client (the course lecturer) has the final say on acceptance.
@@ -117,25 +117,27 @@ Total expected effort: about 114 hours. The Gantt chart is added when the submis
 | ID | Risk | Likelihood | Impact | Mitigation |
 |----|------|------------|--------|------------|
 | R-1 | The class-agreed JSON schema is late or changes after we start. | High | Medium | Keep all JSON reading in one loader class; work from a draft schema and adapt the loader when the final one arrives. |
-| R-2 | The BLE/WiFi link drops messages or is too slow for the 200 ms reply target. | Medium | High | Add a timeout and retry on the PC side; log every lost or late reply; measure latency early in M3. |
+| R-2 | The BLE/WiFi link drops or delays messages, so the hardware-in-the-loop run stalls. | Medium | High | Add a timeout and retry on the PC side; log every lost or late reply; test the link early in M3. |
 | R-3 | The proposed method does not fit the ESP32 memory or time budget. | Medium | High | Check complexity on paper in M1; keep a simple baseline that surely fits as the fallback for the hardware run. |
 | R-4 | The PC and ESP32 allocations differ (separate code, floating-point differences). | Medium | Medium | Use integer or fixed-precision arithmetic; compare both runs request by request in an automated test. |
 | R-5 | The 3D GUI takes much more time than planned. | Medium | Medium | Build the GUI on top of the output log, after the simulator works; keep a 2D view as a fallback. |
 | R-6 | The proposed method does not improve on the baseline. | Medium | Low | Report the measured results honestly in the conclusion and explain why. |
-| R-7 | Team time is short near exams and other deadlines. | High | Medium | Work in small cards with one topic each; finish M1 early; keep TODO.md current. |
+| R-7 | Time is short near exams and other deadlines, and there is no teammate to share the load. | High | Medium | Work in small cards with one topic each; finish M1 early; keep TODO.md current. |
 
 ### Roles (RACI)
 
 R = Responsible, A = Accountable, C = Consulted, I = Informed.
 
-| Activity | Project lead | Developers | Tester | Lecturer (client) |
-|----------|--------------|------------|--------|-------------------|
-| Scope of work and SRS | A, R | C | C | C |
-| Optimization problem (D-1) | A | R | C | I |
-| Design SDD + EDD (D-2) | A | R | C | I |
-| Allocation method (D-3) | A | R | C | I |
-| Simulation JSON and generator (D-4) | A | R | C | C |
-| Simulator, 3D GUI and output (D-5) | A | R | C | I |
-| ESP32 firmware and link (D-6) | A | R | C | I |
-| Tests, demo and conclusion (D-7) | A | C | R | I |
-| Acceptance of deliverables | R | I | C | A |
+This is a solo project: Aviya Cohen holds every project role (project lead, developer and tester).
+
+| Activity | Aviya Cohen | Lecturer (client) |
+|----------|-------------|-------------------|
+| Scope of work and SRS | A, R | C |
+| Optimization problem (D-1) | A, R | I |
+| Design SDD + EDD (D-2) | A, R | I |
+| Allocation method (D-3) | A, R | I |
+| Simulation JSON and generator (D-4) | A, R | C |
+| Simulator, 3D GUI and output (D-5) | A, R | I |
+| ESP32 firmware and link (D-6) | A, R | I |
+| Tests, demo and conclusion (D-7) | A, R | I |
+| Acceptance of deliverables | R | A |

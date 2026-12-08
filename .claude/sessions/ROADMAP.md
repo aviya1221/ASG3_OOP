@@ -32,7 +32,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Read:** the brief, `README.md`, `docs/02-SoW.md`.
 - **Done:** `check_docs.py` = 0 errors.
 - **Handoff:** README one-liner, Problem Statement and Scope filled; SoW complete (8/8 sections), 0 errors. D-1..D-7 have measurable criteria: 3 evaluation scenarios (up-peak, down-peak, inter-floor), generator reproducible per JSON + seed, ESP32 reply ≤ 200 ms and 100% match with the PC run. Out of scope adds: real elevator, real keypad/app, reassignment, ML prediction, non-waiting objectives, multi-building. Risks R-1..R-7 defined.
-- **Open:** RACI uses roles (Project lead, Developers, Tester), not names: fill in team names. Gantt chart waits for the submission date. S2 must give every SoW in-scope item a `REQ-nn` traced to a `D-n`.
+- **Update after S1:** solo project, so RACI assigns every role to Aviya Cohen. The 200 ms ESP32 reply target was removed from D-6 (only the PC parity check stays); this and the 3 D-3 scenarios are tentative, so confirm them with the user before building NFRs on them. Gantt chart waits for the submission date. S2 must give every SoW in-scope item a `REQ-nn` traced to a `D-n`.
 
 ### S2: Docs: SRS + use cases ⬜ (needs S1)
 - **Goal:** `docs/03-SRS.md` (F0..F6, NFRs, data dictionary, traceability matrix), `docs/04-use-cases.md`.
