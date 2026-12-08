@@ -1,0 +1,55 @@
+# Ex3: Smart Elevator Allocation — Project TODO Checklist
+
+Track progress across the 12 assignment To Do items. Tick each checkbox in the **same commit** that completes the task, after `python .claude/skills/lecturer-doc-check/scripts/check_docs.py` passes with 0 errors.
+
+## To Do 1: Construct a repo
+- [x] Adapt the `lecturer-doc-check`, `frequent-commit` and `session-handoff` skills and create the Ex3 documentation & folder skeleton
+- [ ] Fill in `README.md` Problem Statement and Scope summary
+- [ ] Fill in the formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
+- [ ] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`), measurable `NFR-nn`, data dictionary and initial traceability matrix in `docs/03-SRS.md`
+- [ ] Define actors, use-case diagram, use cases (`UC-01`..`UC-nn` with error flows), activity diagrams and user stories in `docs/04-use-cases.md`
+
+## To Do 2: Define the optimization problem
+- [ ] Formulate the allocation problem in `docs/05-optimization-problem.md` (inputs and notation, decision variables, objective = total waiting time from call to arrival, constraints, online setting, evaluation metrics)
+
+## To Do 3: High-level design (simulator + ESP32)
+- [ ] Complete Part A (SDD) in `docs/06-design.md`: context, decomposition (`SDD §2.n`), interfaces (PC ↔ ESP32 over BLE/WiFi), data, deployment, rationale, requirement allocation
+
+## To Do 4: Low-level design
+- [ ] Complete Part B (EDD) in `docs/06-design.md`: class diagram with the main public methods and parameters of every class, `EDD-<Name>` component blocks, sequence and state diagrams
+
+## To Do 5: Design the allocation method
+- [ ] Specify baselines, the proposed method, cost function, pseudocode, complexity / real-time budget and ESP32 constraints in `docs/07-allocation-method.md` (decisions as `ADR-n`)
+- [ ] Upload the algorithm to the class repo [ASG_3OOP_Algortihms](https://github.com/aviya1221/ASG_3OOP_Algortihms) under a `FirstName_LastName` folder (Q&A 1)
+
+## To Do 6: Simulation parameters (JSON, agreed through the class)
+- [ ] Add the class-agreed JSON schema under `schemas/` and document every parameter in `docs/08-data-formats.md` (Simulation Parameters)
+- [ ] Add a default `config/simulation.json` that validates against the schema
+
+## To Do 7: Time-based request list + auto-generator
+- [ ] Define the request list format (`time, src, target`) in `docs/08-data-formats.md`
+- [ ] Implement the request generator in `app/` that reads the simulation JSON and writes `data/requests/*.csv`
+
+## To Do 8: Building simulation + allocation GUI
+- [ ] Implement the building / elevator simulation engine in `app/` (time-based, runs a request list through an allocation method)
+- [ ] Implement the allocation method(s) from `docs/07-allocation-method.md` behind one interface
+- [ ] Implement the allocation GUI as a 3D building view (also used for the demo)
+
+## To Do 9: Testing strategy
+- [ ] Define the STP (including unit tests for every class in `docs/06-design.md`) and STD (`TC-001`..`TC-nnn` traced to `REQ`/`NFR`/`UC`) in `docs/09-STP-STD.md`
+- [ ] Implement the automated unit and integration tests
+
+## To Do 10: Simulator output format
+- [ ] Define the output format (request-list format + allocation + one line per stop with elevator ID) in `docs/08-data-formats.md`
+- [ ] Make the simulator write it to `results/` and run the benchmark scenarios
+
+## To Do 11: ESP32 implementation (BLE or WiFi)
+- [ ] Implement the allocation method on the ESP32 under `firmware/`
+- [ ] Implement the PC ↔ ESP32 link: the simulator sends each source-destination request and receives the allocation
+- [ ] Run a hardware-in-the-loop simulation and compare its output with the PC-only run
+
+## Demo: 3D simulation (team decision, not an assignment To Do)
+- [ ] Write the demo script, demo data, rehearsals and backup plan in `docs/10-demo-plan.md`
+
+## To Do 12: Conclusion
+- [ ] Summarize results, Plan vs. Actual against `docs/02-SoW.md`, retrospective and future work in `docs/11-conclusion.md`
