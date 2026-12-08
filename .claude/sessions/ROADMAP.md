@@ -27,11 +27,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** `check_docs.py` = 0 errors; first commit pushed.
 - **Handoff:** Skeleton and skills are in place; `guidelines.lock.json` recorded. All 16 setup decisions reviewed with the user: no F7 (no sensors), 3D demo doc added, no reassignment, deterministic allocator, the assignment brief stays local (gitignored). Full-car case decided (retry_of, wait from first call; see S3). Pushed to origin/main.
 
-### S1: Docs: README + SoW ⬜ (needs S0)
+### S1: Docs: README + SoW ✅ (needs S0)
 - **Goal:** README Problem Statement + Scope; `docs/02-SoW.md` (D-1..D-7, M1..M3, risks, RACI).
 - **Read:** the brief, `README.md`, `docs/02-SoW.md`.
 - **Done:** `check_docs.py` = 0 errors.
-- **Handoff:**
+- **Handoff:** README one-liner, Problem Statement and Scope filled; SoW complete (8/8 sections), 0 errors. D-1..D-7 have measurable criteria: 3 evaluation scenarios (up-peak, down-peak, inter-floor), generator reproducible per JSON + seed, ESP32 reply ≤ 200 ms and 100% match with the PC run. Out of scope adds: real elevator, real keypad/app, reassignment, ML prediction, non-waiting objectives, multi-building. Risks R-1..R-7 defined.
+- **Open:** RACI uses roles (Project lead, Developers, Tester), not names: fill in team names. Gantt chart waits for the submission date. S2 must give every SoW in-scope item a `REQ-nn` traced to a `D-n`.
 
 ### S2: Docs: SRS + use cases ⬜ (needs S1)
 - **Goal:** `docs/03-SRS.md` (F0..F6, NFRs, data dictionary, traceability matrix), `docs/04-use-cases.md`.
