@@ -21,11 +21,11 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 
 ---
 
-### S0: Setup 🔄 (small)
+### S0: Setup ✅ (small)
 - **Goal:** git repo connected to `https://github.com/aviya1221/ASG3_OOP.git`, the three skills adapted from Ex4, documentation skeleton with lecturer guideline blocks, `TODO.md` mapped to the 12 To Do items.
 - **Read:** `TODO.md`, `docs/README.md`.
 - **Done:** `check_docs.py` = 0 errors; first commit pushed.
-- **Handoff:** Skeleton and skills are in place; `guidelines.lock.json` recorded. All 16 setup decisions reviewed with the user: no F7 (no sensors), 3D demo doc added, no reassignment, deterministic allocator, the assignment brief stays local (gitignored). Still open: first commit + push.
+- **Handoff:** Skeleton and skills are in place; `guidelines.lock.json` recorded. All 16 setup decisions reviewed with the user: no F7 (no sensors), 3D demo doc added, no reassignment, deterministic allocator, the assignment brief stays local (gitignored). Full-car case decided (retry_of, wait from first call; see S3). Pushed to origin/main.
 
 ### S1: Docs: README + SoW ⬜ (needs S0)
 - **Goal:** README Problem Statement + Scope; `docs/02-SoW.md` (D-1..D-7, M1..M3, risks, RACI).
