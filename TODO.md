@@ -4,7 +4,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 
 ## To Do 1: Construct a repo
 - [x] Adapt the `lecturer-doc-check`, `frequent-commit` and `session-handoff` skills and create the Ex3 documentation & folder skeleton
-- [ ] Fill in `README.md` Problem Statement and Scope summary
+- [x] Fill in `README.md` Problem Statement and Scope summary
 - [x] Fill in the formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 - [ ] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`), measurable `NFR-nn`, data dictionary and initial traceability matrix in `docs/03-SRS.md`
 - [ ] Define actors, use-case diagram, use cases (`UC-01`..`UC-nn` with error flows), activity diagrams and user stories in `docs/04-use-cases.md`
