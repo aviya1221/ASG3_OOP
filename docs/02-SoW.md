@@ -41,54 +41,101 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 
 ## Objectives
 
-_TODO: the business problem (waiting time in multi-story buildings), the goal (online allocation minimizing total waiting time), and the background (destination dispatch, sensors, traffic algorithms)._
+- **Business problem.** In a multi-story building, passengers lose time waiting for an elevator and riding a car that stops at many floors. With up/down buttons, the controller does not know where a passenger is going until they are inside the car, so it cannot plan the trip.
+- **Goal.** Build an end-to-end system that allocates an elevator to every call online (each call is allocated when it arrives, with no knowledge of future calls) and minimizes the overall waiting time. Waiting time is measured for each passenger from the moment of the call until the passenger reaches the destination floor; the objective is the total of these times over all requests.
+- **Background.** The building uses destination dispatch: the passenger enters the target floor at call time (keypad, keycard or app), so the system can group passengers going to the same or adjacent floors into one car. The system covers three layers, as the brief asks: a simulator, the optimization (allocation method), and hardware (the allocation runs on an ESP32 microcontroller that talks to the PC simulator over BLE or WiFi). Traffic patterns such as morning up-peak and evening down-peak are part of the request generator and the test scenarios.
 
 ## Deliverables
 
-Draft deliverables; S1 replaces the acceptance criteria with measurable ones.
-
 | ID | Deliverable | To Do | Acceptance criterion |
 |----|-------------|-------|----------------------|
-| D-1 | Optimization problem definition (`05-optimization-problem.md`) | 2 | Draft, defined in S1 |
-| D-2 | High-level and low-level design, SDD + EDD (`06-design.md`) | 3, 4 | Draft, defined in S1 |
-| D-3 | Allocation method: design (`07-allocation-method.md`) and implementation | 5, 8 | Draft, defined in S1 |
-| D-4 | Simulation parameters JSON, request list format and request auto-generator | 6, 7 | Draft, defined in S1 |
-| D-5 | Building simulator with 3D allocation GUI and output log | 8, 10 | Draft, defined in S1 |
-| D-6 | ESP32 allocation firmware with BLE/WiFi link to the PC simulator | 11 | Draft, defined in S1 |
-| D-7 | Testing strategy, test suite, 3D demo and conclusion report | 9, 12 | Draft, defined in S1 |
+| D-1 | Optimization problem definition (`05-optimization-problem.md`) | 2 | The document defines the inputs, the decision variables, the objective as a formula for total waiting time (call → arrival at the destination), the constraints and the online setting; `check_docs.py` reports 0 errors. |
+| D-2 | High-level and low-level design, SDD + EDD (`06-design.md`) | 3, 4 | Component, deployment, class, sequence and state diagrams are present; every `REQ-nn` is allocated to an `SDD §2.n`; every class in the class diagram lists its main public methods with parameters; `check_docs.py` reports 0 errors. |
+| D-3 | Allocation method: design (`07-allocation-method.md`) and implementation | 5, 8 | The document gives at least one baseline and the proposed method with cost function, pseudocode, time and memory complexity, and `ADR-n` records; both methods run in the simulator on the 3 evaluation scenarios (up-peak, down-peak, inter-floor) and their total and average waiting times are reported in `results/`. |
+| D-4 | Simulation parameters JSON, request list format and request auto-generator | 6, 7 | `config/simulation.json` follows the class-agreed schema in `schemas/`; the request list is a CSV with the columns `time,src,target`; the generator reads the same JSON and, for the same JSON and random seed, writes an identical request list; all sample files pass `check_docs.py`. |
+| D-5 | Building simulator with 3D allocation GUI and output log | 8, 10 | The simulator runs every request list in `data/requests/` to completion and writes, for each, an output file in the To Do 10 format (the request-list columns plus the allocated elevator ID, and one line per stop with the elevator ID) to `results/`; the 3D GUI shows every car's floor and its assigned requests during the run. |
+| D-6 | ESP32 allocation firmware with BLE/WiFi link to the PC simulator | 11 | For one evaluation scenario, the PC simulator sends each src-target request to the ESP32 and receives the elevator ID; the hardware-in-the-loop run gives the same allocation as the PC-only run for 100% of the requests, and each reply arrives within 200 ms. |
+| D-7 | Testing strategy, test suite, 3D demo and conclusion report | 9, 12 | `09-STP-STD.md` has `TC-nnn` cases covering every `REQ-nn`; the automated tests pass; the demo plan (`10-demo-plan.md`) is rehearsed once end to end; `11-conclusion.md` reports the results and compares plan vs. actual against this SoW. |
 
 ## Scope
 
 ### In Scope
 
-_TODO._
+- Destination dispatch input: each request is a call time, a source floor and a target floor.
+- Online allocation of exactly one elevator to each request when it arrives.
+- A JSON file of simulation parameters (building, elevators, traffic), using the schema agreed through the class.
+- A time-based request list (`time, src, target`) and an auto-generator that reads the simulation JSON, including peak-traffic patterns (up-peak, down-peak, inter-floor).
+- A discrete-time simulation of one building with several elevators (floors, car capacity, speed, door times from the JSON).
+- At least one baseline allocation method and one proposed method, compared on total waiting time.
+- The simulator output in the To Do 10 format and a 3D GUI that shows the allocation during a run.
+- The allocation method running on an ESP32, receiving requests from the PC simulator over BLE or WiFi.
+- Testing strategy and automated tests, a demo, and the documentation chain in `docs/`.
 
 ### Out of Scope
 
 - Physical sensors (brief feature 2: speed, position, load, vibration, door obstruction): the allocation does not use sensor data.
-
-_TODO: more items._
+- A real elevator: motors, doors, brakes, safety circuits and emergency handling.
+- A real passenger interface (keypad, keycard reader or mobile app); requests come only from the request list.
+- Reassigning a request after it has been allocated: every allocation is final.
+- Machine-learning traffic prediction trained on real building data; traffic patterns come only from the request generator.
+- Objectives other than waiting time, such as energy use or wear.
+- More than one building, and access control or security features.
 
 ## Milestones
 
-_TODO: M1 (design: docs 02-08), M2 (simulation: generator, simulator, allocation, 3D GUI, output), M3 (ESP32 + BLE/WiFi, tests, demo, conclusion). Three-point estimates; Gantt chart when dates are known._
+Estimates use the three-point formula E = (O + 4M + P) / 6, in team working hours (O optimistic, M most likely, P pessimistic).
+
+| ID | Milestone | Deliverables | Checkpoint | O | M | P | E |
+|----|-----------|--------------|------------|---|---|---|---|
+| M1 | Design: docs 02-08 | D-1, D-2, D-3 (design), D-4 (formats) | Docs 02-08 complete, `check_docs.py` = 0 errors | 20 | 30 | 45 | 30.8 |
+| M2 | Simulation: generator, simulator, allocation, 3D GUI, output | D-3 (implementation), D-4 (generator), D-5 | One scenario runs end to end and writes its output to `results/` | 30 | 45 | 70 | 46.7 |
+| M3 | ESP32 + BLE/WiFi, tests, demo, conclusion | D-6, D-7 | Hardware-in-the-loop run matches the PC run; tests pass; demo rehearsed | 20 | 35 | 60 | 36.7 |
+
+Total expected effort: about 114 hours. The Gantt chart is added when the submission date is confirmed.
 
 ## Acceptance Criteria
 
-_TODO._
+- Each deliverable is accepted when its criterion in the Deliverables table is met; the team checks it at the end of its milestone.
+- Every document change passes `check_docs.py` with 0 errors before it is committed.
+- The final submission is accepted when M1, M2 and M3 are complete, the repository runs from the README Quick Start on a clean machine, and the conclusion reports the measured waiting times.
+- The client (the course lecturer) has the final say on acceptance.
 
 ## Assumptions, Risks and Roles
 
 ### Assumptions and Constraints
 
-_TODO._
+- Every passenger enters the target floor at call time (destination dispatch); a request is `(time, src, target)` with `src ≠ target`.
+- Floors are discrete and numbered; time is measured in seconds from the start of the scenario.
+- Building and elevator values (number of floors and elevators, capacity, speed, door times) come only from the simulation JSON.
+- The allocator is deterministic: the same state and request always give the same elevator.
+- Full car: when the allocated car arrives full, the passenger calls again and becomes a new request. The simulator links it to the original (`retry_of`) and counts the waiting time from the original call; the allocator does not know about the link.
+- The simulation parameter schema is agreed through the class (To Do 6); our JSON follows it.
+- The ESP32 has limited memory and CPU, so the allocation method must fit its budget (stated in `07-allocation-method.md`).
 
 ### Risk Register
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |----|------|------------|--------|------------|
-| _TODO_ | | | | |
+| R-1 | The class-agreed JSON schema is late or changes after we start. | High | Medium | Keep all JSON reading in one loader class; work from a draft schema and adapt the loader when the final one arrives. |
+| R-2 | The BLE/WiFi link drops messages or is too slow for the 200 ms reply target. | Medium | High | Add a timeout and retry on the PC side; log every lost or late reply; measure latency early in M3. |
+| R-3 | The proposed method does not fit the ESP32 memory or time budget. | Medium | High | Check complexity on paper in M1; keep a simple baseline that surely fits as the fallback for the hardware run. |
+| R-4 | The PC and ESP32 allocations differ (separate code, floating-point differences). | Medium | Medium | Use integer or fixed-precision arithmetic; compare both runs request by request in an automated test. |
+| R-5 | The 3D GUI takes much more time than planned. | Medium | Medium | Build the GUI on top of the output log, after the simulator works; keep a 2D view as a fallback. |
+| R-6 | The proposed method does not improve on the baseline. | Medium | Low | Report the measured results honestly in the conclusion and explain why. |
+| R-7 | Team time is short near exams and other deadlines. | High | Medium | Work in small cards with one topic each; finish M1 early; keep TODO.md current. |
 
 ### Roles (RACI)
 
-_TODO._
+R = Responsible, A = Accountable, C = Consulted, I = Informed.
+
+| Activity | Project lead | Developers | Tester | Lecturer (client) |
+|----------|--------------|------------|--------|-------------------|
+| Scope of work and SRS | A, R | C | C | C |
+| Optimization problem (D-1) | A | R | C | I |
+| Design SDD + EDD (D-2) | A | R | C | I |
+| Allocation method (D-3) | A | R | C | I |
+| Simulation JSON and generator (D-4) | A | R | C | C |
+| Simulator, 3D GUI and output (D-5) | A | R | C | I |
+| ESP32 firmware and link (D-6) | A | R | C | I |
+| Tests, demo and conclusion (D-7) | A | C | R | I |
+| Acceptance of deliverables | R | I | C | A |
