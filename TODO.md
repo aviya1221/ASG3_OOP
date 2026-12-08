@@ -7,7 +7,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [x] Fill in `README.md` Problem Statement and Scope summary
 - [x] Fill in the formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 - [x] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`), measurable `NFR-nn`, data dictionary and initial traceability matrix in `docs/03-SRS.md`
-- [ ] Define actors, use-case diagram, use cases (`UC-01`..`UC-nn` with error flows), activity diagrams and user stories in `docs/04-use-cases.md`
+- [x] Define actors, use-case diagram, use cases (`UC-01`..`UC-nn` with error flows), activity diagrams and user stories in `docs/04-use-cases.md`
 
 ## To Do 2: Define the optimization problem
 - [ ] Formulate the allocation problem in `docs/05-optimization-problem.md` (inputs and notation, decision variables, objective = total waiting time from call to arrival, constraints, online setting, evaluation metrics)
