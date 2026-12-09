@@ -71,11 +71,18 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Handoff:** Class contract = `docs/CONTRACT.md` (Hebrew); its schema copied unchanged to `schemas/elevator-contract.schema.json`. CSVs: `request_id,time_s,src,dst`; output adds `elevator_id,event,floor` (ASSIGN/PICKUP/DROPOFF; a stop = same car+floor+time). The contract forbids extra keys, so project settings go in a run file (`config/run.json`, `schemas/run-config.schema.json`): generator (start/end, profile, rate, lobby_share), Δt, passenger weight, allocator, ESP32 timeout/retries; `retry_of` + metrics go to `results/<run>.summary.json`.
 - **Decisions:** generator uses `Random(seed)`, boarding times `Random(seed+1)` per request, so all methods see the same passengers. Doc 05 notation + stop-time constraint and REQ-01/02/30/31 now use contract fields (floors/s, door open/close + per-passenger boarding, per-car floors, kg limit); REQ-64/65 already said run configuration. `check_docs.py` checks exact CSV headers and validates `config/*.json` against both schemas.
 - **Open:** other SRS lines still conflict with the contract (card S6b). Allocator names (`nearest_car` placeholder) are fixed in S7.
+- **User decisions (2026-12-09):** (1) generator defaults (mixed, 10 calls/min, `lobby_share` 0.8; no clock-time rush hours, one profile per run) stay as a starting point, verified in S6c; (2) boarding times drawn in advance per request (fair comparison); (3) capacity = `max_persons` and `max_weight_kg` with a fixed 75 kg per passenger; (4) D-3 = the 3 scenarios up-peak, down-peak, inter-floor (confirmed, no longer tentative).
 
 ### S6b: Finish aligning SRS and READMEs with the class contract ⬜ (needs S6)
 - **Goal:** update the remaining REQs that name old formats or put generator settings in the simulation JSON (REQ-16, 33, 35, 41, 42..45, 47, 48, NFR-01/02), the data dictionary (add "Run configuration", "Run summary"), and the `time, src, target` lines in `README.md` and `app/README.md`.
 - **Read:** `docs/03-SRS.md`, the "Changes caused by adopting the contract" table in `docs/08-data-formats.md`, the S6 Handoff.
 - **Done:** no REQ contradicts doc 08; 0 errors.
+- **Handoff:**
+
+### S6c: Traffic model research (To Do 7) ⬜ (needs S6)
+- **Goal:** check that the generator's traffic model is realistic: find published elevator traffic studies (e.g. up-peak / down-peak / inter-floor shares, arrival rates per building size) and how real traffic generators or simulators distribute calls. Update the defaults and the profile rules in `docs/08-data-formats.md` and `config/run.json`, citing sources.
+- **Read:** the "Request Generator" section of `docs/08-data-formats.md`, `config/run.json`, the S6 Handoff.
+- **Done:** every default value has a source or a stated reason; 0 errors.
 - **Handoff:**
 
 ### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
@@ -125,4 +132,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S4, S5, S7, S9, S8, S10, S11, S12, S13
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S10, S11, S12, S13
