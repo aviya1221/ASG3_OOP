@@ -205,6 +205,8 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | NFR-07 | The 3D view shall redraw at least 20 times per second for a building of up to 20 floors with up to 4 elevators. | D-5 | Could |
 | NFR-08 | The PC software shall run on Python 3.13 using only the packages listed in the project's requirements file. | D-5 | Should |
 
+NFR-06, NFR-07 and NFR-08 are provisional targets: their numbers are reviewed after the first benchmark runs (ROADMAP S10). These NFRs measure software speed, not passenger waiting time; the waiting-time objective is defined in [05-optimization-problem.md](05-optimization-problem.md).
+
 ## Appendices
 
 ### Use Cases

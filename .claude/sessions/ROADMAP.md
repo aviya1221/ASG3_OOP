@@ -89,6 +89,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Goal:** automated tests per the STD; run the evaluation scenarios.
 - **Read:** `docs/09-STP-STD.md`, the S8 Handoff.
 - **Done:** tests green; results in `results/`.
+- **From S2 (user decision):** review the provisional NFR-06/07/08 numbers against the measured runs; then decide whether to add an NFR "proposed method's average waiting time is at least X% below the baseline" with X set from the results.
 - **Handoff:**
 
 ### S11: ESP32 + BLE/WiFi link (To Do 11) ⬜ (needs S7, S8)
