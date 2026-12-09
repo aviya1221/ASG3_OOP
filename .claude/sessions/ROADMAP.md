@@ -67,6 +67,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Goal:** put the class-agreed JSON schema in `schemas/`, a default `config/simulation.json`, and `docs/08-data-formats.md` (parameters, request list, generator, output format, examples).
 - **Read:** `docs/08-data-formats.md`, the schema file, `check_docs.py` constants (`REQUEST_COLUMNS`, `ELEVATOR_COLUMNS`).
 - **Done:** every JSON field documented; sample files pass `check_docs.py`.
+- **From S3 (user decision):** the user attaches the parameters JSON at the start of this session. Align with it: the notation table in `docs/05-optimization-problem.md` (planned field names, units of v, α, h) and the SRS requirements that name JSON parameters (REQ-01, REQ-02, REQ-30, REQ-31, REQ-64, REQ-65).
 - **Handoff:**
 
 ### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
