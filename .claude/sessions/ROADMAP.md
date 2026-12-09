@@ -81,11 +81,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **New REQs:** REQ-18 (`retry_of` in the run summary, split from REQ-16), REQ-38 (load = passengers × run-file passenger weight ≤ `max_weight_kg`), REQ-49 (read the run file). UC-01/02/03 Covers and doc 08 (`retries` → REQ-18) were updated. REQ-43 is unchanged because `seed` is still in the simulation JSON.
 - **Open:** `app/README.md` still says `time, src, target` and "one line per stop", but only inside its read-only guideline block (a quote of the brief), so it was left alone. S4 must allocate REQ-18/38/49.
 
-### S6c: Traffic model research (To Do 7) ⬜ (needs S6)
+### S6c: Traffic model research (To Do 7) ✅ (needs S6)
 - **Goal:** check that the generator's traffic model is realistic: find published elevator traffic studies (e.g. up-peak / down-peak / inter-floor shares, arrival rates per building size) and how real traffic generators or simulators distribute calls. Update the defaults and the profile rules in `docs/08-data-formats.md` and `config/run.json`, citing sources.
 - **Read:** the "Request Generator" section of `docs/08-data-formats.md`, `config/run.json`, the S6 Handoff.
 - **Done:** every default value has a source or a stated reason; 0 errors.
-- **Handoff:**
+- **Handoff:** Doc 08 generator now uses 3 call types (incoming, outgoing, inter-floor) and gives each profile as type shares; a "Where the defaults come from" table and 7 sources were added. User chose option A: `lobby_share` 0.85 (in `config/run.json`), rest split 2:1 counterflow : inter-floor, so up-peak = 85/10/5 (ISO 8100-32, Siikonen); down-peak = mirror (no ISO template); `mixed` = ISO lunchtime office mix 45/45/10; `inter_floor` stays 100 % (D-3 stress case).
+- **Reasons recorded:** Poisson arrivals (measured morning arrivals; group arrivals ignored); 10 calls/min = 12 % of ~420 people per 5 min, formula λ = 0.12·N/5 for other buildings. No schema change; REQ-44..46 still hold. 0 errors, 0 warnings.
+- **Open:** the S8 generator must draw gap, then call type, then floors (seeding order in doc 08). S7's evaluation plan can use `mixed` as the lunch scenario.
 
 ### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
 - **Goal:** `docs/07-allocation-method.md`: baseline(s), proposed method, cost function, pseudocode, complexity, ESP32 constraints, ADRs, evaluation plan.
