@@ -36,7 +36,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [ ] Implement the allocation GUI as a 3D building view (also used for the demo)
 
 ## To Do 9: Testing strategy
-- [ ] Define the STP (including unit tests for every class in `docs/06-design.md`) and STD (`TC-001`..`TC-nnn` traced to `REQ`/`NFR`/`UC`) in `docs/09-STP-STD.md`
+- [x] Define the STP (including unit tests for every class in `docs/06-design.md`) and STD (`TC-001`..`TC-nnn` traced to `REQ`/`NFR`/`UC`) in `docs/09-STP-STD.md`
 - [ ] Implement the automated unit and integration tests
 
 ## To Do 10: Simulator output format

@@ -108,11 +108,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **From S7:** (1) elevator IDs: the contract uses strings (`E1`), but the PC ↔ ESP32 protocol in `docs/06-design.md` uses `id: int`. Decide (send the string, or the index in `building.elevators`) and update the protocol table. (2) Build the route exactly as in doc 07 (sweeps from `next`, join same floor + direction) and share it with `StopList`.
 - **Handoff:**
 
-### S9: Testing strategy (To Do 9 docs) ⬜ (needs S5)
+### S9: Testing strategy (To Do 9 docs) ✅ (needs S5)
 - **Goal:** `docs/09-STP-STD.md` (STP + TC-001..TC-nnn).
 - **Read:** `docs/09-STP-STD.md`, `docs/03-SRS.md`, `docs/06-design.md` class diagram.
 - **Done:** no requirement Gap WARN; 0 errors.
-- **Handoff:**
+- **Handoff:** `docs/09-STP-STD.md` filled (9/9 sections), 0 errors, 0 warnings. STP: 4 levels (unit, integration with `LoopbackTransport`, system, HIL), unit-test table for all 32 classes of the 06-design class diagrams, output oracle (one ASSIGN/PICKUP/DROPOFF per request, capacity, speed), fixtures `B1`/`B2`/`B20` under `tests/fixtures/`, exit = all TCs run, no Gap, all Must pass, ≥ 80% line coverage. STD: TC-001..TC-048, every REQ-01..67 and NFR-01..08 covered; TC-048 tests all 12 state-diagram transitions; TC-046 states NFR-06 is PC-only. SRS matrix Test cases column filled (Status still Planned).
+- **Open:** S10 implements the tests, sets matrix Status to Passed/Failed and checks TC-018/TC-019 expected values against the final S7 cost function and evaluation plan (scenario names, baseline list). TC-040/TC-044/TC-045 need the board (S11); TC-037/TC-038 the 3D library (S8).
 
 ### S10: Test implementation + benchmark runs ⬜ (needs S8, S9)
 - **Goal:** automated tests per the STD; run the evaluation scenarios.
