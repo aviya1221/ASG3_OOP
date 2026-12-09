@@ -272,3 +272,166 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Steps:** 1. Run 10 requests. 2. Note the time of the last `DROPOFF` and the end time of the run.
 - **Input data:** 10 requests between 0 and 30 s.
 - **Expected result:** the run ends at the first step after the last `DROPOFF`; no step before it ends the run; `RunResult` reports 10 delivered.
+
+### TC-028: Generated request lists are reproducible
+- **Verifies:** REQ-43, NFR-01, UC-03
+- **Preconditions:** Run file with a `generator` section; `B20` simulation JSON with seed 42.
+- **Steps:** 1. Generate the list 10 times and write it with `RequestGenerator.write_csv`. 2. Compare the files byte by byte. 3. Generate once with seed 43.
+- **Input data:** seeds 42 and 43.
+- **Expected result:** the 10 files with seed 42 are byte-identical; `boarding_times` are identical too; the file with seed 43 differs.
+
+### TC-029: Up-peak traffic share
+- **Verifies:** REQ-44, UC-03
+- **Preconditions:** `B20`, `profile` up-peak, `lobby_share` 0.8, 2,000 requests, seed 42.
+- **Steps:** 1. Generate. 2. Count requests with `src` = lobby.
+- **Input data:** as above.
+- **Expected result:** share from the lobby between 0.77 and 0.83 (more than 3 standard deviations around 0.8).
+
+### TC-030: Down-peak traffic share
+- **Verifies:** REQ-45, UC-03
+- **Preconditions:** As TC-029 with `profile` down-peak.
+- **Steps:** 1. Generate. 2. Count requests with `dst` = lobby.
+- **Input data:** as above.
+- **Expected result:** share to the lobby between 0.77 and 0.83.
+
+### TC-031: Inter-floor traffic is uniform over floors
+- **Verifies:** REQ-46, UC-03
+- **Preconditions:** `B20`, `profile` inter-floor, 2,000 requests, seed 42.
+- **Steps:** 1. Generate. 2. Count requests per source floor. 3. Chi-square test against the uniform distribution.
+- **Input data:** as above.
+- **Expected result:** p-value above 0.01; every floor appears as a source.
+
+### TC-032: Generator window, order and file format
+- **Verifies:** REQ-42, REQ-47, REQ-48, UC-03
+- **Preconditions:** `B20`, `start_s` 100, `end_s` 400, each profile.
+- **Steps:** 1. Generate and write each list. 2. Check times, order, floors and header. 3. Run `check_docs.py`.
+- **Input data:** the three profiles, seed 42.
+- **Expected result:** every `time_s` in [100, 400]; rows sorted by `time_s`; every floor inside the building and `src` ≠ `dst`; header exactly `request_id,time_s,src,dst`; `check_docs.py` reports 0 errors for the files.
+
+### TC-033: Output file format
+- **Verifies:** REQ-50, REQ-51, NFR-05, UC-02
+- **Preconditions:** `B2`.
+- **Steps:** 1. Run 3 requests. 2. Read the output CSV. 3. Run `check_docs.py` and the output oracle.
+- **Input data:** `1,0.0,0,5`, `2,2.0,7,1`, `3,2.0,3,4`.
+- **Expected result:** header exactly `request_id,time_s,src,dst,elevator_id,event,floor`; one `ASSIGN` row per request with its request-list columns and elevator ID; one `PICKUP` row at `src` and one `DROPOFF` row at `dst` per request, each with time, floor and elevator ID; rows in time order; 0 errors.
+
+### TC-034: Waiting-time metrics
+- **Verifies:** REQ-52, REQ-53, REQ-54, REQ-55, UC-04
+- **Preconditions:** `MetricsCollector` fed with synthetic events (no simulation).
+- **Steps:** 1. Send `ASSIGN`, `PICKUP` and `DROPOFF` events for 3 passengers. 2. Call `summary`.
+- **Input data:** calls at 0, 5, 10 s; arrivals at 30, 45, 60 s.
+- **Expected result:** waiting times 30, 40, 50 s; total 120 s; average 40 s; maximum 50 s; seed and method in the summary.
+
+### TC-035: Simulator output is reproducible
+- **Verifies:** NFR-02, UC-02
+- **Preconditions:** `B20`, one evaluation scenario, proposed method.
+- **Steps:** 1. Run 10 times. 2. Compare the output CSVs and run summaries byte by byte.
+- **Input data:** as above.
+- **Expected result:** all 10 output CSVs identical and all 10 run summaries identical.
+
+### TC-036: Comparison table per method and scenario
+- **Verifies:** REQ-58, UC-04
+- **Preconditions:** TC-019 run.
+- **Steps:** 1. Open the comparison table in `results/`. 2. Check one cell against the run summary it comes from.
+- **Input data:** output of TC-019.
+- **Expected result:** one row per scenario (and load), one column per method; every cell equals the total waiting time in the matching run summary.
+
+### TC-037: 3D view shows cars and allocations
+- **Verifies:** REQ-56, REQ-57, NFR-07, UC-06
+- **Preconditions:** `B20` with the 3D view on.
+- **Steps:** 1. Run a 60 s scenario. 2. Demonstration: watch that each car moves to its floor and each waiting passenger shows its elevator. 3. Test: compare `View3D` car positions with `snapshot()` at 10 steps. 4. Count frames for 30 s.
+- **Input data:** one up-peak scenario of 60 s.
+- **Expected result:** every car drawn at its snapshot position (within 0.05 floor); every waiting passenger marked with the elevator of its `ASSIGN` row; at least 20 frames per second on average.
+
+### TC-038: Closing the 3D view ends the run and writes the output
+- **Verifies:** REQ-59, UC-06
+- **Preconditions:** `B20` with the 3D view on.
+- **Steps:** 1. Start a long scenario. 2. Close the window halfway. 3. Read `results/`.
+- **Input data:** one evaluation scenario.
+- **Expected result:** `View3D.is_open` turns false; the engine stops; the output CSV holds every row up to the closing time and passes `check_docs.py`; the run summary is written.
+
+### TC-039: PC to ESP32 messages carry the request and the elevator state
+- **Verifies:** REQ-61, REQ-62, REQ-63, UC-05
+- **Preconditions:** `LinkClient` with `LoopbackTransport` and the PC copy of `AllocationService`; a tap that records each line.
+- **Steps:** 1. `open` the link. 2. Allocate one request on a hand-built `B20` state. 3. Read the recorded lines.
+- **Input data:** request 0 → 12; 4 cars with known position, direction, load and stops.
+- **Expected result:** `hello` answered by `ready`; one `alloc` line with the message number, `src`, `dst` and per car `pos`, `dir`, `load`, `stops` equal to the state; the line is at most 4,096 bytes; one `result` line with the same message number and an existing elevator ID, which `allocate` returns.
+
+### TC-040: ESP32 returns the same allocations as the PC
+- **Verifies:** NFR-03, REQ-07, REQ-60, UC-05
+- **Preconditions:** ESP32 flashed with the firmware, link open over BLE or WiFi; PC-only output of the same scenario available.
+- **Steps:** 1. Run the evaluation scenario in HIL mode. 2. Compare the `ASSIGN` rows with the PC-only run. 3. Record the round-trip time of each request.
+- **Input data:** the evaluation scenario on `B20` with the proposed method.
+- **Expected result:** 100% of the `ASSIGN` rows name the same elevator as the PC-only run; every reply arrives within the run file's timeout without a resend; the round-trip times are reported (median and maximum) against the budget estimates of [06-design.md](06-design.md).
+
+### TC-041: No reply within the timeout: resend and log
+- **Verifies:** REQ-64, REQ-66, UC-05
+- **Preconditions:** `LinkClient` with a scripted fake transport; timeout 0.2 s, retry count 3.
+- **Steps:** 1. The fake drops the first reply to request 1, then answers. 2. Read the sent lines and the log.
+- **Input data:** one request.
+- **Expected result:** the same `alloc` line (same message number) is sent twice; the second reply is used; the log has one timeout entry naming request 1.
+
+### TC-042: Retries used up stop the run with an error
+- **Verifies:** REQ-65, UC-05
+- **Preconditions:** As TC-041; the fake never answers.
+- **Steps:** 1. Allocate one request. 2. Read the result and the log.
+- **Input data:** one request, retry count 3.
+- **Expected result:** 1 send plus 3 resends, then the run stops with a link error; the log has 4 timeout entries; the output and summary written so far are closed.
+
+### TC-043: Reply with an unknown elevator ID is rejected
+- **Verifies:** REQ-67, UC-05
+- **Preconditions:** As TC-041; the fake answers `result` with elevator ID 99 (not in the building), then with a valid ID. A second fake answers with another message number first.
+- **Steps:** 1. Allocate one request with each fake. 2. Read the log.
+- **Input data:** `B20` (IDs 1..4).
+- **Expected result:** the reply with ID 99 is logged and counted as a failed try, and the next valid reply is used; the reply with the wrong message number is dropped without counting; an oversized line sent to `AllocationService.handle_line` is answered `error` with reason `too_long`.
+
+### TC-044: Lost link is reconnected once
+- **Verifies:** UC-05, REQ-64
+- **Preconditions:** Scripted fake transport that disconnects after request 5; on the board, the same test with `BleTransport` or `WifiTransport` and a forced disconnect.
+- **Steps:** 1. Run 10 requests. 2. Read the sent lines and the log.
+- **Input data:** `B20`, 10 requests.
+- **Expected result:** one reconnect, `hello` sent again and answered `ready`, request 6 resent and answered; all 10 requests allocated; a second disconnect without reconnect stops the run with a link error.
+
+### TC-045: ESP32 allocates the whole scenario without memory failure or reset
+- **Verifies:** NFR-04, UC-05
+- **Preconditions:** As TC-040, serial monitor open.
+- **Steps:** 1. Run the evaluation scenario in HIL mode. 2. Read the serial log and the free-heap value the firmware prints every 100 requests.
+- **Input data:** the evaluation scenario on `B20`.
+- **Expected result:** 100% of the requests answered; no reset and no memory allocation failure in the serial log; free heap does not shrink from the first to the last report.
+
+### TC-046: Simulator speed
+- **Verifies:** NFR-06, UC-02
+- **Preconditions:** Development laptop, PC-only mode, 3D view off.
+- **Steps:** 1. Run the scenario 3 times. 2. Measure the wall time of each run.
+- **Input data:** 1,000-request up-peak scenario on `B20` (20 floors, 4 elevators).
+- **Expected result:** every run finishes in at most 60 s. NFR-06 is measured in PC-only mode only: a HIL run's wall time is about the number of requests times the link round trip and is not part of this test.
+
+### TC-047: PC software runs on Python 3.13 with the listed packages
+- **Verifies:** NFR-08
+- **Preconditions:** A clean virtual environment with Python 3.13.
+- **Steps:** 1. Install only the project's requirements file. 2. Run the test suite and one evaluation scenario.
+- **Input data:** the requirements file, one evaluation scenario.
+- **Expected result:** installation succeeds; no import error; the suite and the scenario run.
+
+### TC-048: Elevator state machine transitions
+- **Verifies:** REQ-31, REQ-32, REQ-33, UC-01
+- **Preconditions:** One `ElevatorCar` of `B1`; a probe that reads the car state and its `DoorState` after each `advance`.
+- **Steps:** Drive the car through each transition of the state diagram in [06-design.md](06-design.md) and check the state after it:
+
+  | # | From → To | Trigger used in the test | Expected state after |
+  |---|-----------|--------------------------|----------------------|
+  | 1 | start → Idle | Create the car | Idle, doors `CLOSED` |
+  | 2 | Idle → MovingUp | Assign a stop above the car | MovingUp |
+  | 3 | Idle → MovingDown | Assign a stop below the car | MovingDown |
+  | 4 | Idle → DoorsOpening | Assign a stop at the car's floor | DoorsOpening, doors `OPENING`, no movement |
+  | 5 | MovingUp → DoorsOpening | Reach the stop above | DoorsOpening at the stop floor |
+  | 6 | MovingDown → DoorsOpening | Reach the stop below | DoorsOpening at the stop floor |
+  | 7 | DoorsOpening → DoorsOpen | Door opening time passes | DoorsOpen, doors `OPEN` |
+  | 8 | DoorsOpen → DoorsClosing | Boarding durations pass | DoorsClosing, doors `CLOSING` |
+  | 9 | DoorsClosing → MovingUp | Stops remain above, direction up | MovingUp |
+  | 10 | DoorsClosing → MovingDown | Stops remain below, direction down | MovingDown |
+  | 11 | DoorsClosing → Idle | Stop list empty | Idle, doors `CLOSED` |
+  | 12 | Idle → end | Run ends | No more events from the car |
+
+- **Input data:** car at floor 4; stops at 7, 1 and 4 assigned one per row; door times 2 s and 2 s; boarding duration 1 s.
+- **Expected result:** each row ends in its expected state; no other transition occurs (for example, never MovingUp straight to MovingDown, and never moving with doors not `CLOSED`).
