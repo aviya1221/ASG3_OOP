@@ -48,7 +48,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** objective formula for total waiting time (call → arrival), constraints, online setting; 0 errors.
 - **Decided:** full-car case (checklist, doc 05): the passenger re-presses and becomes a new request; the simulator links it to the original (`retry_of`), and the wait is counted from the original call. The allocator does not know about the link. Write this in the assumptions; the field itself goes into doc 08 (S6).
 - **Handoff:** Doc 05 filled (8/8 sections), 0 errors, 0 warnings. Objective: min W = Σ over passengers (arrival of last retry − original call time); total stated, mean has the same minimizer; floor wait and ride weighted equally (brief wording). Decision vars: x_{r,e} (final at t_r) + stop order σ_e (insert-only).
-- **Decisions:** constant speed, no acceleration; fixed door time per stop; direction rule (car keeps direction while stops remain ahead, boards only same-direction passengers); ESP32 latency does not change W (sim clock waits), no latency number set.
+- **Decisions (confirmed by user):** trapezoidal motion, acceleration = deceleration, max speed (params come with the class JSON; REQ-01/02/31 updated); fixed door time per stop; direction rule (car keeps direction while stops remain ahead, boards only same-direction passengers); ESP32 latency does not change W (sim clock waits), no latency number set.
 - **Open:** symbols use *planned* JSON field names, S6 must confirm them and update the notation table. Metrics beyond SRS (95th percentile, stops, floors travelled, retries) are defined here; S9/S10 decide whether to add REQs for them.
 
 ### S4: High-level design / SDD (To Do 3) ⬜ (needs S3)

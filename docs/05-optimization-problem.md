@@ -60,7 +60,9 @@ The symbols below map to fields of the simulation JSON. The field names are prov
 | $F = \{0, 1, \dots, N-1\}$ | Floors; floor 0 is the lobby | — | number of floors |
 | $E = \{1, \dots, M\}$ | Elevator IDs | — | number of elevators |
 | $C_e$ | Capacity of car $e$ | passengers | elevator capacity |
-| $v_e$ | Speed of car $e$ | floors / s | elevator speed |
+| $v_e$ | Maximum speed of car $e$ | m / s | elevator max speed |
+| $\alpha_e$ | Acceleration of car $e$; deceleration has the same magnitude | m / s² | elevator acceleration |
+| $h$ | Height of one floor | m | floor height |
 | $\tau^{door}_e$ | Door time of car $e$ at every stop (open, board/alight, close) | s | elevator door time |
 | $f^0_e$ | Floor of car $e$ at time 0 | floor | initial floor |
 | $\Delta t$ | Simulation time step | s | time step |
@@ -122,8 +124,10 @@ Decomposition used in the evaluation, per passenger: $a_{\lambda(p)} - t_p = \un
 5. **Capacity.** At every time $t$, $\ell_e(t) \le C_e$ for every car (REQ-35). A passenger who finds the allocated car full stays on the floor and becomes a retry request (see assumptions).
 6. **Every allocated request is served.** Both $s_r$ and $d_r$ appear in $\sigma_{e(r)}$, $s_r$ before $d_r$; the run ends only when every passenger has arrived (REQ-32, REQ-37).
 7. **Direction rule.** A car keeps its direction while it has assigned stops ahead in that direction, and reverses (or goes idle) only when none are left. A passenger boards only when the car is idle or moving in the passenger's direction $\delta_r$, so a passenger is never carried away from the target floor.
-8. **Motion.** A car moves at constant speed $v_e$, so moving from floor $i$ to floor $j$ takes $|i - j| / v_e$ seconds (REQ-31). Every stop adds the door time $\tau^{door}_e$ (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$:
-   $$T_{k+1} \ge T_k + \tau^{door}_e + \frac{|q_{k+1} - q_k|}{v_e}$$
+8. **Motion.** A car starts and ends every leg at rest. It accelerates at $\alpha_e$ up to the maximum speed $v_e$, cruises, and decelerates at the same rate $\alpha_e$ (REQ-31). For a leg of $D = |i - j| \cdot h$ metres the travel time is:
+   $$\tau_e(i, j) = \begin{cases} \dfrac{D}{v_e} + \dfrac{v_e}{\alpha_e} & \text{if } D \ge \dfrac{v_e^2}{\alpha_e} \text{ (the car reaches } v_e\text{)} \[2mm] 2\sqrt{\dfrac{D}{\alpha_e}} & \text{otherwise (short leg: accelerate, then brake at once)} \end{cases}$$
+   Every stop adds the door time $\tau^{door}_e$ (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$:
+   $$T_{k+1} \ge T_k + \tau^{door}_e + \tau_e(q_k, q_{k+1})$$
 9. **Floors are valid.** $s_r, d_r \in F$ and $s_r \ne d_r$; other requests are rejected before allocation and do not enter $R$ (REQ-11, REQ-12).
 
 ## Online and Real-Time Setting
@@ -157,7 +161,7 @@ Only the total waiting time is optimized. The other metrics are reported to show
 
 1. **One person per request.** Each request is assumed to bring one passenger (the average group size, rounded down), so a car's load is the number of requests on board. A real request can hide a group (e.g. a parent and child on one call), so the allocator can underestimate a car's load.
 2. **Full car → retry.** If the allocated car arrives full, the passenger does not board and presses again. The simulator creates a new request with the same source and target and the current time as its call time, and links it to the original with `retry_of` (REQ-16). The waiting time of that person is still counted from the original call (REQ-17). The allocator is not told about the link: it sees the retry as an ordinary new request, and it never predicts full cars or future requests. The `retry_of` field itself is defined in [08-data-formats.md](08-data-formats.md).
-3. **Constant speed, no acceleration.** Cars move at a constant speed between floors; acceleration and jerk are folded into the speed and the door time. This keeps the travel time a simple formula that the ESP32 can compute.
+3. **Symmetric acceleration, no jerk.** Cars accelerate and decelerate at the same constant rate $\alpha_e$ up to a maximum speed $v_e$ (trapezoidal speed profile), and every leg starts and ends at rest. Jerk (the change of acceleration) is ignored. The travel time stays a closed formula, $\tau_e(i,j)$ above, that the ESP32 can compute.
 4. **Fixed door time.** Every stop costs the same door time, whatever the number of passengers boarding or leaving.
 5. **Passengers always board.** A passenger is at the source floor from the call time on and boards the first stop of the allocated car in the right direction, unless the car is full; nobody gives up or takes the stairs.
 6. **No sensors.** The state is what the simulator knows (floor, direction, load, assigned stops). Physical sensors (brief feature 2) are out of scope, so there are no breakdowns, door obstructions or measured weights.
