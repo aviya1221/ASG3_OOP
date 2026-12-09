@@ -156,7 +156,7 @@ The brief's request list "time, src, target" is the contract's `requests.csv`. E
 | `profile` | enum | — | see below | Where calls come from and go to |
 | `lobby_share` | number | — | 0..1 | Up-peak: share of calls from the lobby (REQ-44); down-peak: share of calls to the lobby (REQ-45) |
 
-Default ([`config/run.json`](../config/run.json)): `start_s` 0, `end_s` 3600, `mixed`, 10 calls per minute, `lobby_share` 0.8.
+Default ([`config/run.json`](../config/run.json)): `start_s` 0, `end_s` 3600, `mixed`, 10 calls per minute, `lobby_share` 0.8. These values are a starting point: mornings bring most calls from the lobby, evenings most calls to it. They will be checked against published elevator traffic studies and real traffic generators, and updated here if needed (ROADMAP S6c).
 
 - **Arrival times:** a Poisson process starting at `start_s`. Gaps between calls are exponential with mean $60 / \lambda$ s.
 - **Floors per profile** ($L$ = lobby, $F$ = building floors):
