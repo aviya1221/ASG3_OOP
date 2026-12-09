@@ -93,11 +93,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Reasons recorded:** Poisson arrivals (measured morning arrivals; group arrivals ignored); 10 calls/min = 12 % of ~420 people per 5 min, formula λ = 0.12·N/5 for other buildings. No schema change; REQ-44..46 still hold. 0 errors, 0 warnings.
 - **Open:** the S8 generator must draw gap, then call type, then floors (seeding order in doc 08). S7's evaluation plan can use `mixed` as the lunch scenario.
 
-### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
+### S7: Allocation method (To Do 5) ✅ (needs S3, S5)
 - **Goal:** `docs/07-allocation-method.md`: baseline(s), proposed method, cost function, pseudocode, complexity, ESP32 constraints, ADRs, evaluation plan.
 - **Read:** `docs/05-optimization-problem.md`, `docs/07-allocation-method.md`, the S5 Handoff.
 - **Done:** 0 errors; method fits the ESP32 budget on paper.
-- **Handoff:**
+- **Handoff:** Doc 07 filled (8/8), 0 errors, 0 warnings. Proposed `best_insertion` = Best Insertion with ETD cost ΔW_e(r) = new passenger's estimated call→arrival + Σ n_off × delay at old stops (only drop-off times change W); baselines `nearest_car`, `eta`; all share one 3-sweep route model; capacity = feasibility filter. O(M·N) per request (~1–3 ms ESP32 estimate). ADR-1..5; evaluation = 4 profiles × 2 loads (10, 20/min) × seeds 1..10, paired.
+- **Decisions (user, 2026-12-09):** BI+ETD (sources: Hiller & Tuchscherer microcontroller paper, Smith ETD); pure ΔW, no fairness term; per-stop counts → protocol v2 (`t_board`, `cap`, `next`, stops `[floor,dir,on,off]`; doc 06 updated); round robin dropped. Brief's references: only [2] standby and [3] DQN describe algorithms (both low relevance); [1][4][5], NPR, Medium, Elmasry could not be opened; the rest are marketing.
+- **Open:** S8 must build the route exactly as doc 07 (sweeps from `next`, join same floor+direction) and share it with the engine's `StopList`; S11 firmware needs 64-bit floats (ADR-5, rules out default MicroPython). Protocol `id` is int but contract elevator IDs are strings (`E1`): fix in S8/S11.
 
 ### S8: Simulator, generator, allocation, GUI, output (To Do 7, 8, 10 code) ⬜ (needs S5, S6, S7)
 - **Goal:** request generator, simulation engine, allocation method(s), 3D GUI, output writer. Expect to split (S8a generator + engine, S8b allocation + output, S8c 3D GUI).
