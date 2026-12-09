@@ -18,7 +18,7 @@ A change contradicts the lecturer when it does any of the following:
 - breaks a wording rule (a requirement that is not "The system shall...", or is not measurable)
 - breaks traceability (a duplicate ID, or a reference to an ID that does not exist)
 - changes the objective away from the brief's: minimize the overall waiting time, from calling an elevator until reaching the destination
-- violates the Ex3 data contracts: request list `time, src, target` (To Do 7); output = request-list format + allocation + a line per stop with the elevator ID (To Do 10); simulation parameters in JSON agreed through the class (To Do 6)
+- violates the Ex3 data contracts: request list `time, src, target` (To Do 7), named `request_id,time_s,src,dst` by the class contract (`docs/CONTRACT.md`); output = request-list format + allocation + a line per stop with the elevator ID (To Do 10), named `...,elevator_id,event,floor` by the contract; simulation parameters in JSON agreed through the class (To Do 6), schema `schemas/elevator-contract.schema.json`
 - edits or deletes a guideline block itself
 
 ## Workflow
@@ -58,7 +58,7 @@ python .claude/skills/lecturer-doc-check/scripts/check_docs.py
 - SoW deliverables (`D-n`), acceptance criteria, in/out-of-scope lists, and vague deliverables
 - Mermaid diagram type versus document (UML map)
 - traceability gaps, requirement allocation to components, and unit-test coverage of classes from `06-design.md`
-- data files: `data/requests/**/*.csv` header starts with `time,src,target` (ERROR); `results/**/*.csv` starts with the same columns and has an elevator ID column (WARN); every JSON under `config/`, `schemas/`, `data/`, `results/` parses (ERROR)
+- data files: `data/requests/**/*.csv` header is exactly `request_id,time_s,src,dst` (ERROR); `results/**/*.csv` header is exactly `request_id,time_s,src,dst,elevator_id,event,floor` (ERROR); every JSON under `config/`, `schemas/`, `data/`, `results/` parses (ERROR); `config/*.json` files with a `building` key validate against the class schema, and files with a `simulation_config` key against `schemas/run-config.schema.json` (ERROR; INFO if `jsonschema` is not installed)
 
 ERROR lines are real contradictions. WARN lines are heuristics, so read the text before acting on one, because a WARN can be a false positive (for example "simple" inside a quoted algorithm name). Sections that are still empty are reported as not started, not as errors.
 

@@ -154,12 +154,16 @@ CLASS_RE = re.compile(r"^\s*class\s+([A-Za-z_]\w*)")
 MEMBER_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*:\s*[-+#~]?\s*\w")
 SEVERITY_ORDER = {"ERROR": 0, "WARN": 1, "INFO": 2}
 
-# Ex3 data contracts (To Do 7 and 10). The brief fixes "time, src, target" for the
-# request list; the output is "the same format ... with an allocation, and a line for
-# each stop (with elevator ID)". Exact column names follow the class-agreed JSON schema:
-# when it lands in schemas/, update these constants and docs/08-data-formats.md together.
-REQUEST_COLUMNS = ["time", "src", "target"]
-ELEVATOR_COLUMNS = {"elevator", "elevator_id", "elevatorid", "elev", "car", "car_id"}
+# Ex3 data contracts (To Do 7 and 10). The brief asks for "time, src, target"; the
+# class contract (docs/CONTRACT.md, schemas/elevator-contract.schema.json) names them
+# request_id,time_s,src,dst. The output is the same columns + elevator_id,event,floor.
+# If the contract changes, update these constants and docs/08-data-formats.md together.
+REQUEST_COLUMNS = ["request_id", "time_s", "src", "dst"]
+OUTPUT_COLUMNS = REQUEST_COLUMNS + ["elevator_id", "event", "floor"]
+ELEVATOR_COLUMNS = {"elevator_id"}
+CONTRACT_SCHEMA = "schemas/elevator-contract.schema.json"
+RUN_CONFIG_SCHEMA = "schemas/run-config.schema.json"
+CONTRACT_CONFIG_DIRS = ("config",)
 REQUEST_DIRS = ("data/requests",)
 OUTPUT_DIRS = ("results",)
 JSON_DIRS = ("config", "schemas", "data", "results")
@@ -750,19 +754,18 @@ def check_data_files(repo: Path, f: Findings):
         for path in sorted((repo / base).rglob("*.csv")) if (repo / base).exists() else []:
             rel = path.relative_to(repo).as_posix()
             header = _csv_header(path, rel, f, "assignment To Do 7")
-            if header is not None and header[:3] != REQUEST_COLUMNS:
-                f.add("ERROR", rel, 1, f"request list header starts with {header[:3]}, expected "
-                      f"{want} (time-based request list: time, src, target)", "assignment To Do 7")
+            if header is not None and header != REQUEST_COLUMNS:
+                f.add("ERROR", rel, 1, f"request list header is {header}, expected exactly "
+                      f"{want} (class contract, requests.csv)", "assignment To Do 7")
     for base in OUTPUT_DIRS:
         for path in sorted((repo / base).rglob("*.csv")) if (repo / base).exists() else []:
             rel = path.relative_to(repo).as_posix()
             header = _csv_header(path, rel, f, "assignment To Do 10")
             if header is None:
                 continue
-            if header[:3] != REQUEST_COLUMNS:
-                f.add("WARN", rel, 1, f"output header starts with {header[:3]}; To Do 10 says the "
-                      f"output uses the same format as the request list ({want}) plus the allocation",
-                      "assignment To Do 10")
+            if header != OUTPUT_COLUMNS:
+                f.add("ERROR", rel, 1, f"output header is {header}, expected exactly "
+                      f"{','.join(OUTPUT_COLUMNS)} (class contract, output.csv)", "assignment To Do 10")
             if not ELEVATOR_COLUMNS & set(header):
                 f.add("WARN", rel, 1, "output has no elevator ID column; To Do 10 asks for the "
                       "allocation and a line for each stop with the elevator ID", "assignment To Do 10")
@@ -773,6 +776,39 @@ def check_data_files(repo: Path, f: Findings):
                 json.loads(path.read_text(encoding="utf-8-sig"))
             except (OSError, ValueError) as exc:
                 f.add("ERROR", rel, 0, f"invalid JSON: {exc}", "assignment To Do 6")
+    check_contract_configs(repo, f)
+
+
+def check_contract_configs(repo: Path, f: Findings):
+    """Validate config/*.json: contract configs ('building' key) against the class schema,
+    project run files ('simulation_config' key) against the project run-config schema."""
+    try:
+        import jsonschema  # optional dependency
+    except ImportError:
+        f.add("INFO", "config", 0, "jsonschema not installed; config files not validated",
+              "assignment To Do 6")
+        return
+    validators = {}
+    for key, rel_schema in (("building", CONTRACT_SCHEMA), ("simulation_config", RUN_CONFIG_SCHEMA)):
+        if (repo / rel_schema).exists():
+            schema = json.loads((repo / rel_schema).read_text(encoding="utf-8-sig"))
+            validators[key] = (rel_schema, jsonschema.Draft202012Validator(schema))
+    for base in CONTRACT_CONFIG_DIRS:
+        for path in sorted((repo / base).rglob("*.json")) if (repo / base).exists() else []:
+            rel = path.relative_to(repo).as_posix()
+            try:
+                data = json.loads(path.read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                continue  # already reported as invalid JSON
+            if not isinstance(data, dict):
+                continue
+            for key, (rel_schema, validator) in validators.items():
+                if key not in data:
+                    continue
+                for err in validator.iter_errors(data):
+                    where = "/".join(str(p) for p in err.absolute_path) or "(root)"
+                    f.add("ERROR", rel, 0, f"does not match {rel_schema} at {where}: {err.message}",
+                          "assignment To Do 6")
 
 
 # --------------------------------------------------------------------------- #
