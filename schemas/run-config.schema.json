@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Smart Elevator Allocation - Project run file and run summary (not part of the class contract)",
+  "$ref": "#/$defs/RunConfig",
+  "$defs": {
+    "RunConfig": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "simulation_config": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requests_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator": {
+          "$ref": "#/$defs/Generator"
+        },
+        "simulation": {
+          "type": "object",
+          "properties": {
+            "time_step_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "passenger_weight_kg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "time_step_s",
+            "passenger_weight_kg"
+          ],
+          "additionalProperties": false
+        },
+        "allocator": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "additionalProperties": false
+        },
+        "esp32": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "transport": {
+              "enum": [
+                "wifi",
+                "ble"
+              ]
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_retries": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "enabled",
+            "transport",
+            "timeout_ms",
+            "max_retries"
+          ],
+          "additionalProperties": false
+        },
+        "output_dir": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema_version",
+        "simulation_config",
+        "simulation",
+        "allocator",
+        "esp32",
+        "output_dir"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "requests_file"
+          ]
+        },
+        {
+          "required": [
+            "generator"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Generator": {
+      "type": "object",
+      "properties": {
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "profile": {
+          "enum": [
+            "up_peak",
+            "down_peak",
+            "inter_floor",
+            "mixed"
+          ]
+        },
+        "arrivals_per_minute": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "duration_s",
+        "profile",
+        "arrivals_per_minute"
+      ],
+      "additionalProperties": false
+    },
+    "RunSummary": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "run_config": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "allocator": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passengers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string"
+              },
+              "retry_of": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "request_id",
+              "retry_of"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "total_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mean_total_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max_total_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "p95_total_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mean_wait_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mean_ride_s": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "total_s",
+            "mean_total_s",
+            "max_total_s",
+            "p95_total_s",
+            "mean_wait_s",
+            "mean_ride_s"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_config",
+        "seed",
+        "allocator",
+        "requests",
+        "passengers",
+        "retries",
+        "metrics"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "run_config": "config/run-example-small.json",
+  "seed": 7,
+  "allocator": "nearest_car",
+  "requests": 3,
+  "passengers": 3,
+  "retries": [],
+  "metrics": {
+    "total_s": 51.0,
+    "mean_total_s": 17.0,
+    "max_total_s": 22.0,
+    "p95_total_s": 22.0,
+    "mean_wait_s": 1.67,
+    "mean_ride_s": 15.33
+  }
+}

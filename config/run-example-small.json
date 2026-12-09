@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "simulation_config": "config/example-small.json",
+  "requests_file": "data/requests/example-small.csv",
+  "simulation": {
+    "time_step_s": 0.1,
+    "passenger_weight_kg": 75
+  },
+  "allocator": {
+    "method": "nearest_car"
+  },
+  "esp32": {
+    "enabled": false,
+    "transport": "wifi",
+    "timeout_ms": 1000,
+    "max_retries": 3
+  },
+  "output_dir": "results"
+}

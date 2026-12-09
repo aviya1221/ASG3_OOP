@@ -24,7 +24,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 
 ## To Do 6: Simulation parameters (JSON, agreed through the class)
 - [ ] Add the class-agreed JSON schema under `schemas/` and document every parameter in `docs/08-data-formats.md` (Simulation Parameters)
-- [ ] Add a default `config/simulation.json` that validates against the schema
+- [x] Add a default `config/simulation.json` that validates against the schema
 
 ## To Do 7: Time-based request list + auto-generator
 - [ ] Define the request list format (`time, src, target`) in `docs/08-data-formats.md`
