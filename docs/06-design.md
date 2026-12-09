@@ -52,27 +52,184 @@ design shows where it runs in each mode. The GUI is a 3D building view.
 
 ## Context
 
-_TODO._
+The system allocates an elevator to every destination-dispatch call and measures the total waiting time (call → arrival at the target floor, [05-optimization-problem.md](05-optimization-problem.md)). It has two devices and two kinds of user:
+
+- **Researcher (operator)**: writes the simulation JSON and the run file, starts runs, watches the 3D view and reads the results.
+- **Passengers**: simulated. Each passenger is one row of the request list (call time, source floor, target floor), read from a file or made by the generator.
+- **PC application**: generator, simulation engine, allocation methods, output writer and 3D view. In PC-only mode it also makes every allocation.
+- **ESP32 board**: in hardware-in-the-loop (HIL) mode it receives each request plus the elevator state over BLE or WiFi and returns the allocated elevator ID.
+
+There are no physical sensors (SoW, Out of Scope): the elevator state the allocation sees (floor, direction, load, assigned stops) comes from the simulator.
+
+```mermaid
+flowchart LR
+    R([Researcher]) -- "simulation JSON, run file, request list" --> PC[PC application]
+    P([Simulated passengers]) -. "request list rows" .-> PC
+    PC -- "output CSV, run summary, comparison table" --> R
+    PC -- "3D view" --> R
+    PC <-- "request + elevator state / elevator ID (BLE or WiFi)" --> E[ESP32 board]
+```
 
 ## Decomposition
 
-_TODO: `### 2.1 ...` .. `### 2.n ...` one subsection per component._
+The PC application has eight components (§2.1..§2.8); the ESP32 firmware is the ninth (§2.9). Part B details each one in the `EDD-<Name>` block named in the last column.
+
+| SDD § | Component | Device | Detailed in |
+|-------|-----------|--------|-------------|
+| 2.1 | Run Controller | PC | EDD-Simulator |
+| 2.2 | Request Source (reader + generator) | PC | EDD-Generator |
+| 2.3 | Simulation Engine | PC | EDD-Simulator |
+| 2.4 | Allocator (allocation methods) | PC | EDD-Allocator |
+| 2.5 | Allocation Gateway | PC | EDD-Allocator |
+| 2.6 | ESP32 Link Client | PC | EDD-Link |
+| 2.7 | Output and Metrics | PC | EDD-Simulator |
+| 2.8 | 3D View | PC | EDD-GUI |
+| 2.9 | ESP32 Allocation Firmware | ESP32 | EDD-Firmware |
+
+### 2.1 Run Controller
+
+Entry point of a run. Reads and validates the simulation JSON against `schemas/elevator-contract.schema.json` and the run file against `schemas/run-config.schema.json`, stopping with the first invalid field. Builds the building model (floors, lobby, elevators with unique IDs, served floors, speed, acceleration, door and capacity parameters). Reads the run mode (PC-only or HIL) and the allocation method name from the run file, wires the other components together, starts the run, and runs a batch of scenarios × methods for the comparison table.
+
+### 2.2 Request Source
+
+Gives the engine the request list of a run, sorted by call time. Two ways in: (a) **reader**: reads a CSV with the header `request_id,time_s,src,dst`; (b) **generator**: makes a list from the run file's `generator` section (profile, start/end time, rate, `lobby_share`) and the building, with `Random(seed)` from the simulation JSON, and writes it in the same CSV format. Both reject a request whose floor is outside the building or whose source equals its target, and log the reason. Profiles and their defaults: [08-data-formats.md](08-data-formats.md).
+
+### 2.3 Simulation Engine
+
+Owns the simulation clock and every elevator. Advances time in steps of the run file's Δt; releases each request to the Allocation Gateway at its call time (same-time requests in file order); keeps each car's stop list; moves cars with the trapezoidal profile (max speed, acceleration = deceleration); holds a car at a stop for door opening + per-passenger boarding + door closing; boards a passenger only into the allocated car and only within `max_persons` and `max_weight_kg` (passenger weight from the run file). A passenger who finds the car full becomes a new request (new ID, same floors, current time) linked to the original; the original call time is kept for the waiting time. The run ends when every accepted request has arrived. The engine sends every event (assign, pickup, dropoff, reject, retry) to Output and Metrics and a state snapshot per step to the 3D View.
+
+### 2.4 Allocator
+
+The allocation methods: at least one baseline and the proposed method whose objective is the total waiting time (method and cost function: [07-allocation-method.md](07-allocation-method.md)). Every method has the same interface: `allocate(request, building state) → elevator ID`. A method uses only the request and the elevator state (floor, direction, load, assigned stops), keeps no hidden state between calls, and is deterministic. Passengers going to the same or adjacent floors can share a car because the cost of adding a stop the car already has is low.
+
+### 2.5 Allocation Gateway
+
+The one place the engine asks for an allocation. In PC-only mode it calls the chosen method of the Allocator; in HIL mode it calls the ESP32 Link Client. It returns the elevator ID to the engine, which adds the passenger's stops to that car; the allocation is never changed afterwards. The engine does not know which mode is running.
+
+### 2.6 ESP32 Link Client
+
+The PC side of the link. For each request it builds a message with the request (ID, source, target) and the state of every elevator, sends it over the transport (BLE or WiFi, behind one interface), and waits for the reply. If no reply arrives within the run file's timeout it resends, up to the run file's retry count, then stops the run with an error. It logs every timeout and rejects (and logs) a reply with an unknown elevator ID. The simulation clock does not advance while it waits (S3: ESP32 latency does not change the waiting time).
+
+### 2.7 Output and Metrics
+
+Writes the output CSV (`request_id,time_s,src,dst,elevator_id,event,floor`): one `ASSIGN` row per request and one `PICKUP` and one `DROPOFF` row per passenger; a stop is the set of rows with the same elevator, floor and time. Computes each waiting time as arrival minus the original call time, and the total, average and maximum over the run. Writes the run summary (seed, method, `retry_of` links, metrics) to `results/<run>.summary.json` and the table of total waiting time per method per scenario to `results/`. Formats: [08-data-formats.md](08-data-formats.md).
+
+### 2.8 3D View
+
+Draws the building, every car at its current position and every waiting passenger with the car allocated to them, from the engine's per-step snapshot. It only reads state. Closing the window ends the run, and the run's output is still written.
+
+### 2.9 ESP32 Allocation Firmware
+
+Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. Whether it reuses the PC Allocator code or is a separate implementation of the same method is decided in ROADMAP S11; either way it must return the same elevator as the PC for every request (NFR-03).
 
 ## Interfaces
 
-_TODO._
+| From → To | Interface | Content |
+|-----------|-----------|---------|
+| Researcher → §2.1 | Files | Simulation JSON (class schema), run file (run schema), optional request list CSV |
+| §2.1 → §2.2, §2.3, §2.5 | Function calls | Building model, run settings, chosen mode and method |
+| §2.2 → §2.3 | Request list | Requests sorted by call time (`request_id,time_s,src,dst`) |
+| §2.3 → §2.5 | `allocate(request, state) → elevator ID` | One call per accepted request (and per retry request), at its call time |
+| §2.5 → §2.4 | Same `allocate` call | PC-only mode |
+| §2.5 → §2.6 → §2.9 | Same `allocate` call, carried as messages | HIL mode |
+| §2.3 → §2.7 | Events | `ASSIGN`, `PICKUP`, `DROPOFF`, reject, retry (with `retry_of`) |
+| §2.3 → §2.8 | Snapshot per step | Car positions, doors, waiting passengers and their cars |
+| §2.7 → Researcher | Files | Output CSV, run summary JSON, comparison table |
+
+**PC ↔ ESP32 messages.** One message per line, JSON text, the same over BLE (one GATT characteristic for writes, notifications for replies) or WiFi (TCP socket); the Link Client hides which one.
+
+| Message | Direction | Fields |
+|---------|-----------|--------|
+| `hello` | PC → ESP32 | Message number, building parameters the method needs (floors, lobby, per car: served floors, speed, acceleration, door times, `max_persons`), method name |
+| `ready` | ESP32 → PC | Message number, firmware version, method name |
+| `alloc` | PC → ESP32 | Message number, request (`request_id`, `src`, `dst`, `time_s`), per car: floor, direction, load, assigned stops |
+| `result` | ESP32 → PC | Message number, `elevator_id` |
+| `error` | ESP32 → PC | Message number, reason (bad message, unknown method, out of memory) |
+
+The ESP32 answers a resent `alloc` with the same result, because the method is deterministic and the state travels in the message. The PC drops a reply whose message number is not the one it waits for. Field types, sizes and the timing budget are set in Part B (Testing and Rollout Plan, Configuration and Performance Budget).
 
 ## Data
 
-_TODO._
+| Entity | Meaning | Owner |
+|--------|---------|-------|
+| Building | Floors, lobby floor, elevators (from the simulation JSON) | §2.1 |
+| Elevator (parameters) | ID, served floors, initial floor, speed, acceleration, door times, `max_persons`, `max_weight_kg` | §2.1 |
+| Elevator state | Floor, direction, load, assigned stops at one moment | §2.3 |
+| Request | `request_id`, `time_s`, `src`, `dst` | §2.2 |
+| Passenger | A request plus allocation, pickup and arrival times, boarding duration, `retry_of` | §2.3 |
+| Stop | One halt of a car at a floor (output rows with the same elevator, floor and time) | §2.3, §2.7 |
+| Allocation | Request ID → elevator ID, final once made | §2.5 |
+| Run result | Output rows, waiting-time metrics, `retry_of` links | §2.7 |
+
+| File | Written by | Read by | Format |
+|------|-----------|---------|--------|
+| `config/simulation.json` | Researcher | §2.1 | Class contract, `schemas/elevator-contract.schema.json` |
+| `config/run.json` | Researcher | §2.1 | `schemas/run-config.schema.json` |
+| `data/requests/*.csv` | Researcher or §2.2 | §2.2 | `request_id,time_s,src,dst` |
+| `results/<run>.csv` | §2.7 | Researcher | `request_id,time_s,src,dst,elevator_id,event,floor` |
+| `results/<run>.summary.json` | §2.7 | Researcher | Run summary |
+| Comparison table in `results/` | §2.7 | Researcher | Total waiting time per method per scenario |
+
+All formats are specified in [08-data-formats.md](08-data-formats.md).
 
 ## Deployment
 
-_TODO: component and deployment diagrams (PC, ESP32)._
+Component diagram (PC application and ESP32 firmware):
+
+```mermaid
+flowchart TB
+    subgraph PC["PC application (Python 3.13)"]
+        RC["2.1 Run Controller"]
+        RS["2.2 Request Source"]
+        SE["2.3 Simulation Engine"]
+        AL["2.4 Allocator"]
+        GW["2.5 Allocation Gateway"]
+        LC["2.6 ESP32 Link Client"]
+        OM["2.7 Output and Metrics"]
+        V3["2.8 3D View"]
+        RC --> RS
+        RC --> SE
+        RC --> GW
+        RS -->|requests| SE
+        SE -->|"allocate()"| GW
+        GW -->|PC-only| AL
+        GW -->|HIL| LC
+        SE -->|events| OM
+        SE -->|snapshots| V3
+    end
+    subgraph ESP["ESP32 firmware"]
+        FW["2.9 ESP32 Allocation Firmware"]
+    end
+    LC <-->|"alloc / result messages"| FW
+```
+
+Deployment diagram (devices and processes):
+
+```mermaid
+flowchart LR
+    subgraph Laptop["Device: PC (Windows / macOS / Linux)"]
+        P1["Process: simulator (2.1-2.7)"]
+        P2["Window: 3D view (2.8)"]
+        FS[("Files: config/, data/requests/, results/")]
+        P1 --- P2
+        P1 --- FS
+    end
+    subgraph Board["Device: ESP32 development board"]
+        F1["Firmware: allocation service (2.9)"]
+    end
+    P1 <-->|"BLE GATT or WiFi TCP"| F1
+```
+
+In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes.
 
 ## Rationale
 
-_TODO._
+- **One allocation interface, two places to run it.** To Do 3 asks for a design that both simulates the method and runs it on the ESP32. Putting the Allocation Gateway between the engine and the allocation means the engine, output and 3D view are the same in both modes, so a HIL run can be compared one-to-one with a PC-only run (NFR-03). The alternative, a separate HIL simulator, would duplicate the engine and make parity hard to show.
+- **Stateless ESP32, state sent with each request.** The alternative is to keep a copy of the elevator state on the ESP32 and send only changes. Sending the state each time (REQ-62) costs a larger message but removes state drift between the devices, makes a resend safe (same input, same answer), and keeps the ESP32 memory use bounded by one message.
+- **Simulation clock pauses during the link call.** The waiting time measures the building, not the radio (S3 decision), and a paused clock keeps HIL results identical to PC-only results.
+- **Allocation methods as plug-ins with one interface.** Baseline and proposed methods are compared on the same request lists (REQ-24, REQ-25, REQ-58); a new method needs no change elsewhere.
+- **Transport behind the Link Client.** BLE vs. WiFi is weighed in Part B (Alternatives Considered) and chosen in S11; the rest of the design does not depend on it.
+- **Fixed time step engine.** Needed for the 3D view (smooth redraw, REQ-56) and named in REQ-30; the event-driven alternative is discussed in Part B.
 
 ## Requirement Allocation
 
