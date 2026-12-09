@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "run_config": "config/run.json",
+  "seed": 42,
+  "allocator": "best_insertion",
+  "requests": 627,
+  "passengers": 627,
+  "retries": [],
+  "metrics": {
+    "total_s": 23991.82,
+    "mean_total_s": 38.26,
+    "max_total_s": 101.87,
+    "p95_total_s": 70.73,
+    "mean_wait_s": 16.41,
+    "mean_ride_s": 21.85
+  }
+}

@@ -50,6 +50,8 @@ class RunController:
             requests_out: str | None = None, listeners=()) -> tuple[RunResult, dict, Path, Path]:
         building, rc = self.load(run_path, method)
         requests = self.requests()
+        if rc.generator is not None and not requests_out:     # REQ-48, doc 08 "Output"
+            requests_out = f"data/requests/{run_name or rc.run_name}.csv"
         if requests_out:
             write_requests_csv(requests_out, requests)
         allocator = REGISTRY.get(rc.method, building, rc.passenger_weight_kg)
