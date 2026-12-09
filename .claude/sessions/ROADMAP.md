@@ -59,11 +59,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Decisions:** stateless ESP32 (state sent per request, REQ-62) so resends are safe; sim clock pauses during the link call; PC ↔ ESP32 = JSON lines, messages `hello/ready/alloc/result/error` with a message number, same over BLE GATT or WiFi TCP.
 - **Open for S5:** field types/sizes and timing budget of the messages (Part B protocol + performance budget); `allocate(request, state) → elevator ID` is the shared interface. BLE vs. WiFi and shared vs. separate ESP32 code stay open for S11.
 
-### S5: Low-level design / EDD (To Do 4) ⬜ (needs S4)
+### S5: Low-level design / EDD (To Do 4) ✅ (needs S4)
 - **Goal:** Part B of `docs/06-design.md`: class diagram with main public methods and parameters, `EDD-<Name>` blocks, sequence and state diagrams.
 - **Read:** `docs/06-design.md`, the S4 Handoff.
 - **Done:** no "class shows no public method" WARN; 0 errors.
-- **Handoff:**
+- **Handoff:** Part B filled (8/8 sections), 0 errors, 0 warnings. 2 class diagrams (~35 classes, all with public methods): `Allocator.allocate(request, state) → ElevatorId` interface, implemented by `BaselineAllocator`, `ProposedAllocator` (+`cost`) and `LinkClient`, so `AllocationGateway` holds one `Allocator` in both modes; `Transport` (BLE/WiFi/Loopback); `AllocationService.handle_line` = firmware handler; `EventListener` for output, metrics, 3D view. Also: step pseudocode, two-direction `StopList`, 2 sequence diagrams, elevator state diagram, edge-case table.
+- **Protocol:** JSON lines ≤ 4,096 bytes, `type` + `n`; `hello` (`proto`=1, building), `ready`, `alloc` (req + per car `pos,dir,load,stops`), `result`, `error` (reasons listed). Budget values are estimates (alloc ≤ 1 KB, ESP32 decision < 10 ms, BLE 20–100 ms, ESP32 ≤ 16 KB per request), not requirements.
+- **Open:** S7 fixes the method names and the cost function; if it needs more state, `proto` goes to 2. S9 must state that NFR-06 is measured PC-only (HIL wall time ≈ requests × round trip). The 3D library is chosen in S8, and BLE vs. WiFi plus the firmware language in S11.
 
 ### S6: Data formats + class JSON schema (To Do 6, 7, 10 docs) ✅ (needs S3)
 - **Goal:** put the class-agreed JSON schema in `schemas/`, a default `config/simulation.json`, and `docs/08-data-formats.md` (parameters, request list, generator, output format, examples).
