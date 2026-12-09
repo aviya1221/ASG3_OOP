@@ -46,10 +46,10 @@ The formal definition (inputs, decision variables, objective formula, constraint
 **In scope**
 
 - Simulation parameters in a JSON file that follows the class-agreed schema.
-- A time-based request list (`time, src, target`) and a generator that builds one from the JSON, including rush-hour traffic patterns.
+- A time-based request list (`time, src, target`, written `request_id,time_s,src,dst` in the class contract) and a generator that builds one from the run file and the simulation JSON, including up-peak, down-peak and inter-floor traffic.
 - A building simulator with several elevators that runs a request list and tests the allocation methods on total waiting time.
 - A baseline and a proposed allocation method.
-- Simulator output in the request-list format plus the allocated elevator and one line per stop, and a 3D GUI that shows the allocation.
+- Simulator output in the request-list format plus `elevator_id,event,floor` (a stop is the rows with the same elevator, floor and time), and a 3D GUI that shows the allocation.
 - The allocation method on an ESP32 that receives each source-destination request from the PC simulator over BLE or WiFi.
 - Testing strategy, automated tests, a demo and a conclusion.
 
