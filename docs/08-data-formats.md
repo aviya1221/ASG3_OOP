@@ -140,7 +140,7 @@ The brief's request list "time, src, target" is the contract's `requests.csv`. E
 - Rows sorted by `time_s` ascending; equal times by `request_id` (the order the allocator receives them, REQ-14).
 - Location: `data/requests/<scenario>.csv`.
 
-**Full car.** If the allocated car arrives full, the passenger presses again: the simulator adds a new request with a new `request_id`, the same `src` and `dst`, and the current time. The contract has no column for the link, so the simulator keeps it internally and writes it to the run summary as `retry_of` (see Simulator Output Format). The allocator sees an ordinary request.
+**Full car.** If the allocated car arrives full, the passenger presses again: the simulator adds a new request with a new `request_id` (the first request's ID plus `.k` for the k-th retry, e.g. `R5.1`), the same `src` and `dst`, and the time at which the full car's doors have closed (or, if the full car passes without opening because nobody leaves, the time it passes). The retry draws no new boarding times: it is the same passenger. The contract has no column for the link, so the simulator keeps it internally and writes it to the run summary as `retry_of` (see Simulator Output Format). The allocator sees an ordinary request.
 
 ## Request Generator
 
