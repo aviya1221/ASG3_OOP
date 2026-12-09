@@ -93,8 +93,8 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 
 | ID | Requirement | Deliverable | Priority |
 |----|-------------|-------------|----------|
-| REQ-01 | The system shall build the building model (number of floors, floor height, number of elevators) from the simulation JSON. | D-5 | Must |
-| REQ-02 | The system shall take each elevator's capacity, maximum speed, acceleration and door time from the simulation JSON. | D-5 | Must |
+| REQ-01 | The system shall build the building model (building floors, lobby floor, elevators and the floors each elevator serves) from the simulation JSON. | D-5 | Must |
+| REQ-02 | The system shall take each elevator's capacity in persons and in kg, maximum speed, acceleration, door opening time, door closing time and boarding-time distribution from the simulation JSON. | D-5 | Must |
 | REQ-03 | The system shall give every elevator a unique elevator ID. | D-5 | Must |
 | REQ-04 | The system shall place every elevator at its initial floor from the simulation JSON at time 0. | D-5 | Must |
 | REQ-05 | The system shall reject a simulation JSON that does not match the class-agreed schema, naming the first invalid field. | D-4 | Must |
@@ -130,8 +130,8 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 
 | ID | Requirement | Deliverable | Priority |
 |----|-------------|-------------|----------|
-| REQ-30 | The system shall advance simulation time in steps of the time step given in the simulation JSON. | D-5 | Must |
-| REQ-31 | The system shall move each elevator between floors with the maximum speed and the acceleration (equal to the deceleration) given in the simulation JSON. | D-5 | Must |
+| REQ-30 | The system shall advance simulation time in steps of the time step given in the run configuration. | D-5 | Must |
+| REQ-31 | The system shall move each elevator between floors with the maximum speed (floors / s) and the acceleration (floors / s², equal to the deceleration) given in the simulation JSON. | D-5 | Must |
 | REQ-32 | The system shall stop an elevator at every floor where one of its assigned passengers boards or leaves. | D-5 | Must |
 | REQ-33 | The system shall keep the doors open for the door time of the elevator at every stop. | D-5 | Must |
 | REQ-34 | The system shall board a waiting passenger only into the elevator allocated to that passenger. | D-5 | Must |
