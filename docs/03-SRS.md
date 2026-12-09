@@ -251,71 +251,71 @@ See [04-use-cases.md](04-use-cases.md).
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
-| REQ-01 | UC-02 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-02 | UC-02 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-03 | UC-02 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-04 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-05 | UC-02, UC-03 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-06 | UC-02 | SDD §2.5 | To be written in S9 | Planned |
-| REQ-07 | UC-05 | SDD §2.5 | To be written in S9 | Planned |
-| REQ-08 | UC-02, UC-04 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-10 | UC-01 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-11 | UC-01 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-12 | UC-01 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-13 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-14 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-15 | UC-01 | SDD §2.4 | To be written in S9 | Planned |
-| REQ-16 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-17 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-18 | UC-01 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-20 | UC-01 | SDD §2.5 | To be written in S9 | Planned |
-| REQ-21 | UC-01 | SDD §2.5 | To be written in S9 | Planned |
-| REQ-22 | UC-01 | SDD §2.4 | To be written in S9 | Planned |
-| REQ-23 | UC-01 | SDD §2.4 | To be written in S9 | Planned |
-| REQ-24 | UC-04 | SDD §2.4 | To be written in S9 | Planned |
-| REQ-25 | UC-04 | SDD §2.4 | To be written in S9 | Planned |
-| REQ-30 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-31 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-32 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-33 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-34 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-35 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-36 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-37 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-38 | UC-01 | SDD §2.3 | To be written in S9 | Planned |
-| REQ-40 | UC-02 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-41 | UC-02 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-42 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-43 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-44 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-45 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-46 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-47 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-48 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| REQ-49 | UC-02, UC-03 | SDD §2.1 | To be written in S9 | Planned |
-| REQ-50 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-51 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-52 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-53 | UC-02, UC-04 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-54 | UC-02, UC-04 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-55 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-56 | UC-06 | SDD §2.8 | To be written in S9 | Planned |
-| REQ-57 | UC-06 | SDD §2.8 | To be written in S9 | Planned |
-| REQ-58 | UC-04 | SDD §2.7 | To be written in S9 | Planned |
-| REQ-59 | UC-06 | SDD §2.8 | To be written in S9 | Planned |
-| REQ-60 | UC-05 | SDD §2.9 | To be written in S9 | Planned |
-| REQ-61 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| REQ-62 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| REQ-63 | UC-05 | SDD §2.9 | To be written in S9 | Planned |
-| REQ-64 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| REQ-65 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| REQ-66 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| REQ-67 | UC-05 | SDD §2.6 | To be written in S9 | Planned |
-| NFR-01 | UC-03 | SDD §2.2 | To be written in S9 | Planned |
-| NFR-02 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| NFR-03 | UC-05 | SDD §2.9 | To be written in S9 | Planned |
-| NFR-04 | UC-05 | SDD §2.9 | To be written in S9 | Planned |
-| NFR-05 | UC-02 | SDD §2.7 | To be written in S9 | Planned |
-| NFR-06 | UC-02 | SDD §2.3 | To be written in S9 | Planned |
-| NFR-07 | UC-06 | SDD §2.8 | To be written in S9 | Planned |
-| NFR-08 | UC-02 | SDD §2.1 | To be written in S9 | Planned |
+| REQ-01 | UC-02 | SDD §2.1 | TC-001 | Planned |
+| REQ-02 | UC-02 | SDD §2.1 | TC-001 | Planned |
+| REQ-03 | UC-02 | SDD §2.1 | TC-001 | Planned |
+| REQ-04 | UC-02 | SDD §2.3 | TC-002 | Planned |
+| REQ-05 | UC-02, UC-03 | SDD §2.1 | TC-003 | Planned |
+| REQ-06 | UC-02 | SDD §2.5 | TC-005 | Planned |
+| REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Planned |
+| REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Planned |
+| REQ-10 | UC-01 | SDD §2.2 | TC-007 | Planned |
+| REQ-11 | UC-01 | SDD §2.2 | TC-008 | Planned |
+| REQ-12 | UC-01 | SDD §2.2 | TC-009 | Planned |
+| REQ-13 | UC-01 | SDD §2.3 | TC-010 | Planned |
+| REQ-14 | UC-02 | SDD §2.3 | TC-011 | Planned |
+| REQ-15 | UC-01 | SDD §2.4 | TC-012 | Planned |
+| REQ-16 | UC-01 | SDD §2.3 | TC-013 | Planned |
+| REQ-17 | UC-01 | SDD §2.3 | TC-013 | Planned |
+| REQ-18 | UC-01 | SDD §2.7 | TC-013 | Planned |
+| REQ-20 | UC-01 | SDD §2.5 | TC-014 | Planned |
+| REQ-21 | UC-01 | SDD §2.5 | TC-015 | Planned |
+| REQ-22 | UC-01 | SDD §2.4 | TC-016 | Planned |
+| REQ-23 | UC-01 | SDD §2.4 | TC-017 | Planned |
+| REQ-24 | UC-04 | SDD §2.4 | TC-018 | Planned |
+| REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019 | Planned |
+| REQ-30 | UC-02 | SDD §2.3 | TC-020 | Planned |
+| REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Planned |
+| REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Planned |
+| REQ-33 | UC-02 | SDD §2.3 | TC-023, TC-048 | Planned |
+| REQ-34 | UC-01 | SDD §2.3 | TC-024 | Planned |
+| REQ-35 | UC-01 | SDD §2.3 | TC-025 | Planned |
+| REQ-36 | UC-02 | SDD §2.3 | TC-026 | Planned |
+| REQ-37 | UC-02 | SDD §2.3 | TC-014, TC-027 | Planned |
+| REQ-38 | UC-01 | SDD §2.3 | TC-025 | Planned |
+| REQ-40 | UC-02 | SDD §2.1 | TC-001 | Planned |
+| REQ-41 | UC-02 | SDD §2.2 | TC-007 | Planned |
+| REQ-42 | UC-03 | SDD §2.2 | TC-032 | Planned |
+| REQ-43 | UC-03 | SDD §2.2 | TC-028 | Planned |
+| REQ-44 | UC-03 | SDD §2.2 | TC-029 | Planned |
+| REQ-45 | UC-03 | SDD §2.2 | TC-030 | Planned |
+| REQ-46 | UC-03 | SDD §2.2 | TC-031 | Planned |
+| REQ-47 | UC-03 | SDD §2.2 | TC-032 | Planned |
+| REQ-48 | UC-03 | SDD §2.2 | TC-032 | Planned |
+| REQ-49 | UC-02, UC-03 | SDD §2.1 | TC-004 | Planned |
+| REQ-50 | UC-02 | SDD §2.7 | TC-033 | Planned |
+| REQ-51 | UC-02 | SDD §2.7 | TC-033 | Planned |
+| REQ-52 | UC-02 | SDD §2.7 | TC-026, TC-034 | Planned |
+| REQ-53 | UC-02, UC-04 | SDD §2.7 | TC-019, TC-034 | Planned |
+| REQ-54 | UC-02, UC-04 | SDD §2.7 | TC-034 | Planned |
+| REQ-55 | UC-02 | SDD §2.7 | TC-034 | Planned |
+| REQ-56 | UC-06 | SDD §2.8 | TC-037 | Planned |
+| REQ-57 | UC-06 | SDD §2.8 | TC-037 | Planned |
+| REQ-58 | UC-04 | SDD §2.7 | TC-036 | Planned |
+| REQ-59 | UC-06 | SDD §2.8 | TC-038 | Planned |
+| REQ-60 | UC-05 | SDD §2.9 | TC-006, TC-040 | Planned |
+| REQ-61 | UC-05 | SDD §2.6 | TC-039 | Planned |
+| REQ-62 | UC-05 | SDD §2.6 | TC-039 | Planned |
+| REQ-63 | UC-05 | SDD §2.9 | TC-039 | Planned |
+| REQ-64 | UC-05 | SDD §2.6 | TC-041, TC-044 | Planned |
+| REQ-65 | UC-05 | SDD §2.6 | TC-042 | Planned |
+| REQ-66 | UC-05 | SDD §2.6 | TC-041 | Planned |
+| REQ-67 | UC-05 | SDD §2.6 | TC-043 | Planned |
+| NFR-01 | UC-03 | SDD §2.2 | TC-028 | Planned |
+| NFR-02 | UC-02 | SDD §2.7 | TC-035 | Planned |
+| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Planned |
+| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Planned |
+| NFR-05 | UC-02 | SDD §2.7 | TC-033 | Planned |
+| NFR-06 | UC-02 | SDD §2.3 | TC-046 | Planned |
+| NFR-07 | UC-06 | SDD §2.8 | TC-037 | Planned |
+| NFR-08 | UC-02 | SDD §2.1 | TC-047 | Planned |
