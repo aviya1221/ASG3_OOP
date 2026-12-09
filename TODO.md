@@ -31,7 +31,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [ ] Implement the request generator in `app/` that reads the simulation JSON and writes `data/requests/*.csv`
 
 ## To Do 8: Building simulation + allocation GUI
-- [ ] Implement the building / elevator simulation engine in `app/` (time-based, runs a request list through an allocation method)
+- [x] Implement the building / elevator simulation engine in `app/` (time-based, runs a request list through an allocation method)
 - [ ] Implement the allocation method(s) from `docs/07-allocation-method.md` behind one interface
 - [ ] Implement the allocation GUI as a 3D building view (also used for the demo)
 
