@@ -51,21 +51,25 @@ This document states the problem only. The allocation method that solves it (bas
 
 ## Inputs and Notation
 
-The symbols below map to fields of the simulation JSON. The field names are provisional until the class-agreed schema is documented in [08-data-formats.md](08-data-formats.md) (S6); if they change there, this table is updated to match.
+The symbols below map to fields of the class contract's simulation config and of the project run file, both documented in [08-data-formats.md](08-data-formats.md). Units follow the contract: floors, floors / s, seconds.
 
 **Building and elevators** (from the simulation JSON, REQ-01..04)
 
-| Symbol | Meaning | Unit | Planned JSON field |
-|--------|---------|------|--------------------|
-| $F = \{0, 1, \dots, N-1\}$ | Floors; floor 0 is the lobby | — | number of floors |
-| $E = \{1, \dots, M\}$ | Elevator IDs | — | number of elevators |
-| $C_e$ | Capacity of car $e$ | passengers | elevator capacity |
-| $v_e$ | Maximum speed of car $e$ | m / s | elevator max speed |
-| $\alpha_e$ | Acceleration of car $e$; deceleration has the same magnitude | m / s² | elevator acceleration |
-| $h$ | Height of one floor | m | floor height |
-| $\tau^{door}_e$ | Door time of car $e$ at every stop (open, board/alight, close) | s | elevator door time |
-| $f^0_e$ | Floor of car $e$ at time 0 | floor | initial floor |
-| $\Delta t$ | Simulation time step | s | time step |
+| Symbol | Meaning | Unit | JSON field |
+|--------|---------|------|------------|
+| $F$ | Floors of the building ($N = \lvert F \rvert$); the default is $\{0, \dots, 19\}$ | floor | `building.floors` |
+| $L \in F$ | Lobby floor | floor | `building.metadata.lobby_floor` |
+| $E$ ($M = \lvert E \rvert$) | Elevator IDs | — | `building.elevators[].id` |
+| $F_e \subseteq F$ | Floors where car $e$ stops | floor | `elevators[].floors` |
+| $C_e$ | Capacity of car $e$ | passengers | `max_persons` |
+| $W_e$ | Maximum load of car $e$ | kg | `max_weight_kg` |
+| $w$ | Assumed weight of one passenger | kg | run file `simulation.passenger_weight_kg` |
+| $v_e$ | Maximum speed of car $e$ | floors / s | `max_speed_floors_per_s` |
+| $\alpha_e$ | Acceleration of car $e$; deceleration has the same magnitude | floors / s² | `acceleration_floors_per_s2` |
+| $\tau^{open}_e$, $\tau^{close}_e$ | Door opening and closing time of car $e$ at every stop | s | `door_open_s`, `door_close_s` |
+| $\beta_e$ | Time for one passenger to board or leave car $e$; normal, bounded below | s | `boarding_time_s` (`mean`, `std`, `min`) |
+| $f^0_e$ | Floor of car $e$ at time 0 | floor | `initial_floor` |
+| $\Delta t$ | Simulation time step | s | run file `simulation.time_step_s` |
 
 **Requests** (from the request list, REQ-10)
 
@@ -75,19 +79,19 @@ The symbols below map to fields of the simulation JSON. The field names are prov
 | $t_r$ | Call time of request $r$ | s from start of run |
 | $s_r, d_r \in F$, $s_r \neq d_r$ | Source and target floor of $r$ (REQ-11, REQ-12) | floor |
 | $\delta_r = \operatorname{sign}(d_r - s_r)$ | Travel direction of $r$: $+1$ up, $-1$ down | — |
-| $\rho(r)$ | The original request of $r$: $r$ itself, or the request it repeats via `retry_of` (REQ-16) | — |
+| $\rho(r)$ | The original request of $r$: $r$ itself, or the request it repeats via `retry_of` (REQ-16; kept by the simulator, written to the run summary) | — |
 | $P \subseteq R$ | Passengers: requests with $\rho(r) = r$ (one passenger each, see assumptions) | — |
 
 **Elevator state at time $t$** (what the allocator may see, REQ-22)
 
-$S_e(t) = (f_e(t),\ \mathit{dir}_e(t),\ \ell_e(t),\ Q_e(t))$: current floor (or position between floors), direction (up, down, idle), load (passengers on board), and the list of assigned stops not yet served. $S(t) = (S_1(t), \dots, S_M(t))$.
+$S_e(t) = (f_e(t),\ \mathit{dir}_e(t),\ \ell_e(t),\ Q_e(t))$: current floor (or position between floors), direction (up, down, idle), load (passengers on board), and the list of assigned stops not yet served. $S(t) = (S_1(t), \dots, S_M(t))$. On the PC ↔ ESP32 link this is the contract's `ElevatorState`: `floor` (last floor passed), `queue` ($Q_e$, next stop first) and optional `persons` ($\ell_e$); the direction follows from `floor` and the first stop in `queue`.
 
 **Times produced by the simulation** (REQ-36)
 
 | Symbol | Meaning |
 |--------|---------|
-| $b_r$ | Boarding time: request $r$ enters its car at $s_r$ |
-| $a_r$ | Arrival time: request $r$ leaves its car at $d_r$ |
+| $b_r$ | Pickup time: the doors of $r$'s car are fully open at $s_r$ (output event `PICKUP`) |
+| $a_r$ | Arrival time: the doors of $r$'s car are fully open at $d_r$ (output event `DROPOFF`) |
 
 ## Decision Variables
 
@@ -121,14 +125,14 @@ Decomposition used in the evaluation, per passenger: $a_{\lambda(p)} - t_p = \un
 2. **Final allocation.** $x_{r,e}$ is fixed at time $t_r$ and never changed later (REQ-21). A request is never moved to another car, as in real destination dispatch where the passenger is told the car at the call.
 3. **Online information.** The decision for $r$ may depend only on $r$, on the requests before it, and on $S(t_r)$; never on requests with a later call time (REQ-13, REQ-22).
 4. **Boarding only in the allocated car.** Request $r$ boards only car $e(r)$, and only when $e(r)$ stops at $s_r$ (REQ-34). Hence $b_r \ge t_r$ and $a_r > b_r$.
-5. **Capacity.** At every time $t$, $\ell_e(t) \le C_e$ for every car (REQ-35). A passenger who finds the allocated car full stays on the floor and becomes a retry request (see assumptions).
+5. **Capacity.** At every time $t$, $\ell_e(t) \le C_e$ and $w \cdot \ell_e(t) \le W_e$ for every car (REQ-35). A passenger who finds the allocated car full stays on the floor and becomes a retry request (see assumptions).
 6. **Every allocated request is served.** Both $s_r$ and $d_r$ appear in $\sigma_{e(r)}$, $s_r$ before $d_r$; the run ends only when every passenger has arrived (REQ-32, REQ-37).
 7. **Direction rule.** A car keeps its direction while it has assigned stops ahead in that direction, and reverses (or goes idle) only when none are left. A passenger boards only when the car is idle or moving in the passenger's direction $\delta_r$, so a passenger is never carried away from the target floor.
-8. **Motion.** A car starts and ends every leg at rest. It accelerates at $\alpha_e$ up to the maximum speed $v_e$, cruises, and decelerates at the same rate $\alpha_e$ (REQ-31). For a leg of $D = |i - j| \cdot h$ metres the travel time is:
+8. **Motion.** A car starts and ends every leg at rest. It accelerates at $\alpha_e$ up to the maximum speed $v_e$, cruises, and decelerates at the same rate $\alpha_e$ (REQ-31). For a leg of $D = |i - j|$ floors the travel time is:
    $$\tau_e(i, j) = \begin{cases} \dfrac{D}{v_e} + \dfrac{v_e}{\alpha_e} & \text{if } D \ge \dfrac{v_e^2}{\alpha_e} \text{ (the car reaches } v_e\text{)} \[2mm] 2\sqrt{\dfrac{D}{\alpha_e}} & \text{otherwise (short leg: accelerate, then brake at once)} \end{cases}$$
-   Every stop adds the door time $\tau^{door}_e$ (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$:
-   $$T_{k+1} \ge T_k + \tau^{door}_e + \tau_e(q_k, q_{k+1})$$
-9. **Floors are valid.** $s_r, d_r \in F$ and $s_r \ne d_r$; other requests are rejected before allocation and do not enter $R$ (REQ-11, REQ-12).
+   Every stop adds the door times and one boarding time per passenger who boards or leaves there (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$ and $n_k$ passengers boarding or leaving at $q_k$:
+   $$T_{k+1} \ge T_k + \tau^{open}_e + \sum_{p=1}^{n_k} \beta_{e,p} + \tau^{close}_e + \tau_e(q_k, q_{k+1})$$
+9. **Floors are valid.** $s_r, d_r \in F$, $s_r \ne d_r$, and some car has $s_r, d_r \in F_e$; a request may only go to such a car; other requests are rejected before allocation and do not enter $R$ (REQ-11, REQ-12).
 
 ## Online and Real-Time Setting
 
@@ -160,10 +164,10 @@ Only the total waiting time is optimized. The other metrics are reported to show
 ## Assumptions and Simplifications
 
 1. **One person per request.** Each request is assumed to bring one passenger (the average group size, rounded down), so a car's load is the number of requests on board. A real request can hide a group (e.g. a parent and child on one call), so the allocator can underestimate a car's load.
-2. **Full car → retry.** If the allocated car arrives full, the passenger does not board and presses again. The simulator creates a new request with the same source and target and the current time as its call time, and links it to the original with `retry_of` (REQ-16). The waiting time of that person is still counted from the original call (REQ-17). The allocator is not told about the link: it sees the retry as an ordinary new request, and it never predicts full cars or future requests. The `retry_of` field itself is defined in [08-data-formats.md](08-data-formats.md).
+2. **Full car → retry.** If the allocated car arrives full, the passenger does not board and presses again. The simulator creates a new request with the same source and target and the current time as its call time, and links it to the original with `retry_of` (REQ-16). The waiting time of that person is still counted from the original call (REQ-17). The allocator is not told about the link: it sees the retry as an ordinary new request, and it never predicts full cars or future requests. The class contract has no field for the link, so the simulator keeps it and writes it to the run summary defined in [08-data-formats.md](08-data-formats.md).
 3. **Symmetric acceleration, no jerk.** Cars accelerate and decelerate at the same constant rate $\alpha_e$ up to a maximum speed $v_e$ (trapezoidal speed profile), and every leg starts and ends at rest. Jerk (the change of acceleration) is ignored. The travel time stays a closed formula, $\tau_e(i,j)$ above, that the ESP32 can compute.
-4. **Fixed door time.** Every stop costs the same door time, whatever the number of passengers boarding or leaving.
+4. **Door and boarding time.** Every stop costs the fixed door times $\tau^{open}_e + \tau^{close}_e$ plus one boarding time $\beta_e$ per passenger boarding or leaving (class contract). $\beta_e$ is drawn per passenger from a normal distribution bounded below; the allocator does not know the draws and may plan with the mean.
 5. **Passengers always board.** A passenger is at the source floor from the call time on and boards the first stop of the allocated car in the right direction, unless the car is full; nobody gives up or takes the stairs.
 6. **No sensors.** The state is what the simulator knows (floor, direction, load, assigned stops). Physical sensors (brief feature 2) are out of scope, so there are no breakdowns, door obstructions or measured weights.
 7. **No reassignment and no prediction.** Allocations are final, and the method does not learn or forecast traffic. Traffic patterns (brief feature 3) enter only through the generated scenarios, not through a model inside the allocator.
-8. **All cars serve all floors.** There are no express cars, zones or parking rules unless the simulation JSON adds them.
+8. **Car floor sets.** Each car serves its own floors $F_e$ (class contract), so express cars are possible; in the default config every car serves all floors. There are no zones or parking rules.
