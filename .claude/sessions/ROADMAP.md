@@ -42,12 +42,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Decisions:** no ESP32 latency NFR (user removed the 200 ms target); ESP32 timeout/retry count come from the run configuration (REQ-64/65), so S6 must add those fields. PC sends the elevator state with each request (REQ-62); S11 still decides shared vs. separate allocator code.
 - **Proposed numbers to confirm with the user:** NFR-06 (1,000 requests, 20 floors, 4 elevators, ≤ 60 s), NFR-07 (≥ 20 redraws/s), NFR-08 (Python 3.13). S3 needs from here: waiting time = arrival − original call time (REQ-52, REQ-17), online + final allocation (REQ-13, REQ-21).
 
-### S3: Optimization problem (To Do 2) ⬜ (needs S0; best after S2)
+### S3: Optimization problem (To Do 2) ✅ (needs S0; best after S2)
 - **Goal:** `docs/05-optimization-problem.md`.
 - **Read:** the brief (problem statement, features), `docs/05-optimization-problem.md`, the class JSON schema if available.
 - **Done:** objective formula for total waiting time (call → arrival), constraints, online setting; 0 errors.
 - **Decided:** full-car case (checklist, doc 05): the passenger re-presses and becomes a new request; the simulator links it to the original (`retry_of`), and the wait is counted from the original call. The allocator does not know about the link. Write this in the assumptions; the field itself goes into doc 08 (S6).
-- **Handoff:**
+- **Handoff:** Doc 05 filled (8/8 sections), 0 errors, 0 warnings. Objective: min W = Σ over passengers (arrival of last retry − original call time); total stated, mean has the same minimizer; floor wait and ride weighted equally (brief wording). Decision vars: x_{r,e} (final at t_r) + stop order σ_e (insert-only).
+- **Decisions:** constant speed, no acceleration; fixed door time per stop; direction rule (car keeps direction while stops remain ahead, boards only same-direction passengers); ESP32 latency does not change W (sim clock waits), no latency number set.
+- **Open:** symbols use *planned* JSON field names, S6 must confirm them and update the notation table. Metrics beyond SRS (95th percentile, stops, floors travelled, retries) are defined here; S9/S10 decide whether to add REQs for them.
 
 ### S4: High-level design / SDD (To Do 3) ⬜ (needs S3)
 - **Goal:** Part A of `docs/06-design.md`: components for simulator + ESP32, PC ↔ ESP32 interface, deployment, requirement allocation.
