@@ -164,7 +164,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 - Every test case TC-001..TC-048 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
 - Every `REQ` and `NFR` of [03-SRS.md](03-SRS.md) is verified by at least one passing test case (no Gap in the traceability matrix).
 - All Must requirements pass. A failing Should or Could requirement is allowed only when it is recorded with its reason.
-- Line coverage of the PC package is at least 80% (`pytest-cov`).
+- Line coverage of the PC package is at least 80% (`pytest-cov`). The 3D rendering layer (drawing code under `View3D`) is excluded from the measurement (`omit` in `.coveragerc`) and is verified by TC-037 and TC-038 instead.
 - Every output file in `results/` passes `check_docs.py` with 0 errors (NFR-05).
 
 **Suspension.** HIL tests stop when the board resets or the link cannot be opened after one reconnect; they resume after the cause is fixed, starting again from TC-040.
