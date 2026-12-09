@@ -19,7 +19,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [x] Complete Part B (EDD) in `docs/06-design.md`: class diagram with the main public methods and parameters of every class, `EDD-<Name>` component blocks, sequence and state diagrams
 
 ## To Do 5: Design the allocation method
-- [ ] Specify baselines, the proposed method, cost function, pseudocode, complexity / real-time budget and ESP32 constraints in `docs/07-allocation-method.md` (decisions as `ADR-n`)
+- [x] Specify baselines, the proposed method, cost function, pseudocode, complexity / real-time budget and ESP32 constraints in `docs/07-allocation-method.md` (decisions as `ADR-n`)
 - [ ] Upload the algorithm to the class repo [ASG_3OOP_Algortihms](https://github.com/aviya1221/ASG_3OOP_Algortihms) under a `FirstName_LastName` folder (Q&A 1)
 
 ## To Do 6: Simulation parameters (JSON, agreed through the class)

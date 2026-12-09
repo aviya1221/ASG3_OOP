@@ -194,7 +194,29 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 ## Evaluation Plan
 
-_TODO._
+**Scenarios.** The request generator of [08-data-formats.md](08-data-formats.md) produces one hour of one profile per run on the default building (20 floors, 4 cars):
+
+| Scenario | `profile` | Why |
+|----------|-----------|-----|
+| Morning up-peak | `up_peak` | Most calls start at the lobby: tests grouping by destination (D-3, REQ-44) |
+| Lunch | `mixed` | Two-way lobby traffic (ISO lunchtime mix) |
+| Evening down-peak | `down_peak` | Most calls end at the lobby: many pickups, one shared drop-off (D-3, REQ-45) |
+| Uniform | `inter_floor` | No lobby; scattered sources and targets (D-3, REQ-46) |
+
+Each scenario runs at two loads: the default 10 calls / min and a heavy 20 calls / min, because [HT08] found that destination-call methods gain most at high load and may lose at low load.
+
+**Runs.** Every scenario × load is run with seeds 1..10. For one seed all three methods see the same passengers and the same boarding times (doc 08 seeding rule), so the comparison is paired: 4 scenarios × 2 loads × 10 seeds × 3 methods = 240 runs, made by `RunController.run_batch` with the 3D view off.
+
+**Metrics.** All metrics of doc 05, read from `results/<run>.summary.json`: total and mean waiting time (the objective), maximum and 95th-percentile waiting time, mean time at the floor and mean travel time, number of stops, floors travelled and number of retries.
+
+**Comparison.**
+
+1. For each scenario and load, the mean over seeds of every metric per method, and the change of the mean waiting time of `eta` and `best_insertion` relative to `nearest_car` in percent.
+2. The number of seeds (out of 10) in which `best_insertion` has a lower total waiting time than each baseline. The same passengers are used, so this is a fair per-seed test.
+3. The split of the waiting time into floor wait and travel time, to show where the gain comes from: `eta` is expected to lower the floor wait, `best_insertion` the travel time and the number of stops (grouping).
+4. Maximum and 95th-percentile waiting time next to the mean, so that a gain in $W$ bought with a few very long waits is visible (ADR-3).
+
+**Hardware check.** One scenario (`mixed`, seed 1) is also run in hardware-in-the-loop mode with `best_insertion`; every elevator chosen by the ESP32 is compared with the PC-only run (NFR-03, ADR-5). The detailed test cases go to [09-STP-STD.md](09-STP-STD.md) and the results and discussion to [11-conclusion.md](11-conclusion.md).
 
 ## Sources
 
