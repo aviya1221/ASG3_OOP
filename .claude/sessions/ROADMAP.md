@@ -63,11 +63,19 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** no "class shows no public method" WARN; 0 errors.
 - **Handoff:**
 
-### S6: Data formats + class JSON schema (To Do 6, 7, 10 docs) ⬜ (needs S3)
+### S6: Data formats + class JSON schema (To Do 6, 7, 10 docs) ✅ (needs S3)
 - **Goal:** put the class-agreed JSON schema in `schemas/`, a default `config/simulation.json`, and `docs/08-data-formats.md` (parameters, request list, generator, output format, examples).
 - **Read:** `docs/08-data-formats.md`, the schema file, `check_docs.py` constants (`REQUEST_COLUMNS`, `ELEVATOR_COLUMNS`).
 - **Done:** every JSON field documented; sample files pass `check_docs.py`.
 - **From S3 (user decision):** the user attaches the parameters JSON at the start of this session. Align with it: the notation table in `docs/05-optimization-problem.md` (planned field names, units of v, α, h) and the SRS requirements that name JSON parameters (REQ-01, REQ-02, REQ-30, REQ-31, REQ-64, REQ-65).
+- **Handoff:** Class contract = `docs/CONTRACT.md` (Hebrew); its schema copied unchanged to `schemas/elevator-contract.schema.json`. CSVs: `request_id,time_s,src,dst`; output adds `elevator_id,event,floor` (ASSIGN/PICKUP/DROPOFF; a stop = same car+floor+time). The contract forbids extra keys, so project settings go in a run file (`config/run.json`, `schemas/run-config.schema.json`): generator (start/end, profile, rate, lobby_share), Δt, passenger weight, allocator, ESP32 timeout/retries; `retry_of` + metrics go to `results/<run>.summary.json`.
+- **Decisions:** generator uses `Random(seed)`, boarding times `Random(seed+1)` per request, so all methods see the same passengers. Doc 05 notation + stop-time constraint and REQ-01/02/30/31 now use contract fields (floors/s, door open/close + per-passenger boarding, per-car floors, kg limit); REQ-64/65 already said run configuration. `check_docs.py` checks exact CSV headers and validates `config/*.json` against both schemas.
+- **Open:** other SRS lines still conflict with the contract (card S6b). Allocator names (`nearest_car` placeholder) are fixed in S7.
+
+### S6b: Finish aligning SRS and READMEs with the class contract ⬜ (needs S6)
+- **Goal:** update the remaining REQs that name old formats or put generator settings in the simulation JSON (REQ-16, 33, 35, 41, 42..45, 47, 48, NFR-01/02), the data dictionary (add "Run configuration", "Run summary"), and the `time, src, target` lines in `README.md` and `app/README.md`.
+- **Read:** `docs/03-SRS.md`, the "Changes caused by adopting the contract" table in `docs/08-data-formats.md`, the S6 Handoff.
+- **Done:** no REQ contradicts doc 08; 0 errors.
 - **Handoff:**
 
 ### S7: Allocation method (To Do 5) ⬜ (needs S3, S5)
@@ -117,4 +125,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S4, S5, S7, S9, S8, S10, S11, S12, S13
+S0, S1, S2, S3, S6, S6b, S4, S5, S7, S9, S8, S10, S11, S12, S13
