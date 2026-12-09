@@ -760,12 +760,77 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 
 ## Configuration and Performance Budget
 
-_TODO._
+**Configuration.** All values come from the two input files; nothing is hard-coded.
+
+| Setting | File | Used by |
+|---------|------|---------|
+| Floors, lobby, seed, elevators (served floors, speed, acceleration, door times, `max_persons`, `max_weight_kg`) | Simulation JSON | `Building`, `ElevatorSpec`, `RequestGenerator`, `hello` message |
+| Mode (PC-only or HIL), allocation method, Δt, passenger weight | Run file | `RunController`, `SimulationEngine`, `ElevatorCar` |
+| Generator profile, start / end time, rate, `lobby_share` | Run file | `RequestGenerator` |
+| ESP32 transport and address, reply timeout, retry count | Run file | `LinkClient`, `Transport` |
+
+**Budget.** The numbers are estimates for planning; S10 and S11 measure them. Sizing case: 20 floors, 4 elevators (NFR-06).
+
+| Item | Budget | Reasoning |
+|------|--------|-----------|
+| `alloc` message size | ≤ 1 KB, hard limit 4 KB (ESP32 line buffer) | About 80 bytes of header and request, plus about 40 bytes per car and 3 to 4 bytes per stop; with at most 2 × 20 stops per car that is under 1 KB for 4 cars |
+| Allocation decision on the PC | < 1 ms | O(E · S) with E = 4 and S ≤ 40 |
+| Allocation decision on the ESP32 | < 10 ms | Same work on a 240 MHz core, plus JSON parsing of a 1 KB line |
+| Link round trip, WiFi TCP on a local network | about 5 to 30 ms | Typical LAN latency; no requirement is set (S2 decision) |
+| Link round trip, BLE | about 20 to 100 ms | One to a few connection intervals (7.5 to 30 ms) per direction, more if a line is split into several MTU chunks |
+| Default reply timeout | longer than the worst measured round trip; set in the run file | Too short a timeout creates resends; a resend is safe because the ESP32 is stateless |
+| ESP32 memory for one request | ≤ 16 KB | 4 KB line buffer, about 8 KB for the parsed message, the reply and the building parameters; the board has about 300 KB of RAM (NFR-04) |
+| PC run time, PC-only, 3D view off | ≤ 60 s for 1,000 requests (NFR-06) | Steps = run length / Δt, each O(E); allocations are 1,000 × < 1 ms |
+| HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP |
+| 3D redraw | ≥ 20 per second (NFR-07) | The view draws from the latest snapshot in its own loop and does not wait for engine steps |
+
+The simulation clock does not advance during a link call, so link latency changes only the wall time of a HIL run, never the waiting times.
 
 ## Alternatives Considered and Trade-offs
 
-_TODO._
+| Topic | Options | Choice now | Why |
+|-------|---------|-----------|-----|
+| Transport | BLE GATT, or WiFi TCP | Both behind `Transport`; one is chosen in S11 | BLE needs no network and pairs directly, but has a small MTU and higher latency. WiFi has a simpler stream and lower latency, but needs a network and credentials (never committed). The protocol is the same on both |
+| Time advance | Fixed time step, or event-driven (jump to the next event) | Fixed time step | REQ-30 names a time step, and the 3D view needs regular snapshots. Event-driven would be faster for long runs; if NFR-06 is missed, the engine can skip empty steps while keeping the same results |
+| ESP32 state | Stateless (state in every `alloc`), or stateful (send only changes) | Stateless | No drift between devices, and resends are safe. The cost is a bigger message, within the 1 KB budget |
+| Message encoding | JSON lines, or a binary layout (struct, CBOR) | JSON lines | Readable in logs and tests, and the same parser on both sides. Binary would be about 3 to 4 times smaller; it would be needed only if BLE chunking makes the round trip too slow |
+| Allocation on the ESP32 | Same code as the PC (MicroPython), or a C++ port | Open (S11) | Same code gives parity for free; a port is faster and uses less memory but must be tested against the PC on every request (NFR-03) |
+| Car state for the allocator | Floor only, or position + direction + load + stops | Position, direction, load, stops | REQ-62; the cost function needs where the car will stop next, not only where it is |
 
 ## Testing and Rollout Plan
 
-_TODO._
+**Testing** (test cases in [09-STP-STD.md](09-STP-STD.md), S9):
+
+- Unit tests for every class in the class diagrams, for example `StopList` order and no duplicate floors, `ElevatorSpec.travel_time` against hand-computed trapezoid times, `ElevatorCar.can_board` at the person and weight limits, `RequestGenerator` giving the same list for the same seed, `Event.to_row` header and order, and `AllocationService.handle_line` for each message type and for bad lines.
+- Integration: a small building and a short hand-made request list with the expected output CSV row by row.
+- Simulation system: the evaluation scenarios (up-peak, down-peak, inter-floor) for every method, with total waiting time in the comparison table.
+- Hardware in the loop: the same scenario in PC-only and HIL mode; the two output CSVs must be equal (NFR-03), with timeout and retry counts logged.
+
+**Rollout.**
+
+1. PC-only with the baseline method; output passes `check_docs.py`.
+2. Proposed method added; comparison table produced.
+3. HIL through `LoopbackTransport` (PC copy of the firmware): checks the protocol and the resend logic without a board.
+4. ESP32 over the chosen transport, first with the baseline method (simple to port), then with the proposed method.
+5. Lost-link test: unplug or move the board out of range during a run and check the timeout, log and stop.
+
+**PC ↔ ESP32 message protocol.** UTF-8 JSON, one object per line, ending in `\n`; at most 4,096 bytes per line. Every message has `"type"` and `"n"` (message number, integer, 0 to 2³¹ − 1, starting at 0 with `hello` and increasing by 1 per new request; a resend keeps its number). Floors are integers as in the simulation JSON; `pos` is a float in floors; `dir` is −1 (down), 0 (idle) or 1 (up).
+
+| Type | Direction | Fields (name: type) |
+|------|-----------|---------------------|
+| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 1), `method`: str, `lobby`: int, `cars`: list of {`id`: int, `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `max_persons`: int} |
+| `ready` | ESP32 → PC | `n`: int, `fw`: str (firmware version), `method`: str |
+| `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: int, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: int, `pos`: float, `dir`: int, `load`: int (persons), `stops`: list of int} |
+| `result` | ESP32 → PC | `n`: int, `elevator_id`: int |
+| `error` | ESP32 → PC | `n`: int, `reason`: str (`bad_message`, `unknown_method`, `no_hello`, `too_long`, `out_of_memory`) |
+
+Example exchange:
+
+```text
+PC  → {"type":"hello","n":0,"proto":1,"method":"proposed","lobby":0,"cars":[{"id":0,"floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"max_persons":8}]}
+ESP → {"type":"ready","n":0,"fw":"0.1.0","method":"proposed"}
+PC  → {"type":"alloc","n":1,"req":{"id":1,"t":3.5,"src":0,"dst":3},"cars":[{"id":0,"pos":2.0,"dir":0,"load":0,"stops":[]}]}
+ESP → {"type":"result","n":1,"elevator_id":0}
+```
+
+If S7's cost function needs more car or building fields, they are added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.

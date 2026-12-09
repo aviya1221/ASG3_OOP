@@ -16,7 +16,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [x] Complete Part A (SDD) in `docs/06-design.md`: context, decomposition (`SDD §2.n`), interfaces (PC ↔ ESP32 over BLE/WiFi), data, deployment, rationale, requirement allocation
 
 ## To Do 4: Low-level design
-- [ ] Complete Part B (EDD) in `docs/06-design.md`: class diagram with the main public methods and parameters of every class, `EDD-<Name>` component blocks, sequence and state diagrams
+- [x] Complete Part B (EDD) in `docs/06-design.md`: class diagram with the main public methods and parameters of every class, `EDD-<Name>` component blocks, sequence and state diagrams
 
 ## To Do 5: Design the allocation method
 - [ ] Specify baselines, the proposed method, cost function, pseudocode, complexity / real-time budget and ESP32 constraints in `docs/07-allocation-method.md` (decisions as `ADR-n`)
