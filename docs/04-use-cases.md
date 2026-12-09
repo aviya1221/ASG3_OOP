@@ -91,7 +91,7 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** Either the request is rejected with a logged reason, or it is assigned to exactly one elevator and the passenger's waiting time is recorded.
 
-**Covers:** REQ-10, REQ-11, REQ-12, REQ-13, REQ-15, REQ-16, REQ-17, REQ-20, REQ-21, REQ-22, REQ-23, REQ-32, REQ-34, REQ-35
+**Covers:** REQ-10, REQ-11, REQ-12, REQ-13, REQ-15, REQ-16, REQ-17, REQ-18, REQ-20, REQ-21, REQ-22, REQ-23, REQ-32, REQ-34, REQ-35, REQ-38
 
 ### UC-02: Run a building simulation from a parameters JSON and a request list
 
@@ -117,7 +117,7 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** The output file and the waiting-time report exist in `results/`, or the run stopped with an error message that names the cause.
 
-**Covers:** REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-08, REQ-14, REQ-30, REQ-31, REQ-33, REQ-36, REQ-37, REQ-40, REQ-41, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, NFR-02, NFR-05, NFR-06, NFR-08
+**Covers:** REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-08, REQ-14, REQ-30, REQ-31, REQ-33, REQ-36, REQ-37, REQ-40, REQ-41, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, NFR-02, NFR-05, NFR-06, NFR-08
 
 ### UC-03: Generate a time-based request list from the simulation JSON
 
@@ -138,7 +138,7 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** A request list exists that is identical every time the same JSON and seed are used.
 
-**Covers:** REQ-05, REQ-42, REQ-43, REQ-44, REQ-45, REQ-46, REQ-47, REQ-48, NFR-01
+**Covers:** REQ-05, REQ-42, REQ-43, REQ-44, REQ-45, REQ-46, REQ-47, REQ-48, REQ-49, NFR-01
 
 ### UC-04: Compare allocation methods on the same scenarios
 

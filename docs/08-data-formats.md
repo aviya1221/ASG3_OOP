@@ -211,7 +211,7 @@ The brief asks for "the same format as the time-based request list, just with an
 | `allocator` | string | — | `allocator.method` |
 | `requests` | integer | — | Rows of the request list, retries included |
 | `passengers` | integer | — | Requests that are not retries |
-| `retries` | array of `{request_id, retry_of}` | — | Each retry and the request it repeats (REQ-16) |
+| `retries` | array of `{request_id, retry_of}` | — | Each retry and the request it repeats (REQ-18) |
 | `metrics.total_s` | number | s | $W$ |
 | `metrics.mean_total_s`, `max_total_s`, `p95_total_s` | number | s | Mean, maximum and 95th percentile (nearest rank) of the per-passenger total |
 | `metrics.mean_wait_s`, `mean_ride_s` | number | s | Mean floor wait and mean ride |
