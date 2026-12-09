@@ -627,19 +627,136 @@ Covers §2.6 ESP32 Link Client.
 
 ## Algorithms and Data Structures
 
-_TODO._
+**Simulation loop (fixed time step, REQ-30).** One call of `SimulationEngine.step()`:
+
+```text
+now = clock_s
+for each request r with r.time_s <= now, not yet released, in (time_s, file order):
+    e = gateway.allocate(r, snapshot())          # clock does not move during this call
+    passenger = Passenger(r, elevator_id = e)
+    cars[e].assign(passenger); emit ASSIGN
+for each car in elevator-ID order:
+    events = car.advance(dt_s, now)              # move, or run the door cycle at a stop
+    for each PICKUP refused because the car is full:
+        create retry request (new ID, same src/dst, time_s = now, retry_of = old ID)
+    emit events
+notify listeners on_step(snapshot())
+clock_s = now + dt_s
+stop when every accepted passenger has arrived
+```
+
+**Car movement.** A car moves toward `StopList.next_stop`. Its speed follows the trapezoidal profile: it accelerates at `acceleration` up to `max_speed`, and starts braking when the distance left equals `v² / (2·acceleration)`. `ElevatorSpec.travel_time` gives the same profile in closed form, so allocators can estimate arrival times without stepping. At a stop the car runs CLOSED → OPENING → OPEN → CLOSING. OPEN lasts the sum of the boarding durations of the passengers who leave and board there (REQ-33).
+
+**Stop list.** `StopList` holds two sorted sets of floors, one per direction of travel. The car serves the set of its current direction in order (ascending when going up), then switches. The direction rule of doc 05 holds: a car keeps its direction while stops remain ahead and boards only passengers going its way. A new stop is inserted into the right set (insert-only, matching σ_e in doc 05), and a floor already in the set is not added twice, which is how passengers to the same floor share a stop. Operations cost O(log S) for S stops per car.
+
+**Request queue.** The pending requests are a list sorted once by `(time_s, file order)` with a pointer to the next unreleased one; retry requests are inserted at the current time. Each step costs O(E + released requests).
+
+**Allocation.** Summary only: the proposed method evaluates each of the E cars with `cost`, so a decision costs O(E · S). The method is specified in [07-allocation-method.md](07-allocation-method.md).
 
 ## Database Schema and Data Formats
 
-_TODO._
+There is no database; all data is in files. Summary (full specification: [08-data-formats.md](08-data-formats.md)):
+
+| File | Class that reads / writes it | Content |
+|------|------------------------------|---------|
+| Simulation JSON (`config/simulation.json`) | `ConfigLoader.load_building` → `Building`, `ElevatorSpec` | Class contract: floors, lobby, seed, elevators with speed, acceleration, door times, capacity |
+| Run file (`config/run.json`) | `ConfigLoader.load_run_config` → `RunConfig` | Mode, method, Δt, passenger weight, generator section, ESP32 timeout and retries |
+| Request list CSV | `CsvRequestReader`, `RequestGenerator.write_csv` | `request_id,time_s,src,dst` |
+| Output CSV | `OutputWriter` from `Event.to_row()` | `request_id,time_s,src,dst,elevator_id,event,floor` |
+| Run summary JSON | `OutputWriter.close(summary)` | Seed, method, `retry_of` links, metrics |
+| PC ↔ ESP32 messages | `LinkClient`, `AllocationService` | JSON lines, see Testing and Rollout Plan |
 
 ## Sequence Diagrams for Key Flows
 
-_TODO._
+Request → allocation → stops (PC-only mode):
+
+```mermaid
+sequenceDiagram
+    participant RS as RequestSource
+    participant SE as SimulationEngine
+    participant GW as AllocationGateway
+    participant AL as Allocator
+    participant C as ElevatorCar
+    participant OW as OutputWriter
+    RS->>SE: requests() sorted by time_s
+    loop every step Δt
+        SE->>SE: release requests with time_s ≤ clock
+        SE->>GW: allocate(request, snapshot())
+        GW->>AL: allocate(request, state)
+        AL-->>GW: elevator_id
+        GW-->>SE: elevator_id (checked)
+        SE->>C: assign(passenger)
+        SE->>OW: on_event(ASSIGN)
+        SE->>C: advance(Δt, now)
+        C-->>SE: PICKUP at src, later DROPOFF at dst
+        SE->>OW: on_event(PICKUP / DROPOFF)
+    end
+    SE->>OW: close(summary)
+```
+
+PC simulator → ESP32 → allocation back (HIL mode, with one lost reply):
+
+```mermaid
+sequenceDiagram
+    participant SE as SimulationEngine
+    participant GW as AllocationGateway
+    participant LC as LinkClient
+    participant T as Transport
+    participant FW as ESP32 AllocationService
+    Note over LC,FW: start of run
+    LC->>T: hello n=0 (building parameters, method)
+    T->>FW: line
+    FW-->>LC: ready n=0 (firmware version, method)
+    Note over SE,FW: each request (simulation clock paused)
+    SE->>GW: allocate(request, snapshot())
+    GW->>LC: allocate(request, state)
+    LC->>T: alloc n=17 (request, car states)
+    T--xFW: line lost
+    LC->>LC: timeout, log request, try 2 of 1 + retries
+    LC->>T: alloc n=17 (same line)
+    T->>FW: line
+    FW->>FW: allocator.allocate(request, state)
+    FW-->>LC: result n=17 elevator_id=2
+    LC-->>GW: 2
+    GW-->>SE: 2 (checked)
+```
 
 ## Error Handling and Edge Cases
 
-_TODO._
+Elevator car states (one `ElevatorCar`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> MovingUp: next stop above
+    Idle --> MovingDown: next stop below
+    Idle --> DoorsOpening: stop at current floor
+    MovingUp --> DoorsOpening: arrived at stop
+    MovingDown --> DoorsOpening: arrived at stop
+    DoorsOpening --> DoorsOpen: door opening time over
+    DoorsOpen --> DoorsClosing: boarding durations over
+    DoorsClosing --> MovingUp: stops remain above in this direction
+    DoorsClosing --> MovingDown: stops remain below in this direction
+    DoorsClosing --> Idle: stop list empty
+    Idle --> [*]: run ends
+```
+
+An out-of-service state is not modelled: no requirement asks for car failures, and every car serves the whole run.
+
+| Case | Where it is caught | Handling |
+|------|-------------------|----------|
+| Invalid simulation JSON or run file | `ConfigLoader` | Stop before the run; print the field's JSON path and the schema rule |
+| Request with a floor outside the building, `src = dst`, bad number or duplicate ID | `CsvRequestReader` | Drop the row, log it with the reason; the run continues |
+| No car serves both `src` and `dst` | `AllocationGateway` | Reject the request, log it, emit a reject event; it does not count in the metrics |
+| Car full (persons or weight) when the passenger would board | `ElevatorCar.advance` | Passenger does not board; the engine creates a retry request with `retry_of`; waiting time still counts from the original call |
+| Several requests at the same `time_s` | `SimulationEngine.step` | Released and allocated in file order |
+| Request at the floor where a car is idle | `StopList`, car states | Car goes Idle → DoorsOpening without moving |
+| No ESP32 reply within the timeout | `LinkClient` | Log, resend the same line; after the last retry stop the run with a link error |
+| Reply with another message number | `LinkClient` | Drop it and keep waiting until the timeout |
+| Reply with an unknown elevator ID, or an `error` message | `LinkClient` | Log the reply; count it as a failed try |
+| Link drops (BLE disconnect, TCP reset) | `Transport` | Reconnect once and resend `hello`, then continue with the resend rule above |
+| Line too long for the ESP32 buffer | `AllocationService` | Answer `error` with reason `too_long`; the PC stops the run (the building is too large for the board) |
+| 3D window closed during the run | `View3D.is_open` | Engine stops; output and summary are still written |
 
 ## Configuration and Performance Budget
 
