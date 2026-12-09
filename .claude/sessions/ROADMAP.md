@@ -105,6 +105,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Goal:** request generator, simulation engine, allocation method(s), 3D GUI, output writer. Expect to split (S8a generator + engine, S8b allocation + output, S8c 3D GUI).
 - **Read:** `docs/06-design.md` Part B, `docs/08-data-formats.md`, `docs/07-allocation-method.md`.
 - **Done:** a scenario runs end to end and writes the To Do 10 output to `results/`.
+- **From S7:** (1) elevator IDs: the contract uses strings (`E1`), but the PC ↔ ESP32 protocol in `docs/06-design.md` uses `id: int`. Decide (send the string, or the index in `building.elevators`) and update the protocol table. (2) Build the route exactly as in doc 07 (sweeps from `next`, join same floor + direction) and share it with `StopList`.
 - **Handoff:**
 
 ### S9: Testing strategy (To Do 9 docs) ⬜ (needs S5)
@@ -125,6 +126,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Read:** `firmware/README.md`, `docs/06-design.md` (protocol, EDD-Firmware, EDD-Link), the S8 Handoff.
 - **Done:** HIL run gives the same allocation as the PC run within the time budget.
 - **Open decision (from S0 review):** does the ESP32 use the same allocation component as the PC, or its own implementation? Decide at the start of this card.
+- **From S7 (ADR-5):** the firmware must compute in 64-bit floats (`double`) in the same order of operations as the PC, otherwise NFR-03 can fail. This rules out MicroPython with its default 32-bit floats, so factor it into the language choice. Also check the elevator ID format that S8 decided (string vs. index).
 - **Handoff:**
 
 ### S12: Demo plan (3D simulation) ⬜ (needs S8)
