@@ -51,11 +51,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Decisions (confirmed by user):** trapezoidal motion, acceleration = deceleration, max speed (params come with the class JSON; REQ-01/02/31 updated); fixed door time per stop; direction rule (car keeps direction while stops remain ahead, boards only same-direction passengers); ESP32 latency does not change W (sim clock waits), no latency number set.
 - **Open:** symbols use *planned* JSON field names, S6 must confirm them and update the notation table. Metrics beyond SRS (95th percentile, stops, floors travelled, retries) are defined here; S9/S10 decide whether to add REQs for them.
 
-### S4: High-level design / SDD (To Do 3) ⬜ (needs S3)
+### S4: High-level design / SDD (To Do 3) ✅ (needs S3)
 - **Goal:** Part A of `docs/06-design.md`: components for simulator + ESP32, PC ↔ ESP32 interface, deployment, requirement allocation.
 - **Read:** `docs/06-design.md`, `docs/03-SRS.md`, the S3 Handoff.
 - **Done:** every REQ allocated to an `SDD §2.n`; 0 errors.
-- **Handoff:**
+- **Handoff:** Part A filled: 9 components §2.1 Run Controller, §2.2 Request Source, §2.3 Simulation Engine, §2.4 Allocator, §2.5 Allocation Gateway (PC-only → Allocator, HIL → Link Client), §2.6 ESP32 Link Client, §2.7 Output and Metrics, §2.8 3D View, §2.9 ESP32 Firmware; each maps to an existing `EDD-<Name>` block. All 60 REQs + 8 NFRs allocated; SRS matrix Design column filled. 0 errors, 0 warnings.
+- **Decisions:** stateless ESP32 (state sent per request, REQ-62) so resends are safe; sim clock pauses during the link call; PC ↔ ESP32 = JSON lines, messages `hello/ready/alloc/result/error` with a message number, same over BLE GATT or WiFi TCP.
+- **Open for S5:** field types/sizes and timing budget of the messages (Part B protocol + performance budget); `allocate(request, state) → elevator ID` is the shared interface. BLE vs. WiFi and shared vs. separate ESP32 code stay open for S11.
 
 ### S5: Low-level design / EDD (To Do 4) ⬜ (needs S4)
 - **Goal:** Part B of `docs/06-design.md`: class diagram with main public methods and parameters, `EDD-<Name>` blocks, sequence and state diagrams.
