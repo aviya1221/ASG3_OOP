@@ -94,7 +94,7 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | ID | Requirement | Deliverable | Priority |
 |----|-------------|-------------|----------|
 | REQ-01 | The system shall build the building model (building floors, lobby floor, elevators and the floors each elevator serves) from the simulation JSON. | D-5 | Must |
-| REQ-02 | The system shall take each elevator's capacity in persons and in kg, maximum speed, acceleration, door opening time, door closing time and boarding-time distribution from the simulation JSON. | D-5 | Must |
+| REQ-02 | The system shall take every elevator parameter of the class-agreed schema (listed in 08-data-formats.md) from the simulation JSON. | D-5 | Must |
 | REQ-03 | The system shall give every elevator a unique elevator ID. | D-5 | Must |
 | REQ-04 | The system shall place every elevator at its initial floor from the simulation JSON at time 0. | D-5 | Must |
 | REQ-05 | The system shall reject a simulation JSON that does not match the class-agreed schema, naming the first invalid field. | D-4 | Must |
