@@ -28,7 +28,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 
 ## To Do 7: Time-based request list + auto-generator
 - [x] Define the request list format (`time, src, target`, contract: `request_id,time_s,src,dst`) in `docs/08-data-formats.md`
-- [ ] Implement the request generator in `app/` that reads the simulation JSON and writes `data/requests/*.csv`
+- [x] Implement the request generator in `app/` that reads the simulation JSON and writes `data/requests/*.csv`
 
 ## To Do 8: Building simulation + allocation GUI
 - [x] Implement the building / elevator simulation engine in `app/` (time-based, runs a request list through an allocation method)
