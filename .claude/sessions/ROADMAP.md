@@ -73,11 +73,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Open:** other SRS lines still conflict with the contract (card S6b). Allocator names (`nearest_car` placeholder) are fixed in S7.
 - **User decisions (2026-12-09):** (1) generator defaults (mixed, 10 calls/min, `lobby_share` 0.8; no clock-time rush hours, one profile per run) stay as a starting point, verified in S6c; (2) boarding times drawn in advance per request (fair comparison); (3) capacity = `max_persons` and `max_weight_kg` with a fixed 75 kg per passenger; (4) D-3 = the 3 scenarios up-peak, down-peak, inter-floor (confirmed, no longer tentative).
 
-### S6b: Finish aligning SRS and READMEs with the class contract ⬜ (needs S6)
+### S6b: Finish aligning SRS and READMEs with the class contract ✅ (needs S6)
 - **Goal:** update the remaining REQs that name old formats or put generator settings in the simulation JSON (REQ-16, 33, 35, 41, 42..45, 47, 48, NFR-01/02), the data dictionary (add "Run configuration", "Run summary"), and the `time, src, target` lines in `README.md` and `app/README.md`.
 - **Read:** `docs/03-SRS.md`, the "Changes caused by adopting the contract" table in `docs/08-data-formats.md`, the S6 Handoff.
 - **Done:** no REQ contradicts doc 08; 0 errors.
-- **Handoff:**
+- **Handoff:** SRS uses contract names (`request_id,time_s,src,dst`, `ASSIGN/PICKUP/DROPOFF` rows) and the run file. REQ-10, 16, 33, 35, 40..42, 44, 45, 47, 50, 51 and NFR-01/02 were rewritten; External Interfaces adds "Run file" and "Run summary"; the data dictionary adds Request ID, Simulation JSON, Run configuration, Run summary and Boarding duration, and "Boarding time" is renamed "Pickup time". 0 errors, 0 warnings.
+- **New REQs:** REQ-18 (`retry_of` in the run summary, split from REQ-16), REQ-38 (load = passengers × run-file passenger weight ≤ `max_weight_kg`), REQ-49 (read the run file). UC-01/02/03 Covers and doc 08 (`retries` → REQ-18) were updated. REQ-43 is unchanged because `seed` is still in the simulation JSON.
+- **Open:** `app/README.md` still says `time, src, target` and "one line per stop", but only inside its read-only guideline block (a quote of the brief), so it was left alone. S4 must allocate REQ-18/38/49.
 
 ### S6c: Traffic model research (To Do 7) ⬜ (needs S6)
 - **Goal:** check that the generator's traffic model is realistic: find published elevator traffic studies (e.g. up-peak / down-peak / inter-floor shares, arrival rates per building size) and how real traffic generators or simulators distribute calls. Update the defaults and the profile rules in `docs/08-data-formats.md` and `config/run.json`, citing sources.
