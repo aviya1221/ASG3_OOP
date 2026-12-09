@@ -117,7 +117,7 @@ The simulation config is the contract's `SimulationConfig`. It is sent once, bef
 | `generator` | object | — | see below | one of the two | see below | Generate the request list instead |
 | `simulation.time_step_s` | number | s | > 0 | yes | 0.1 | Simulation step $\Delta t$ |
 | `simulation.passenger_weight_kg` | number | kg | > 0 | yes | 75 | Assumed weight of one passenger, compared against `max_weight_kg` (the contract gives passengers no weight) |
-| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `nearest_car` | Allocation method of this run (names fixed in S7) |
+| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `best_insertion` | Allocation method of this run: `nearest_car`, `eta` or `best_insertion` |
 | `esp32.enabled` | boolean | — | — | yes | `false` | Run the allocation on the ESP32 (hardware in the loop) |
 | `esp32.transport` | enum | — | `wifi`, `ble` | yes | `wifi` | Link to the ESP32 |
 | `esp32.timeout_ms` | integer | ms | ≥ 1 | yes | 1000 | Wait for a `Response` before retrying (REQ-64) |

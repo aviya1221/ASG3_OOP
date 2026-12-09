@@ -590,7 +590,7 @@ Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metric
 Covers §2.4 Allocator and §2.5 Allocation Gateway.
 
 - **`Allocator.allocate(request, state) → ElevatorId`** is the shared interface. Contract: the result is the ID of a car that serves both `src` and `dst`. The method reads only `request` and `state`, plus the building parameters given to its constructor. It keeps nothing between calls and uses no randomness, so the same input always gives the same ID (needed for NFR-03 and for safe resends).
-- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Names, the cost function and pseudocode are fixed in [07-allocation-method.md](07-allocation-method.md) (S7); this document fixes only the interface.
+- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
 - **`AllocatorRegistry.get(name, building)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
 - **`AllocationGateway.allocate`** calls its target, checks that the returned ID exists and serves both floors, and returns it. The engine then calls `ElevatorCar.assign`.
 
@@ -818,19 +818,19 @@ The simulation clock does not advance during a link call, so link latency change
 
 | Type | Direction | Fields (name: type) |
 |------|-----------|---------------------|
-| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 1), `method`: str, `lobby`: int, `cars`: list of {`id`: int, `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `max_persons`: int} |
+| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 2), `method`: str, `lobby`: int, `cars`: list of {`id`: int, `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `t_board`: float (s, mean boarding time per passenger), `cap`: int (capacity in persons: min of `max_persons` and `max_weight_kg` / passenger weight)} |
 | `ready` | ESP32 → PC | `n`: int, `fw`: str (firmware version), `method`: str |
-| `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: int, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: int, `pos`: float, `dir`: int, `load`: int (persons), `stops`: list of int} |
+| `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: int, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: int, `pos`: float, `next`: int (nearest floor where the car can still stop), `dir`: int, `load`: int (persons), `stops`: list of [`floor`: int, `dir`: int, `on`: int, `off`: int] in visiting order} |
 | `result` | ESP32 → PC | `n`: int, `elevator_id`: int |
 | `error` | ESP32 → PC | `n`: int, `reason`: str (`bad_message`, `unknown_method`, `no_hello`, `too_long`, `out_of_memory`) |
 
 Example exchange:
 
 ```text
-PC  → {"type":"hello","n":0,"proto":1,"method":"proposed","lobby":0,"cars":[{"id":0,"floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"max_persons":8}]}
-ESP → {"type":"ready","n":0,"fw":"0.1.0","method":"proposed"}
-PC  → {"type":"alloc","n":1,"req":{"id":1,"t":3.5,"src":0,"dst":3},"cars":[{"id":0,"pos":2.0,"dir":0,"load":0,"stops":[]}]}
+PC  → {"type":"hello","n":0,"proto":2,"method":"best_insertion","lobby":0,"cars":[{"id":0,"floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"t_board":1.2,"cap":8}]}
+ESP → {"type":"ready","n":0,"fw":"0.1.0","method":"best_insertion"}
+PC  → {"type":"alloc","n":1,"req":{"id":1,"t":3.5,"src":0,"dst":3},"cars":[{"id":0,"pos":2.0,"next":2,"dir":0,"load":0,"stops":[]}]}
 ESP → {"type":"result","n":1,"elevator_id":0}
 ```
 
-If S7's cost function needs more car or building fields, they are added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
+Version 2 (S7, ADR-4 in [07-allocation-method.md](07-allocation-method.md)) added `t_board`, `cap`, `next` and the per-stop counts that the cost function needs. Any further field is added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
