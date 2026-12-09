@@ -93,15 +93,67 @@ with $C^{eff}_e = \min\big(C_e, \lfloor W_e / w \rfloor\big)$ the capacity in pe
 
 ## Pseudocode
 
-_TODO._
+The same procedure runs in `ProposedAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by all three methods; the baselines replace only the score.
+
+```text
+allocate(r, S):                               # r = (t, src, dst), S = state of all cars
+    best, best_cost, fallback, fallback_cost = none, +inf, none, +inf
+    for e in cars, in building order:
+        if src not in F_e or dst not in F_e: continue
+        old   = route(S_e)                    # stops in sweep order (Route model)
+        new, k_on, k_off = insert(old, r)     # join or create pickup, then drop-off stop
+        T_old = stop_times(e, S_e, old, t)
+        T_new = stop_times(e, S_e, new, t)
+        cost  = T_new[k_off] - t              # new passenger: call to arrival
+        for k in 1..len(old):
+            cost += old[k].off * (T_new[pos_in_new(k)] - T_old[k])   # delay to others
+        if load_after(S_e, new, k_on) <= cap_e:
+            if cost < best_cost - EPS:  best, best_cost = e, cost
+        else:
+            if cost < fallback_cost - EPS:  fallback, fallback_cost = e, cost
+    return best if best is not none else fallback
+
+stop_times(e, S_e, stops, t):                 # estimated arrival time at every stop
+    T, prev, dwell = [], S_e.pos, 0
+    clock = t
+    for q in stops:
+        clock += dwell + travel_time(e, prev, q.floor)        # trapezoid of doc 05
+        T.append(clock)
+        dwell = t_open_e + mean_boarding_e * (q.on + q.off) + t_close_e
+        prev  = q.floor
+    return T
+```
+
+`EPS` is $10^{-6}$ s and the strict `<` keeps the first car on ties (ADR-5). `insert` never removes or reorders existing stops (doc 05, insert-only $\sigma_e$). `pos_in_new(k)` is known from `insert`, because it shifts the old indexes by at most 2.
 
 ## Complexity and Real-Time Budget
 
-_TODO._
+Let $N$ = floors, $M$ = cars and $K_e$ = planned stops of car $e$. A car has at most one stop per floor per direction, so $K_e \le 2N$.
+
+| Step, per request | Time | Memory |
+|-------------------|------|--------|
+| Build the route and insert $s_r, d_r$ for one car | $O(K_e)$ | $O(K_e)$ |
+| Stop times before and after, cost sum | $O(K_e)$ | $O(K_e)$ |
+| All cars | $O(\sum_e K_e) = O(M N)$ | $O(N)$ reused per car, plus the input state $O(M N)$ |
+
+The work does not grow with the length of the request list or with the time of day: the method keeps nothing between requests (EDD-Allocator). This satisfies the bound stated in doc 05 (work grows only with $M$ and the assigned stops).
+
+**Default building** (20 floors, 4 cars): at most $4 \cdot 40 = 160$ stops, so about 320 stop-time evaluations, each one square root and a few additions. That is a few thousand floating-point operations per request.
+
+- **PC:** microseconds per request. 1,000 requests add well under 1 s to a run, so the allocator does not threaten NFR-06; the simulation steps dominate.
+- **ESP32** (240 MHz; 64-bit floats are computed in software, roughly 1 µs per operation as an estimate): about 1–3 ms per request in the worst case, inside the < 10 ms decision estimate of the doc 06 performance budget. Parsing the JSON line takes the same order of time. These numbers are estimates to confirm in S11, not requirements.
+- **Message size:** a stop is at most 14 characters (`[19,-1,12,12],`), so a car is at most about 600 characters and the default building's `alloc` message about 2.5 kB in the worst case, below the 4,096-byte line limit. In the scenarios a car has far fewer stops. The limit holds while $14 \cdot 2 N M + 200 \le 4096$, roughly $N M \le 135$; a larger building gets the `too_long` error and must raise the limit.
+- **ESP32 memory:** two routes of at most $2N$ stops of about 16 bytes (floor, direction, two counts, one time) is about 1.3 kB, plus the parsed message (≤ 8 kB with a typical JSON library). This is within the 16 kB per request of the doc 06 budget.
 
 ## Microcontroller Constraints
 
-_TODO._
+The method is the same on the ESP32; nothing is simplified, so the board can return the same car as the PC (NFR-03). What the board needs:
+
+- **Building parameters once, in `hello`:** per car the floors $F_e$, $v_e$, $\alpha_e$, $\tau^{open}_e$, $\tau^{close}_e$, the mean boarding time $\bar\beta_e$ and the capacity in persons $C^{eff}_e$ (computed by the PC from `max_persons`, `max_weight_kg` and the run file's passenger weight). These are kept between messages; nothing else is.
+- **State per request, in `alloc`:** per car `pos`, `next`, `dir`, `load` and the stops as `[floor, dir, on, off]` (ADR-4). The PC builds this from its `StopList`, so the two sides plan with identical routes.
+- **64-bit floats** and the same order of operations as the PC code (ADR-5).
+- **No dynamic growth:** routes use fixed arrays of $2N + 2$ stops sized at `hello`, so a long run cannot fragment memory. A message that does not fit gets `out_of_memory` or `too_long` (doc 06 error reasons).
+- **What is estimated, not known:** boarding times (mean instead of the drawn values), the remaining dwell of a car whose doors are already open, and the speed of a moving car (the travel time from `pos` is computed as if from rest). These are the same on PC and ESP32, so they make the estimate less accurate but never make the two sides disagree.
 
 ## Decisions
 
