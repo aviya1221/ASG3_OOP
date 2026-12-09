@@ -54,31 +54,148 @@ This document answers two questions: how the smart elevator allocation system is
 
 ### Scope and Items Under Test
 
-_TODO._
+**Under test**
+
+| Item | What is tested | Design reference |
+|------|----------------|------------------|
+| Configuration loading | Simulation JSON (class schema), run file, building model, modes | SDD §2.1 |
+| Request source | CSV request reader, request generator (up-peak, down-peak, inter-floor) | SDD §2.2 |
+| Simulation engine | Time steps, car motion, stops, doors, boarding, capacity, retries, end of run | SDD §2.3 |
+| Allocation methods | Baseline methods, proposed method, registry, determinism | SDD §2.4 |
+| Allocation gateway | One allocation per request in PC-only and hardware-in-the-loop (HIL) mode | SDD §2.5 |
+| ESP32 link client | Message format, message numbers, timeout, resend, lost link | SDD §2.6 |
+| Output and metrics | Output CSV, run summary, waiting-time metrics, comparison table | SDD §2.7 |
+| 3D view | Car positions, allocation display, frame rate, closing the window | SDD §2.8 |
+| ESP32 firmware | Allocation on the board, same answer as the PC, memory, no reset | SDD §2.9 |
+| Data files | `data/requests/**/*.csv`, `results/**/*.csv`, `config/*.json` | [08-data-formats.md](08-data-formats.md) |
+
+**Not under test**
+- Physical sensors and real elevator hardware: out of scope in the SoW.
+- The internals of third-party packages (the 3D library, the BLE and JSON-schema packages): only our use of them is tested.
+- The comparison against other teams' simulators: the class schema is checked, their code is not.
 
 ### Test Levels
 
-_TODO._
+| Level | What it covers | How it runs | Test cases |
+|-------|----------------|-------------|------------|
+| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048 |
+| Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
+| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047 |
+| Hardware in the loop | The real ESP32 over BLE or WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
+
+The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
 
 ### Unit Tests per Class
 
-_TODO._
+Every class of the two class diagrams in [06-design.md](06-design.md) (Module and Class Design) has unit tests. Test file names follow `tests/unit/test_<module>.py`.
+
+| Class | Unit tests check | Related TC |
+|-------|------------------|------------|
+| `RunController` | `run` wires the loader, request source, engine and listeners and returns a `RunResult`; `run_batch` runs every method on every scenario | TC-005, TC-036 |
+| `ConfigLoader` | `load_building` accepts a valid class-schema file and rejects an invalid one naming the field; `load_run_config` validates against `schemas/run-config.schema.json` | TC-001, TC-003, TC-004 |
+| `Building` | Floor range, lobby, seed, elevator list; `spec` for a known and an unknown ID; `has_floor` at both ends of the range and outside it | TC-001 |
+| `ElevatorSpec` | `serves` for served and unserved floors; `travel_time` for a trapezoid profile and a short triangle profile against hand-computed values | TC-021 |
+| `RunConfig` | `validate` returns an empty list for a valid file and one message per problem (unknown method, `dt_s` ≤ 0, missing generator and request list) | TC-004 |
+| `Request` | `direction` is +1 up and −1 down; `check` returns the reason for a floor outside the building and for `src = dst`, and an empty string otherwise | TC-008, TC-009 |
+| `RequestSource` | Interface contract: both implementations return requests sorted by `time_s`, file order kept for equal times | TC-011 |
+| `CsvRequestReader` | Header must be exactly `request_id,time_s,src,dst`; bad rows (floor outside, `src = dst`, bad number, duplicate ID) are dropped and logged; good rows kept | TC-007..TC-009 |
+| `RequestGenerator` | Same seed gives the same list; traffic shares per profile; times inside the window; sorted output; `boarding_times` repeatable; `write_csv` header | TC-028..TC-032 |
+| `SimulationEngine` | `step` advances the clock by `dt_s`; requests released at their call time in file order; `snapshot` matches the cars; listeners receive every event; run ends when all are delivered | TC-010, TC-011, TC-020, TC-027 |
+| `ElevatorCar` | `assign` adds the stops; `advance` moves with the speed and acceleration limits, opens and closes doors, boards only its own passengers; `can_board` for persons and weight; `state` | TC-021..TC-025, TC-048 |
+| `StopList` | `add` and `remove`; `next_stop` keeps the current direction while stops remain on that side, then turns; `floors` without duplicates | TC-022, TC-048 |
+| `Passenger` | `waiting_time` = arrival − original call, also for a retry passenger whose request is newer than the original call | TC-013, TC-026 |
+| `Event` | `to_row` writes the request-list columns plus `elevator_id,event,floor` for `ASSIGN`, `PICKUP` and `DROPOFF` | TC-033 |
+| `EventListener` | Interface contract: the engine calls `on_event` for every event and `on_step` once per step, in time order | TC-033 |
+| `OutputWriter` | One row per event, exact header, rows in time order, `close` writes the run summary | TC-033, TC-035 |
+| `MetricsCollector` | Total, average and maximum waiting time against hand-computed values; `summary` contains the seed, method and `retry_of` links | TC-013, TC-034 |
+| `View3D` | `on_step` moves each car to its position; waiting passengers show their elevator; `is_open` turns false when the window closes | TC-037, TC-038 |
+| `DoorState` | Values `CLOSED`, `OPENING`, `OPEN`, `CLOSING` follow the order of the state diagram | TC-048 |
+| `Allocator` | Interface contract run on every implementation: returns an existing elevator ID that serves `src` and `dst`; same input gives the same output | TC-017 |
+| `BaselineAllocator` | Picks the car the baseline rule names on hand-built states (ties broken by the lowest ID) | TC-018 |
+| `ProposedAllocator` | `cost` equals the hand-computed value on a small state; `allocate` returns the car with the lowest cost, ties by the lowest ID | TC-018 |
+| `AllocatorRegistry` | `names` lists the baseline and proposed methods; `get` returns a working instance; an unknown name is an error | TC-004, TC-018 |
+| `BuildingState` | `car` by ID; `to_message` gives the `alloc` fields and stays under 4,096 bytes for 20 floors and 4 cars | TC-039 |
+| `ElevatorState` | `to_message` gives `pos`, `dir`, `load`, `stops` for one car | TC-039 |
+| `AllocationGateway` | Calls its one `Allocator` once per accepted request; rejects a request no car can serve; never changes an allocation | TC-014, TC-015 |
+| `LinkClient` | `open` sends `hello` and waits for `ready`; `allocate` sends `alloc` and reads `result`; drops replies with another message number; timeout, resend, retry limit, unknown elevator ID | TC-039, TC-041..TC-044 |
+| `Transport` | Interface contract run on every implementation: `send_line` then `receive_line` round trip, `receive_line` times out with no data | TC-039 |
+| `BleTransport` | Connects to the named device, sends and receives one line, reconnects after a disconnect (on the board) | TC-040, TC-044 |
+| `WifiTransport` | Connects to host and port, sends and receives one line, reconnects after a TCP reset (on the board) | TC-040, TC-044 |
+| `LoopbackTransport` | Passes each line to `AllocationService.handle_line` and returns its answer, so link tests need no board | TC-039, TC-041 |
+| `AllocationService` | `handle_line` answers `hello`, `alloc` and malformed lines with `ready`, `result` and `error`; answers `error` with reason `too_long` for an oversized line | TC-039, TC-043 |
 
 ### Approach and Tools
 
-_TODO._
+- **Requirement-based.** Each test case verifies at least one `REQ`, `NFR` or `UC`. A requirement is covered when at least one test case that names it passes. Verification method: test (T) for every requirement; inspection (I) is added for REQ-22 (code review of the allocator inputs) and demonstration (D) for the 3D view (REQ-56, REQ-57).
+- **Hand-computed scenarios.** Small buildings (1 or 2 cars, 10 floors) with 1 to 3 requests whose times can be worked out on paper; the expected values are written in the test.
+- **Output oracle.** One helper checks any output CSV and run summary against the invariants of the guideline block: every accepted request has exactly one `ASSIGN`, one `PICKUP` and one `DROPOFF` row with the same elevator ID, in that time order, at its `src` and `dst`; the car load never exceeds `max_persons` or `max_weight_kg`; the car never moves faster than `max_speed`. The oracle runs on every system and HIL output.
+- **Fakes.** A spy allocator records each call (clock, request, visible requests); a scripted fake transport drops, delays or corrupts replies; `LoopbackTransport` with the PC copy of `AllocationService` stands in for the board.
+- **Statistical checks with fixed seeds.** Generator shares and uniformity are checked on 2,000 requests with a fixed seed, so the test result is the same every run.
+- **Tools.** `pytest` and `pytest-cov` (test dependencies), `check_docs.py` for file formats, a serial monitor for the ESP32 log, the laptop clock for timing.
+- **Firmware.** The allocation code is tested first on the PC through `LoopbackTransport`, then on the board in HIL mode with the same scenarios.
 
 ### Environment and Test Data
 
-_TODO._
+**Environment**
+- Development laptop, Python 3.13, packages from the project's requirements file only (NFR-08).
+- ESP32 development board with the project firmware, reachable from the laptop over BLE or WiFi (chosen in ROADMAP S11).
+
+**Test data**
+
+| Data | Content | Used by |
+|------|---------|---------|
+| `B1` building | 10 floors (0..9), lobby 0, 1 car, `max_speed` 2 floors/s, `acceleration` 1 floor/s², doors 2 s + 2 s | Hand-computed unit and integration tests |
+| `B2` building | As `B1` with 2 cars | Allocation, boarding and sharing tests |
+| `B20` building | 20 floors, 4 cars, the evaluation building of [07-allocation-method.md](07-allocation-method.md) | System, performance and HIL tests |
+| Invalid files | Simulation JSON with a missing field, a wrong type and an unknown field; run file with an unknown method; request CSVs with a wrong header, a floor outside the building, `src = dst`, a duplicate ID | Error-path tests |
+| Evaluation scenarios | The scenarios, loads and paired seeds of the evaluation plan in [07-allocation-method.md](07-allocation-method.md) | TC-019, TC-040, TC-045 |
+| 1,000-request scenario | Up-peak on `B20` | TC-046 |
+
+The small buildings and invalid files live under `tests/fixtures/`. Generated request lists of the evaluation scenarios are written to `data/requests/` and their outputs to `results/`, so `check_docs.py` checks their headers.
 
 ### Entry and Exit Criteria
 
-_TODO._
+**Entry criteria**
+- Unit tests of a class: the class exists with the public methods of the class diagram.
+- Integration and system tests: all unit tests pass; the simulation JSON and run file of the scenario pass schema validation.
+- HIL tests: the integration tests with `LoopbackTransport` pass; the firmware is flashed and answers `hello` with `ready`.
+
+**Exit criteria (testing is done when)**
+- Every test case TC-001..TC-048 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
+- Every `REQ` and `NFR` of [03-SRS.md](03-SRS.md) is verified by at least one passing test case (no Gap in the traceability matrix).
+- All Must requirements pass. A failing Should or Could requirement is allowed only when it is recorded with its reason.
+- Line coverage of the PC package is at least 80% (`pytest-cov`).
+- Every output file in `results/` passes `check_docs.py` with 0 errors (NFR-05).
+
+**Suspension.** HIL tests stop when the board resets or the link cannot be opened after one reconnect; they resume after the cause is fixed, starting again from TC-040.
 
 ### Schedule, Roles and Risks
 
-_TODO._
+**Schedule** (ROADMAP cards)
+
+| Card | Testing work |
+|------|--------------|
+| S8 | Unit tests written together with each class (simulator, generator, allocation, output) |
+| S10 | Integration and system tests, output oracle, benchmark runs (TC-019, TC-046), coverage report |
+| S11 | Link and firmware tests with the board (TC-040, TC-044, TC-045) |
+| S12 | 3D view tests during the demo preparation (TC-037, TC-038) |
+| S13 | Results and any failed or skipped tests reported in the conclusion |
+
+**Roles**
+- Test lead: keeps this document and the traceability matrix current, reviews each test case against its requirement.
+- Developer: writes the unit tests with each class and keeps them passing before each commit.
+- HIL tester: runs the board tests and records the timing and serial log.
+
+**Risks**
+
+| Risk | Effect | Mitigation |
+|------|--------|------------|
+| No ESP32 board or no working link near the deadline | HIL tests (TC-040, TC-044, TC-045) cannot run | Run the same tests through `LoopbackTransport` with the PC copy of `AllocationService`; record the board tests as not run |
+| The proposed method does not beat the baseline in a scenario | TC-019 fails | Report the scenario and the numbers honestly in the conclusion; the test still counts as run |
+| Floating-point time steps make hand-computed times differ slightly | False failures in motion and dwell tests | Compare times with a tolerance of one time step (`dt_s`) |
+| The 3D view is slow on the test laptop | NFR-07 fails; system tests slow down | Run all non-view tests with the view off; NFR-07 is a Could requirement |
+| The class schema changes | Config tests and fixtures break | Fixtures are generated from `schemas/elevator-contract.schema.json`; schema tests run first |
+| Statistical generator tests are flaky | Random failures | Fixed seeds and tolerances of more than 3 standard deviations |
 
 ## Test Cases (STD)
 
