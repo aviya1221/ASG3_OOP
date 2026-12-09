@@ -156,21 +156,46 @@ The brief's request list "time, src, target" is the contract's `requests.csv`. E
 | `profile` | enum | — | see below | Where calls come from and go to |
 | `lobby_share` | number | — | 0..1 | Up-peak: share of calls from the lobby (REQ-44); down-peak: share of calls to the lobby (REQ-45) |
 
-Default ([`config/run.json`](../config/run.json)): `start_s` 0, `end_s` 3600, `mixed`, 10 calls per minute, `lobby_share` 0.8. These values are a starting point: mornings bring most calls from the lobby, evenings most calls to it. They will be checked against published elevator traffic studies and real traffic generators, and updated here if needed (ROADMAP S6c).
+**Call types.** Every call is one of three types ($L$ = lobby, $F$ = building floors):
 
-- **Arrival times:** a Poisson process starting at `start_s`. Gaps between calls are exponential with mean $60 / \lambda$ s.
-- **Floors per profile** ($L$ = lobby, $F$ = building floors):
+- **incoming:** `src` $= L$, `dst` uniform on $F \setminus \{L\}$;
+- **outgoing:** `src` uniform on $F \setminus \{L\}$, `dst` $= L$;
+- **inter-floor:** `src` uniform on $F \setminus \{L\}$, `dst` uniform on $F \setminus \{L, \text{src}\}$.
 
-| `profile` | `src` | `dst` | Use |
-|-----------|-------|-------|-----|
-| `up_peak` | with probability `lobby_share`: $L$, with `dst` uniform on $F \setminus \{L\}$; otherwise an inter-floor call | | Morning arrival (D-3 scenario, REQ-44) |
-| `down_peak` | with probability `lobby_share`: uniform on $F \setminus \{L\}$, with `dst` $= L$; otherwise an inter-floor call | | Evening departure (D-3 scenario, REQ-45) |
-| `inter_floor` | uniform on $F$ | uniform on $F \setminus \{\text{src}\}$ | Midday traffic (D-3 scenario, REQ-46) |
-| `mixed` | per call, up-peak, down-peak or inter-floor with probability 1/3 each, then that profile's rule | | Default |
+**Profiles.** A profile is the probability of each call type. Let $s$ = `lobby_share`.
+
+| `profile` | Incoming | Outgoing | Inter-floor | Use |
+|-----------|----------|----------|-------------|-----|
+| `up_peak` | $s$ | $\frac{2}{3}(1-s)$ | $\frac{1}{3}(1-s)$ | Morning arrival (D-3 scenario, REQ-44) |
+| `down_peak` | $\frac{2}{3}(1-s)$ | $s$ | $\frac{1}{3}(1-s)$ | Evening departure (D-3 scenario, REQ-45) |
+| `inter_floor` | 0 | 0 | 1 (`src` uniform on $F$, `dst` uniform on $F \setminus \{\text{src}\}$) | Traffic that does not use the lobby (D-3 scenario, REQ-46) |
+| `mixed` | 0.45 | 0.45 | 0.10 | Lunchtime two-way traffic, default |
 
 - A drawn pair that no car serves at both ends is drawn again (contract rule 6).
+- **Arrival times:** a Poisson process starting at `start_s`. Gaps between calls are exponential with mean $60 / \lambda$ s.
 
-**Seeding.** The generator uses its own random stream, `random.Random(seed)`, in the order above (gap, then profile choice, then floors). Same run file + same `seed` = byte-identical CSV (REQ-43, tested in S9). The simulator draws boarding times from a separate stream, `random.Random(seed + 1)`: two standard-normal values per request in `request_id` order (board, leave), so every allocation method sees the same passenger times and runs are comparable. The time is $\max(\text{min}, \text{mean}_e + \text{std}_e \cdot z)$ for the car $e$ that serves the request.
+**Where the defaults come from.** Defaults ([`config/run.json`](../config/run.json)): `start_s` 0, `end_s` 3600, `mixed`, 10 calls per minute, `lobby_share` 0.85.
+
+| Value | Source or reason |
+|-------|------------------|
+| `lobby_share` 0.85, rest split 2:1 counterflow : inter-floor | ISO 8100-32 gives 85 % incoming, 10 % outgoing, 5 % inter-floor as the realistic morning up-peak [1][2]; Siikonen's measurements in modern office buildings give the same mix [3]. |
+| `down_peak` = mirror of `up_peak` | ISO 8100-32 has no down-peak template [1]; we use the mirror of the up-peak mix, so 85 % outgoing, 10 % incoming, 5 % inter-floor. |
+| `mixed` = 45 / 45 / 10 | ISO 8100-32's typical lunchtime mix for office buildings [1]. Lunch is the busiest two-way period [3], so it is a fair single default. |
+| `inter_floor` = 100 % inter-floor, lobby included | No standard template. It is a stress case that one of the three D-3 scenarios asks for: no call depends on the lobby. |
+| Poisson arrivals | Measured morning arrivals in office buildings follow a Poisson process [4]. Later work finds small groups arriving together [5]; we ignore groups, so peaks are a little smoother than real ones. |
+| 10 calls per minute | That is 50 calls in 5 minutes. Office lifts are sized for 12 % of the building population in the busiest 5 minutes [6][7], so 10 calls per minute matches the peak of a building with about 420 people. For another building, set $\lambda = 0.12 \cdot N / 5$ for $N$ people. |
+| `start_s` 0, `end_s` 3600 | One hour of one profile per run (user decision, S6): long enough for the queue to reach a steady state, short enough for NFR-06. |
+
+Sources:
+1. ISO 8100-32:2020, *Lifts for the transportation of persons and goods, Part 32: Planning and selection of passenger lifts*, traffic mix templates. Sample: <https://cdn.standards.iteh.ai/samples/73084/bb5d9bc3552a47268448653453d3520a/ISO-8100-32-2020.pdf>
+2. ISO/CD 8100-32 (2017 draft), section on traffic mixes. <https://static1.squarespace.com/static/5b75e04bec4eb76818b863ff/t/5ba3ab280e2e7299a6fb55ce/1537452841896/ISO_CD_8100-32_-_Planning_and_selection_of_passenger_lifts_to_be_install....pdf>
+3. "Lift Passenger Demand in Office Buildings", *Elevator World* (reports M. Siikonen's measured traffic pattern). <https://elevatorworld.com/?p=41334>
+4. M.-L. Siikonen, "Planning and Control Models for Elevators in High-Rise Buildings", Helsinki University of Technology, 1997. <https://sal.aalto.fi/publications/pdf-files/rsii97b.pdf>
+5. "Passenger Batch Arrivals at Elevator Lobbies", *Elevator World*. <https://elevatorworld.com/article/passenger-batch-arrivals-at-elevator-lobbies/>
+6. "Lifts for office buildings", Designing Buildings Wiki (BCO and CIBSE Guide D criteria). <https://www.designingbuildings.co.uk/wiki/Lifts%20for%20office%20buildings>
+7. University of Hong Kong, "Introduction to lift traffic analysis" (CIBSE Guide D arrival rates). <https://www.eee.hku.hk/~work6000/LDb%20intro%20to%20lift%20traffic%20analysis.pdf>
+
+**Seeding.** The generator uses its own random stream, `random.Random(seed)`, in this order for each call: gap, then call type, then floors. Same run file + same `seed` = byte-identical CSV (REQ-43, tested in S9). The simulator draws boarding times from a separate stream, `random.Random(seed + 1)`: two standard-normal values per request in `request_id` order (board, leave), so every allocation method sees the same passenger times and runs are comparable. The time is $\max(\text{min}, \text{mean}_e + \text{std}_e \cdot z)$ for the car $e$ that serves the request.
 
 **Output.** `data/requests/<run-file-name>.csv`, in the request list format above, sorted by call time (REQ-48).
 

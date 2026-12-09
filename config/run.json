@@ -6,7 +6,7 @@
     "end_s": 3600,
     "profile": "mixed",
     "arrivals_per_minute": 10,
-    "lobby_share": 0.8
+    "lobby_share": 0.85
   },
   "simulation": {
     "time_step_s": 0.1,
