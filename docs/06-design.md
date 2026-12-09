@@ -308,31 +308,322 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 
 ## Module and Class Design
 
-_TODO: classDiagram with the main public methods and parameters of every class. Draft component names below._
+The PC application is one Python package; each SDD component is one module. The classes below are the main ones. Every class lists its main public methods with their parameters (To Do 4). Types: `ElevatorId` is an integer, times are seconds (float), floors are integers, positions are floors (float).
+
+PC simulator, generator and output (EDD-Simulator, EDD-Generator, EDD-GUI):
+
+```mermaid
+classDiagram
+    direction LR
+    class RunController {
+        -building: Building
+        -run_config: RunConfig
+        +run(sim_path: str, run_path: str) RunResult
+        +run_batch(scenarios: list~str~, methods: list~str~) ComparisonTable
+    }
+    class ConfigLoader {
+        +load_building(path: str) Building
+        +load_run_config(path: str) RunConfig
+    }
+    class Building {
+        +min_floor: int
+        +max_floor: int
+        +lobby: int
+        +seed: int
+        +elevators: list~ElevatorSpec~
+        +spec(elevator_id: ElevatorId) ElevatorSpec
+        +has_floor(floor: int) bool
+    }
+    class ElevatorSpec {
+        +id: ElevatorId
+        +served_floors: set~int~
+        +initial_floor: int
+        +max_speed: float
+        +acceleration: float
+        +door_open_s: float
+        +door_close_s: float
+        +max_persons: int
+        +max_weight_kg: float
+        +serves(floor: int) bool
+        +travel_time(from_pos: float, to_floor: int) float
+    }
+    class RunConfig {
+        +mode: str
+        +method: str
+        +dt_s: float
+        +passenger_weight_kg: float
+        +generator: GeneratorConfig
+        +link: LinkConfig
+        +output_dir: str
+        +validate(building: Building) list~str~
+    }
+    class Request {
+        +request_id: int
+        +time_s: float
+        +src: int
+        +dst: int
+        +retry_of: int
+        +direction() int
+        +check(building: Building) str
+    }
+    class RequestSource {
+        <<interface>>
+        +requests() list~Request~
+    }
+    class CsvRequestReader {
+        +CsvRequestReader(path: str, building: Building)
+        +requests() list~Request~
+    }
+    class RequestGenerator {
+        +RequestGenerator(building: Building, config: GeneratorConfig)
+        +requests() list~Request~
+        +boarding_times() dict~int,float~
+        +write_csv(path: str) None
+    }
+    class SimulationEngine {
+        -clock_s: float
+        -cars: list~ElevatorCar~
+        -pending: list~Request~
+        +SimulationEngine(building: Building, config: RunConfig, gateway: AllocationGateway)
+        +run(requests: list~Request~) RunResult
+        +step() None
+        +snapshot() BuildingState
+        +add_listener(listener: EventListener) None
+    }
+    class ElevatorCar {
+        +spec: ElevatorSpec
+        +position: float
+        +direction: int
+        +door: DoorState
+        +passengers: list~Passenger~
+        +stops: StopList
+        +assign(passenger: Passenger) None
+        +advance(dt_s: float, now_s: float) list~Event~
+        +can_board(weight_kg: float) bool
+        +state() ElevatorState
+    }
+    class StopList {
+        +add(floor: int, direction: int) None
+        +next_stop(position: float, direction: int) int
+        +remove(floor: int) None
+        +floors() list~int~
+    }
+    class Passenger {
+        +request: Request
+        +original_call_s: float
+        +elevator_id: ElevatorId
+        +boarding_s: float
+        +pickup_s: float
+        +arrival_s: float
+        +waiting_time() float
+    }
+    class Event {
+        +time_s: float
+        +kind: str
+        +request: Request
+        +elevator_id: ElevatorId
+        +floor: int
+        +to_row() list~str~
+    }
+    class EventListener {
+        <<interface>>
+        +on_event(event: Event) None
+        +on_step(state: BuildingState) None
+    }
+    class OutputWriter {
+        +OutputWriter(output_dir: str, run_name: str)
+        +on_event(event: Event) None
+        +on_step(state: BuildingState) None
+        +close(summary: RunSummary) None
+    }
+    class MetricsCollector {
+        +on_event(event: Event) None
+        +on_step(state: BuildingState) None
+        +summary(seed: int, method: str) RunSummary
+    }
+    class View3D {
+        +on_event(event: Event) None
+        +on_step(state: BuildingState) None
+        +is_open() bool
+    }
+    class DoorState {
+        <<enumeration>>
+        CLOSED
+        OPENING
+        OPEN
+        CLOSING
+    }
+    RunController ..> ConfigLoader : uses
+    RunController --> "1" SimulationEngine
+    RunController --> "1" RequestSource
+    Building "1" *-- "1..*" ElevatorSpec
+    RequestSource <|.. CsvRequestReader
+    RequestSource <|.. RequestGenerator
+    SimulationEngine "1" *-- "1..*" ElevatorCar
+    SimulationEngine "1" o-- "0..*" Passenger
+    SimulationEngine "1" --> "0..*" EventListener
+    ElevatorCar "1" *-- "1" StopList
+    ElevatorCar "1" o-- "0..*" Passenger
+    ElevatorCar --> DoorState
+    Passenger "1" --> "1" Request
+    EventListener <|.. OutputWriter
+    EventListener <|.. MetricsCollector
+    EventListener <|.. View3D
+```
+
+Allocation, link and firmware (EDD-Allocator, EDD-Link, EDD-Firmware):
+
+```mermaid
+classDiagram
+    direction LR
+    class Allocator {
+        <<interface>>
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+    }
+    class BaselineAllocator {
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+    }
+    class ProposedAllocator {
+        +ProposedAllocator(building: Building)
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+        +cost(request: Request, car: ElevatorState) float
+    }
+    class AllocatorRegistry {
+        +register(allocator: Allocator) None
+        +get(name: str, building: Building) Allocator
+        +names() list~str~
+    }
+    class BuildingState {
+        +time_s: float
+        +cars: list~ElevatorState~
+        +car(elevator_id: ElevatorId) ElevatorState
+        +to_message() dict
+    }
+    class ElevatorState {
+        +elevator_id: ElevatorId
+        +position: float
+        +direction: int
+        +load: int
+        +stops: list~int~
+        +to_message() dict
+    }
+    class AllocationGateway {
+        +AllocationGateway(target: Allocator)
+        +allocate(request: Request, state: BuildingState) ElevatorId
+    }
+    class LinkClient {
+        -transport: Transport
+        -next_number: int
+        +LinkClient(transport: Transport, config: LinkConfig, building: Building)
+        +open(method: str) None
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+        +close() None
+    }
+    class Transport {
+        <<interface>>
+        +connect() None
+        +send_line(line: str) None
+        +receive_line(timeout_s: float) str
+        +close() None
+    }
+    class BleTransport {
+        +BleTransport(device_name: str)
+        +connect() None
+        +send_line(line: str) None
+        +receive_line(timeout_s: float) str
+        +close() None
+    }
+    class WifiTransport {
+        +WifiTransport(host: str, port: int)
+        +connect() None
+        +send_line(line: str) None
+        +receive_line(timeout_s: float) str
+        +close() None
+    }
+    class LoopbackTransport {
+        +LoopbackTransport(service: AllocationService)
+        +connect() None
+        +send_line(line: str) None
+        +receive_line(timeout_s: float) str
+        +close() None
+    }
+    class AllocationService {
+        -building: BuildingParams
+        -allocator: Allocator
+        +handle_line(line: str) str
+    }
+    Allocator <|.. BaselineAllocator
+    Allocator <|.. ProposedAllocator
+    Allocator <|.. LinkClient
+    AllocatorRegistry "1" o-- "1..*" Allocator
+    AllocationGateway "1" --> "1" Allocator : target
+    LinkClient "1" --> "1" Transport
+    Transport <|.. BleTransport
+    Transport <|.. WifiTransport
+    Transport <|.. LoopbackTransport
+    LoopbackTransport --> AllocationService
+    BuildingState "1" *-- "1..*" ElevatorState
+    AllocationService --> Allocator
+```
+
+`LinkClient` implements the `Allocator` interface, so the gateway holds one `Allocator` in both modes: the chosen method in PC-only mode, the link client in HIL mode. `AllocationService` is the firmware's message handler. Its PC copy is used by `LoopbackTransport` for tests without a board. Whether the ESP32 runs the same code or a port is decided in S11.
 
 ### EDD-Simulator
 
-_TODO._
+Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metrics.
+
+- **`RunController.run(sim_path, run_path)`**: calls `ConfigLoader` (schema check of both files, stops at the first invalid field with its JSON path), runs `RunConfig.validate(building)` (method name known, Δt > 0, timeout and retries ≥ 0 in HIL mode), builds the request source, the gateway (method from `AllocatorRegistry` or a `LinkClient`), the engine and the listeners, then calls `SimulationEngine.run`. `run_batch` repeats this for every scenario × method with the same seed and writes the comparison table.
+- **`SimulationEngine.run(requests)`**: keeps the requests sorted by `(time_s, file order)`; calls `step()` until every accepted request has arrived (REQ-37); returns a `RunResult` (passengers and summary).
+- **`SimulationEngine.step()`**: one time step of Δt (see Algorithms and Data Structures).
+- **`ElevatorCar.assign(passenger)`**: adds the passenger's source stop and target stop to the `StopList`, never removes one (allocation is final).
+- **`ElevatorCar.advance(dt_s, now_s)`**: moves the car or runs the door cycle for one step and returns the `PICKUP` and `DROPOFF` events that happened in it.
+- **`ElevatorCar.can_board(weight_kg)`**: true if one more passenger stays within `max_persons` and `max_weight_kg` (REQ-35, REQ-38).
+- **`Passenger.waiting_time()`**: `arrival_s − original_call_s`. For a retry request `original_call_s` is the call time of the first request in its `retry_of` chain (doc 05).
+- **`OutputWriter`** writes one CSV row per event as it happens (`Event.to_row()` gives `request_id,time_s,src,dst,elevator_id,event,floor`), and the run summary in `close()`. **`MetricsCollector`** keeps total, average and maximum waiting time and the `retry_of` links.
 
 ### EDD-Allocator
 
-_TODO._
+Covers §2.4 Allocator and §2.5 Allocation Gateway.
+
+- **`Allocator.allocate(request, state) → ElevatorId`** is the shared interface. Contract: the result is the ID of a car that serves both `src` and `dst`. The method reads only `request` and `state`, plus the building parameters given to its constructor. It keeps nothing between calls and uses no randomness, so the same input always gives the same ID (needed for NFR-03 and for safe resends).
+- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Names, the cost function and pseudocode are fixed in [07-allocation-method.md](07-allocation-method.md) (S7); this document fixes only the interface.
+- **`AllocatorRegistry.get(name, building)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
+- **`AllocationGateway.allocate`** calls its target, checks that the returned ID exists and serves both floors, and returns it. The engine then calls `ElevatorCar.assign`.
 
 ### EDD-Generator
 
-_TODO._
+Covers §2.2 Request Source.
+
+- **`CsvRequestReader.requests()`**: reads a CSV whose header is exactly `request_id,time_s,src,dst`, sorts by `time_s` (stable, so file order breaks ties), and drops and logs every row with a floor outside the building, `src = dst`, a non-numeric field or a duplicate `request_id`.
+- **`RequestGenerator.requests()`**: makes the list from the run file's `generator` section with `Random(seed)`. Per request it draws the gap to the next call (Poisson process), then the call type (incoming, outgoing, inter-floor, by the profile's shares), then the floors. This is the seeding order in [08-data-formats.md](08-data-formats.md). `boarding_times()` draws each request's boarding duration with `Random(seed + 1)`, so every method sees the same passengers. `write_csv(path)` saves the list in the reader's format, so a generated list can be read back unchanged.
 
 ### EDD-GUI
 
-_TODO: 3D building view._
+Covers §2.8 3D View.
+
+- **`View3D`** is an `EventListener`. `on_step(state)` stores the latest snapshot; the window's own redraw loop draws the building (one slab per floor), each car at `position` with its door state, and each waiting passenger at the source floor, coloured by the allocated car. `on_event` updates the waiting passengers (an `ASSIGN` adds one, a `PICKUP` removes one).
+- It never changes the simulation. `is_open()` becomes false when the user closes the window; the engine then stops stepping, and the Run Controller still writes the output and the summary.
+- The 3D library is chosen in S8 and named in `app/README.md` with its license. The view needs only boxes, colours and a camera.
 
 ### EDD-Firmware
 
-_TODO._
+Covers §2.9 ESP32 Allocation Firmware.
+
+- **`AllocationService.handle_line(line) → line`**: parses one JSON line and answers with one JSON line. `hello` stores the building parameters and selects the method by name, answering `ready`. `alloc` builds a `BuildingState` from the message, calls `allocator.allocate`, and answers `result`. Anything else answers `error`. It keeps only the building parameters between messages.
+- The main loop reads bytes from the transport into a fixed line buffer, calls `handle_line` at each `\n`, and writes the reply. A line longer than the buffer is dropped and answered with `error` reason `too_long`.
+- The firmware language (MicroPython running the PC classes, or C++ with a port of the method) is decided in S11. The message format below does not depend on it.
 
 ### EDD-Link
 
-_TODO._
+Covers §2.6 ESP32 Link Client.
+
+- **`LinkClient.open(method)`**: connects the transport, sends `hello`, and waits for `ready` with the same method name (otherwise it stops the run).
+- **`LinkClient.allocate(request, state)`**: sends `alloc` with the next message number and waits up to the run file's timeout. On timeout it logs the request (REQ-66) and resends the same line (same number), up to the run file's retry count (REQ-64), then raises a link error that stops the run (REQ-65). A reply with another message number is dropped. A `result` with an unknown elevator ID is logged and rejected (REQ-67); it counts as a failed try.
+- **`Transport`** hides BLE versus WiFi: both carry text lines ending in `\n`. `BleTransport` writes to one GATT characteristic and reads notifications, splitting a line into MTU-sized chunks and joining them back on `\n`. `WifiTransport` uses one TCP socket. `LoopbackTransport` calls a PC copy of `AllocationService` directly.
 
 ## Algorithms and Data Structures
 
@@ -340,7 +631,7 @@ _TODO._
 
 ## Database Schema and Data Formats
 
-_TODO: summary; full spec in [08-data-formats.md](08-data-formats.md)._
+_TODO._
 
 ## Sequence Diagrams for Key Flows
 
