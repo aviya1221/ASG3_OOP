@@ -308,7 +308,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 
 ## Module and Class Design
 
-The PC application is one Python package; each SDD component is one module. The classes below are the main ones. Every class lists its main public methods with their parameters (To Do 4). Types: `ElevatorId` is an integer, times are seconds (float), floors are integers, positions are floors (float).
+The PC application is one Python package; each SDD component is one module. The classes below are the main ones. Every class lists its main public methods with their parameters (To Do 4). Types: `ElevatorId` is a string, the contract's car ID (`E1`), used unchanged in the output CSV and the PC ↔ ESP32 messages (S8 decision); times are seconds (float), floors are integers, positions are floors (float).
 
 PC simulator, generator and output (EDD-Simulator, EDD-Generator, EDD-GUI):
 
@@ -505,9 +505,10 @@ classDiagram
     class ElevatorState {
         +elevator_id: ElevatorId
         +position: float
+        +next_floor: int
         +direction: int
         +load: int
-        +stops: list~int~
+        +stops: list~PlanStop~
         +to_message() dict
     }
     class AllocationGateway {
@@ -607,7 +608,7 @@ Covers §2.8 3D View.
 
 - **`View3D`** is an `EventListener`. `on_step(state)` stores the latest snapshot; the window's own redraw loop draws the building (one slab per floor), each car at `position` with its door state, and each waiting passenger at the source floor, coloured by the allocated car. `on_event` updates the waiting passengers (an `ASSIGN` adds one, a `PICKUP` removes one).
 - It never changes the simulation. `is_open()` becomes false when the user closes the window; the engine then stops stepping, and the Run Controller still writes the output and the summary.
-- The 3D library is chosen in S8 and named in `app/README.md` with its license. The view needs only boxes, colours and a camera.
+- The 3D library is chosen in S8c and named in `app/README.md` with its license. The view needs only boxes, colours and a camera.
 
 ### EDD-Firmware
 
@@ -637,8 +638,8 @@ for each request r with r.time_s <= now, not yet released, in (time_s, file orde
     cars[e].assign(passenger); emit ASSIGN
 for each car in elevator-ID order:
     events = car.advance(dt_s, now)              # move, or run the door cycle at a stop
-    for each PICKUP refused because the car is full:
-        create retry request (new ID, same src/dst, time_s = now, retry_of = old ID)
+    for each passenger refused because the car is full:
+        create retry request (new ID, same src/dst, time_s = when the doors have closed, retry_of = old ID)
     emit events
 notify listeners on_step(snapshot())
 clock_s = now + dt_s
@@ -647,7 +648,7 @@ stop when every accepted passenger has arrived
 
 **Car movement.** A car moves toward `StopList.next_stop`. Its speed follows the trapezoidal profile: it accelerates at `acceleration` up to `max_speed`, and starts braking when the distance left equals `v² / (2·acceleration)`. `ElevatorSpec.travel_time` gives the same profile in closed form, so allocators can estimate arrival times without stepping. At a stop the car runs CLOSED → OPENING → OPEN → CLOSING. OPEN lasts the sum of the boarding durations of the passengers who leave and board there (REQ-33).
 
-**Stop list.** `StopList` holds two sorted sets of floors, one per direction of travel. The car serves the set of its current direction in order (ascending when going up), then switches. The direction rule of doc 05 holds: a car keeps its direction while stops remain ahead and boards only passengers going its way. A new stop is inserted into the right set (insert-only, matching σ_e in doc 05), and a floor already in the set is not added twice, which is how passengers to the same floor share a stop. Operations cost O(log S) for S stops per car.
+**Stop list.** A car keeps its stops as one list in visiting order; each stop is (floor, direction) with the passengers who board and leave there. The list holds the three sweeps of the route model in [07-allocation-method.md](07-allocation-method.md): stops in the current direction at or beyond the next stoppable floor, then the opposite direction, then the current direction behind it, each in travel order. The car always drives to the first stop, so the car and every allocator plan with the same route (one function, `route.plan_insertion`, places a request for both). The direction rule of doc 05 holds: a car keeps its direction while stops remain ahead and boards only passengers going its way. A new stop is inserted at its place in the right sweep (insert-only, matching σ_e in doc 05), and a stop with the same floor and direction is joined, not added twice, which is how passengers to the same floor share a stop. Placing a request costs O(S) for S stops per car (S ≤ about 3N).
 
 **Request queue.** The pending requests are a list sorted once by `(time_s, file order)` with a pointer to the next unreleased one; retry requests are inserted at the current time. Each step costs O(E + released requests).
 
@@ -716,9 +717,9 @@ sequenceDiagram
     LC->>T: alloc n=17 (same line)
     T->>FW: line
     FW->>FW: allocator.allocate(request, state)
-    FW-->>LC: result n=17 elevator_id=2
-    LC-->>GW: 2
-    GW-->>SE: 2 (checked)
+    FW-->>LC: result n=17 elevator_id=E2
+    LC-->>GW: E2
+    GW-->>SE: E2 (checked)
 ```
 
 ## Error Handling and Edge Cases
@@ -748,7 +749,7 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 | Invalid simulation JSON or run file | `ConfigLoader` | Stop before the run; print the field's JSON path and the schema rule |
 | Request with a floor outside the building, `src = dst`, bad number or duplicate ID | `CsvRequestReader` | Drop the row, log it with the reason; the run continues |
 | No car serves both `src` and `dst` | `AllocationGateway` | Reject the request, log it, emit a reject event; it does not count in the metrics |
-| Car full (persons or weight) when the passenger would board | `ElevatorCar.advance` | Passenger does not board; the engine creates a retry request with `retry_of`; waiting time still counts from the original call |
+| Car full (persons or weight) when the passenger would board | `ElevatorCar.advance` | Passenger does not board; when the doors have closed, the engine creates a retry request with `retry_of`; waiting time still counts from the original call. A full car where nobody leaves does not open its doors (full-load bypass): its callers retry at once and the car goes on, so a full car cannot reopen at the same floor forever |
 | Several requests at the same `time_s` | `SimulationEngine.step` | Released and allocated in file order |
 | Request at the floor where a car is idle | `StopList`, car states | Car goes Idle → DoorsOpening without moving |
 | No ESP32 reply within the timeout | `LinkClient` | Log, resend the same line; after the last retry stop the run with a link error |
@@ -818,19 +819,19 @@ The simulation clock does not advance during a link call, so link latency change
 
 | Type | Direction | Fields (name: type) |
 |------|-----------|---------------------|
-| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 2), `method`: str, `lobby`: int, `cars`: list of {`id`: int, `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `t_board`: float (s, mean boarding time per passenger), `cap`: int (capacity in persons: min of `max_persons` and `max_weight_kg` / passenger weight)} |
+| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 2), `method`: str, `lobby`: int, `cars`: list of {`id`: str (contract car ID), `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `t_board`: float (s, mean boarding time per passenger), `cap`: int (capacity in persons: min of `max_persons` and `max_weight_kg` / passenger weight)} |
 | `ready` | ESP32 → PC | `n`: int, `fw`: str (firmware version), `method`: str |
-| `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: int, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: int, `pos`: float, `next`: int (nearest floor where the car can still stop), `dir`: int, `load`: int (persons), `stops`: list of [`floor`: int, `dir`: int, `on`: int, `off`: int] in visiting order} |
-| `result` | ESP32 → PC | `n`: int, `elevator_id`: int |
+| `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: str, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: str, `pos`: float, `next`: int (nearest floor where the car can still stop), `dir`: int, `load`: int (persons), `stops`: list of [`floor`: int, `dir`: int, `on`: int, `off`: int] in visiting order} |
+| `result` | ESP32 → PC | `n`: int, `elevator_id`: str |
 | `error` | ESP32 → PC | `n`: int, `reason`: str (`bad_message`, `unknown_method`, `no_hello`, `too_long`, `out_of_memory`) |
 
 Example exchange:
 
 ```text
-PC  → {"type":"hello","n":0,"proto":2,"method":"best_insertion","lobby":0,"cars":[{"id":0,"floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"t_board":1.2,"cap":8}]}
+PC  → {"type":"hello","n":0,"proto":2,"method":"best_insertion","lobby":0,"cars":[{"id":"E1","floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"t_board":1.2,"cap":8}]}
 ESP → {"type":"ready","n":0,"fw":"0.1.0","method":"best_insertion"}
-PC  → {"type":"alloc","n":1,"req":{"id":1,"t":3.5,"src":0,"dst":3},"cars":[{"id":0,"pos":2.0,"next":2,"dir":0,"load":0,"stops":[]}]}
-ESP → {"type":"result","n":1,"elevator_id":0}
+PC  → {"type":"alloc","n":1,"req":{"id":"R1","t":3.5,"src":0,"dst":3},"cars":[{"id":"E1","pos":2.0,"next":2,"dir":0,"load":0,"stops":[]}]}
+ESP → {"type":"result","n":1,"elevator_id":"E1"}
 ```
 
-Version 2 (S7, ADR-4 in [07-allocation-method.md](07-allocation-method.md)) added `t_board`, `cap`, `next` and the per-stop counts that the cost function needs. Any further field is added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
+Version 2 (S7, ADR-4 in [07-allocation-method.md](07-allocation-method.md)) added `t_board`, `cap`, `next` and the per-stop counts that the cost function needs. Car and request IDs are the contract's strings (S8 decision): no index table is needed on either side, a `result` is checked by direct lookup, and the cost is a few bytes per car. Any further field is added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
