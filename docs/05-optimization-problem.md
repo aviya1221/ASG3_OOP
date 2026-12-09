@@ -41,32 +41,125 @@ docs/07-allocation-method.md, not here.
 
 ## Problem Statement
 
-_TODO._
+A building has $N$ floors and $M$ elevator cars. Passengers arrive over time and, as in destination dispatch, each one enters the target floor at the moment of the call (keypad, keycard or app). Each call is one request $r = (t_r, s_r, d_r)$: call time, source floor, target floor, the same three columns as the request list of To Do 7.
+
+When a request arrives, the system must immediately choose the car that will serve it, without knowing which requests will come later (online allocation, REQ-13). The choice is final (REQ-21). The cars then move, stop, board and drop passengers under their physical limits.
+
+The goal, taken from the assignment brief, is to **minimize the overall waiting time**, where the waiting time of a passenger is the time from calling an elevator until reaching the destination floor. It therefore includes both the time spent waiting at the source floor and the riding time.
+
+This document states the problem only. The allocation method that solves it (baselines, cost function, pseudocode) is in [07-allocation-method.md](07-allocation-method.md).
 
 ## Inputs and Notation
 
-_TODO._
+The symbols below map to fields of the simulation JSON. The field names are provisional until the class-agreed schema is documented in [08-data-formats.md](08-data-formats.md) (S6); if they change there, this table is updated to match.
+
+**Building and elevators** (from the simulation JSON, REQ-01..04)
+
+| Symbol | Meaning | Unit | Planned JSON field |
+|--------|---------|------|--------------------|
+| $F = \{0, 1, \dots, N-1\}$ | Floors; floor 0 is the lobby | — | number of floors |
+| $E = \{1, \dots, M\}$ | Elevator IDs | — | number of elevators |
+| $C_e$ | Capacity of car $e$ | passengers | elevator capacity |
+| $v_e$ | Speed of car $e$ | floors / s | elevator speed |
+| $\tau^{door}_e$ | Door time of car $e$ at every stop (open, board/alight, close) | s | elevator door time |
+| $f^0_e$ | Floor of car $e$ at time 0 | floor | initial floor |
+| $\Delta t$ | Simulation time step | s | time step |
+
+**Requests** (from the request list, REQ-10)
+
+| Symbol | Meaning | Unit |
+|--------|---------|------|
+| $R$ | All requests of a run, including retries, ordered by call time (ties in file order, REQ-14) | — |
+| $t_r$ | Call time of request $r$ | s from start of run |
+| $s_r, d_r \in F$, $s_r \neq d_r$ | Source and target floor of $r$ (REQ-11, REQ-12) | floor |
+| $\delta_r = \operatorname{sign}(d_r - s_r)$ | Travel direction of $r$: $+1$ up, $-1$ down | — |
+| $\rho(r)$ | The original request of $r$: $r$ itself, or the request it repeats via `retry_of` (REQ-16) | — |
+| $P \subseteq R$ | Passengers: requests with $\rho(r) = r$ (one passenger each, see assumptions) | — |
+
+**Elevator state at time $t$** (what the allocator may see, REQ-22)
+
+$S_e(t) = (f_e(t),\ \mathit{dir}_e(t),\ \ell_e(t),\ Q_e(t))$: current floor (or position between floors), direction (up, down, idle), load (passengers on board), and the list of assigned stops not yet served. $S(t) = (S_1(t), \dots, S_M(t))$.
+
+**Times produced by the simulation** (REQ-36)
+
+| Symbol | Meaning |
+|--------|---------|
+| $b_r$ | Boarding time: request $r$ enters its car at $s_r$ |
+| $a_r$ | Arrival time: request $r$ leaves its car at $d_r$ |
 
 ## Decision Variables
 
-_TODO._
+1. **Allocation.** For every request $r \in R$ and car $e \in E$:
+
+$$x_{r,e} = \begin{cases} 1 & \text{if request } r \text{ is served by car } e \\ 0 & \text{otherwise} \end{cases}$$
+
+   written as $e(r)$, the car with $x_{r,e} = 1$. This is decided once, at time $t_r$.
+
+2. **Stop order.** For every car $e$, the sequence $\sigma_e = (q_1, q_2, \dots)$ of floors at which it stops, with the times it reaches them. Every source floor and target floor of the requests allocated to $e$ appears in $\sigma_e$. The stop order is updated when a new request is allocated to $e$, but only by inserting the new request's stops; stops already promised are not removed (see Constraints).
+
+The boarding and arrival times $b_r, a_r$ are not chosen directly; they follow from $x$, $\sigma$ and the motion model.
 
 ## Objective Function
 
-_TODO._
+The objective is the **total waiting time** over all passengers of a run (REQ-53, REQ-25):
+
+$$\min_{x,\ \sigma} \; W = \sum_{p \in P} \big( a_{\lambda(p)} - t_p \big)$$
+
+where $\lambda(p)$ is the last request in the retry chain of passenger $p$, i.e. the request with which $p$ actually reaches $d_p$. For a passenger whose car was not full, $\lambda(p) = p$ and the term is simply $a_p - t_p$. For a passenger who found the car full and pressed again, the waiting time still starts at the **original** call time $t_p$ (REQ-17, REQ-52).
+
+**Why total, and the relation to the mean.** In a given scenario the passenger set $P$ is fixed by the request list, so the mean waiting time $\bar W = W / |P|$ (REQ-54) has the same minimizer as $W$. We state the objective as the total because that is the brief's wording ("overall waiting time") and the value compared across methods in `results/` (REQ-58); the mean is reported next to it for readability.
+
+**Why waiting and riding time are weighted equally.** The brief defines the waiting time as "the time between calling an elevator and getting to the destination", so the objective counts lobby waiting time and riding time with the same weight, 1 s = 1 s. A passenger who waits less but rides longer (because the car makes extra stops) gains nothing. This is what rewards grouping passengers with the same or adjacent targets in one car (brief feature 1, REQ-15).
+
+Decomposition used in the evaluation, per passenger: $a_{\lambda(p)} - t_p = \underbrace{(b_{\lambda(p)} - t_p)}_{\text{waiting at floor}} + \underbrace{(a_{\lambda(p)} - b_{\lambda(p)})}_{\text{travel time}}$.
 
 ## Constraints
 
-_TODO._
+1. **One car per request.** $\sum_{e \in E} x_{r,e} = 1$ for every $r \in R$ (REQ-20).
+2. **Final allocation.** $x_{r,e}$ is fixed at time $t_r$ and never changed later (REQ-21). A request is never moved to another car, as in real destination dispatch where the passenger is told the car at the call.
+3. **Online information.** The decision for $r$ may depend only on $r$, on the requests before it, and on $S(t_r)$; never on requests with a later call time (REQ-13, REQ-22).
+4. **Boarding only in the allocated car.** Request $r$ boards only car $e(r)$, and only when $e(r)$ stops at $s_r$ (REQ-34). Hence $b_r \ge t_r$ and $a_r > b_r$.
+5. **Capacity.** At every time $t$, $\ell_e(t) \le C_e$ for every car (REQ-35). A passenger who finds the allocated car full stays on the floor and becomes a retry request (see assumptions).
+6. **Every allocated request is served.** Both $s_r$ and $d_r$ appear in $\sigma_{e(r)}$, $s_r$ before $d_r$; the run ends only when every passenger has arrived (REQ-32, REQ-37).
+7. **Direction rule.** A car keeps its direction while it has assigned stops ahead in that direction, and reverses (or goes idle) only when none are left. A passenger boards only when the car is idle or moving in the passenger's direction $\delta_r$, so a passenger is never carried away from the target floor.
+8. **Motion.** A car moves at constant speed $v_e$, so moving from floor $i$ to floor $j$ takes $|i - j| / v_e$ seconds (REQ-31). Every stop adds the door time $\tau^{door}_e$ (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$:
+   $$T_{k+1} \ge T_k + \tau^{door}_e + \frac{|q_{k+1} - q_k|}{v_e}$$
+9. **Floors are valid.** $s_r, d_r \in F$ and $s_r \ne d_r$; other requests are rejected before allocation and do not enter $R$ (REQ-11, REQ-12).
 
 ## Online and Real-Time Setting
 
-_TODO._
+- **Requests are unknown in advance.** The simulator hands each request to the allocation method at its call time, in call-time order (ties in file order), with the current elevator state (REQ-13, REQ-14). The method cannot look at the rest of the request list, even though the simulator has it on disk.
+- **One decision per request, and it is final.** The method returns one elevator ID; the simulator then inserts the request's stops into that car's stop order. There is no later reassignment, so a decision cannot be repaired when better information arrives. The problem is therefore an online problem: the realized total $W$ is compared with offline baselines only for evaluation, never used by the method.
+- **Deterministic.** The same request and the same elevator state give the same car (REQ-23). This is what lets a PC-only run and a hardware-in-the-loop run be compared request by request (NFR-03).
+- **Time budget of one decision.**
+  - *PC-only mode:* the decision is made between two simulation steps, so it must not need more than one step $\Delta t$ of simulated time; in wall-clock time the whole run must meet the simulation-speed target NFR-06.
+  - *Hardware-in-the-loop mode:* the PC sends the request and the elevator state to the ESP32 (REQ-62) and waits for the elevator ID (REQ-63). The reply must arrive within the timeout set in the run configuration, otherwise the PC resends (REQ-64, REQ-65). The simulation clock does not advance while the PC waits, so ESP32 latency never changes $W$; it only changes how long the run takes. No fixed ESP32 latency number is set (team decision in S1/S2).
+  - The method's memory and computation must fit the ESP32: it may use only $r$ and $S(t_r)$, and its work per request must grow at most with $M$ and the number of assigned stops, not with the whole request list. The concrete bound is checked in [07-allocation-method.md](07-allocation-method.md).
 
 ## Evaluation Metrics
 
-_TODO._
+Every allocation method is run on the same scenarios (up-peak, down-peak, inter-floor) and compared by:
+
+| Metric | Definition | Role |
+|--------|------------|------|
+| Total waiting time $W$ | $\sum_{p \in P} (a_{\lambda(p)} - t_p)$ | The objective (REQ-53, REQ-58) |
+| Mean waiting time | $W / \lvert P \rvert$ | Readable form of the objective (REQ-54) |
+| Maximum waiting time | $\max_{p} (a_{\lambda(p)} - t_p)$ | Fairness: no passenger left waiting very long (REQ-55) |
+| 95th percentile waiting time | 95th percentile of $a_{\lambda(p)} - t_p$ | Fairness, less sensitive to one outlier than the maximum |
+| Mean time at floor / mean travel time | Means of $b - t$ and $a - b$ | Shows whether a method saves time at the floor or in the car |
+| Number of stops | Total number of stop lines in the output, over all cars | Proxy for comfort and grouping quality (REQ-51) |
+| Floors travelled | $\sum_e$ distance driven by car $e$, in floors | Energy proxy |
+| Number of retries | Requests with a `retry_of` link | How often the one-person-per-request assumption failed |
+
+Only the total waiting time is optimized. The other metrics are reported to show what the method costs elsewhere; a method that lowers $W$ but makes the maximum waiting time much worse is discussed in the conclusion, not hidden.
 
 ## Assumptions and Simplifications
 
-_TODO._
+1. **One person per request.** Each request is assumed to bring one passenger (the average group size, rounded down), so a car's load is the number of requests on board. A real request can hide a group (e.g. a parent and child on one call), so the allocator can underestimate a car's load.
+2. **Full car → retry.** If the allocated car arrives full, the passenger does not board and presses again. The simulator creates a new request with the same source and target and the current time as its call time, and links it to the original with `retry_of` (REQ-16). The waiting time of that person is still counted from the original call (REQ-17). The allocator is not told about the link: it sees the retry as an ordinary new request, and it never predicts full cars or future requests. The `retry_of` field itself is defined in [08-data-formats.md](08-data-formats.md).
+3. **Constant speed, no acceleration.** Cars move at a constant speed between floors; acceleration and jerk are folded into the speed and the door time. This keeps the travel time a simple formula that the ESP32 can compute.
+4. **Fixed door time.** Every stop costs the same door time, whatever the number of passengers boarding or leaving.
+5. **Passengers always board.** A passenger is at the source floor from the call time on and boards the first stop of the allocated car in the right direction, unless the car is full; nobody gives up or takes the stairs.
+6. **No sensors.** The state is what the simulator knows (floor, direction, load, assigned stops). Physical sensors (brief feature 2) are out of scope, so there are no breakdowns, door obstructions or measured weights.
+7. **No reassignment and no prediction.** Allocations are final, and the method does not learn or forecast traffic. Traffic patterns (brief feature 3) enter only through the generated scenarios, not through a model inside the allocator.
+8. **All cars serve all floors.** There are no express cars, zones or parking rules unless the simulation JSON adds them.

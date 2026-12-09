@@ -10,7 +10,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [x] Define actors, use-case diagram, use cases (`UC-01`..`UC-nn` with error flows), activity diagrams and user stories in `docs/04-use-cases.md`
 
 ## To Do 2: Define the optimization problem
-- [ ] Formulate the allocation problem in `docs/05-optimization-problem.md` (inputs and notation, decision variables, objective = total waiting time from call to arrival, constraints, online setting, evaluation metrics)
+- [x] Formulate the allocation problem in `docs/05-optimization-problem.md` (inputs and notation, decision variables, objective = total waiting time from call to arrival, constraints, online setting, evaluation metrics)
 
 ## To Do 3: High-level design (simulator + ESP32)
 - [ ] Complete Part A (SDD) in `docs/06-design.md`: context, decomposition (`SDD §2.n`), interfaces (PC ↔ ESP32 over BLE/WiFi), data, deployment, rationale, requirement allocation
