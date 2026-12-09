@@ -23,11 +23,11 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [ ] Upload the algorithm to the class repo [ASG_3OOP_Algortihms](https://github.com/aviya1221/ASG_3OOP_Algortihms) under a `FirstName_LastName` folder (Q&A 1)
 
 ## To Do 6: Simulation parameters (JSON, agreed through the class)
-- [ ] Add the class-agreed JSON schema under `schemas/` and document every parameter in `docs/08-data-formats.md` (Simulation Parameters)
+- [x] Add the class-agreed JSON schema under `schemas/` and document every parameter in `docs/08-data-formats.md` (Simulation Parameters)
 - [x] Add a default `config/simulation.json` that validates against the schema
 
 ## To Do 7: Time-based request list + auto-generator
-- [ ] Define the request list format (`time, src, target`) in `docs/08-data-formats.md`
+- [x] Define the request list format (`time, src, target`, contract: `request_id,time_s,src,dst`) in `docs/08-data-formats.md`
 - [ ] Implement the request generator in `app/` that reads the simulation JSON and writes `data/requests/*.csv`
 
 ## To Do 8: Building simulation + allocation GUI
@@ -40,7 +40,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [ ] Implement the automated unit and integration tests
 
 ## To Do 10: Simulator output format
-- [ ] Define the output format (request-list format + allocation + one line per stop with elevator ID) in `docs/08-data-formats.md`
+- [x] Define the output format (request-list format + allocation + one line per stop with elevator ID) in `docs/08-data-formats.md`
 - [ ] Make the simulator write it to `results/` and run the benchmark scenarios
 
 ## To Do 11: ESP32 implementation (BLE or WiFi)

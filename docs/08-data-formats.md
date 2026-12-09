@@ -36,26 +36,281 @@ JSON file parses.
 
 # Data Formats — Ex3: Smart Elevator Allocation System
 
+All data formats come from the class contract ([CONTRACT.md](CONTRACT.md), schema [`schemas/elevator-contract.schema.json`](../schemas/elevator-contract.schema.json)). The contract forbids extra keys and extra columns, so everything this project needs beyond it (generator settings, ESP32 link settings, the `retry_of` link, run metrics) lives in two project files with their own schema, [`schemas/run-config.schema.json`](../schemas/run-config.schema.json). Contract files stay exchangeable with every team in the class; project files are ours only.
+
+| File | Format | Owner | Schema `$def` | Example |
+|------|--------|-------|---------------|---------|
+| Simulation config | JSON | class contract | `SimulationConfig` | [`config/simulation.json`](../config/simulation.json) |
+| Request list | CSV | class contract | `RequestsCsvRow` | [`data/requests/example-small.csv`](../data/requests/example-small.csv) |
+| Simulator output | CSV | class contract | `OutputCsvRow` | [`results/example-small.output.csv`](../results/example-small.output.csv) |
+| Request / Response / ElevatorState (PC ↔ ESP32 messages) | JSON | class contract | `Request`, `Response`, `ElevatorState` | below |
+| Run file | JSON | project | `RunConfig` | [`config/run.json`](../config/run.json) |
+| Run summary | JSON | project | `RunSummary` | [`results/example-small.summary.json`](../results/example-small.summary.json) |
+
+**General conventions (contract §2).** Time is seconds from the start of the run ($t = 0$), a decimal number, never wall-clock time. Floors are integers: 0 is the ground floor, negative floors are basements. Speed and acceleration are in floors per second and floors per second² (not metres). Weight is in kg. Keys are English `snake_case`. A key the schema does not define makes the file invalid.
+
 ## Simulation Parameters
 
-_TODO: one row per JSON field (name, type, unit, range, default, meaning). Schema: `schemas/`._
+The simulation config is the contract's `SimulationConfig`. It is sent once, before any request, to the allocator and to the generator. The default is [`config/simulation.json`](../config/simulation.json): 20 floors (0..19), lobby 0, 4 identical cars that serve every floor.
+
+**`SimulationConfig` (file root)**
+
+| Field | Type | Unit | Range | Required | Default | Meaning |
+|-------|------|------|-------|----------|---------|---------|
+| `seed` | integer | — | any | yes | 42 | Seed of every random value in the run (generated requests, boarding times). Same file + same seed = the same run in every simulator |
+| `building` | `Building` | — | — | yes | — | Building and elevators |
+
+**`Building`**
+
+| Field | Type | Unit | Range | Required | Default | Meaning |
+|-------|------|------|-------|----------|---------|---------|
+| `name` | string | — | non-empty | yes | `"Default Office Tower"` | Building name |
+| `address` | string | — | — | no | — | Information only |
+| `floors` | `Floors` | floor | — | yes | `{"min": 0, "max": 19}` | All floors of the building |
+| `metadata` | `BuildingMetadata` | — | — | no | see below | Hints for the allocator and the generator |
+| `elevators` | array of `Elevator` | — | ≥ 1 item | yes | E1..E4 | All cars |
+
+**`Floors`** is either a range `{"min": a, "max": b}` (every floor from `a` to `b` inclusive, `b ≥ a`) or a list `[0, 10, 11]` (only those floors; at least one, no duplicates). It describes both the building's floors and the floors each car stops at.
+
+**`BuildingMetadata`** (all optional)
+
+| Field | Type | Unit | Range | Default | Meaning |
+|-------|------|------|-------|---------|---------|
+| `building_type` | enum | — | `office`, `residential`, `hotel`, `hospital`, `mixed` | `office` | Hint about the traffic pattern |
+| `lobby_floor` | integer | floor | a building floor | 0 | Main entrance. The generator's up-peak and down-peak traffic start or end here; if absent, the generator uses the lowest building floor |
+| `occupants` | integer | persons | ≥ 0 | 800 | Estimated population, information only for this project |
+| `timezone` | string | — | IANA name | `Asia/Jerusalem` | Display only |
+| `notes` | string | — | — | — | Free text for people; never parsed |
+
+**`Elevator`**. Motion model: constant acceleration up to the maximum speed, constant speed, then constant deceleration of the same magnitude.
+
+| Field | Type | Unit | Range | Required | Default | Meaning |
+|-------|------|------|-------|----------|---------|---------|
+| `id` | string | — | non-empty, unique | yes | `E1`..`E4` | Car ID, used in every message and output row |
+| `floors` | `Floors` | floor | subset of building floors | yes | `{"min": 0, "max": 19}` | Floors where the car stops |
+| `initial_floor` | integer | floor | one of the car's floors | yes | 0 | Position at $t = 0$: at rest, doors closed |
+| `max_weight_kg` | number | kg | > 0 | yes | 1000 | Maximum passenger load |
+| `max_persons` | integer | persons | ≥ 1 | yes | 13 | Maximum passengers at once |
+| `door_open_s` | number | s | ≥ 0 | yes | 2.0 | From stopping until the doors are fully open |
+| `door_close_s` | number | s | ≥ 0 | yes | 2.5 | From the start of closing until the car can move |
+| `max_speed_floors_per_s` | number | floors / s | > 0 | yes | 1.0 | Maximum speed |
+| `acceleration_floors_per_s2` | number | floors / s² | > 0 | yes | 0.5 | Acceleration; deceleration has the same magnitude |
+| `boarding_time_s` | object | s | — | yes | see below | Time for **one** passenger to board; the same value is used to leave |
+
+**`boarding_time_s`**: a normal random variable drawn from the seed; a draw below `min` becomes `min`.
+
+| Field | Type | Unit | Range | Required | Default | Meaning |
+|-------|------|------|-------|----------|---------|---------|
+| `mean` | number | s | > 0 | yes | 1.2 | Mean |
+| `std` | number | s | ≥ 0 | yes | 0.3 | Standard deviation; 0 = always `mean` |
+| `min` | number | s | ≥ 0, ≤ `mean` | yes | 0.3 | Lower bound |
+
+**Rules the schema cannot check** (contract §13; the config loader checks them, REQ-40): car IDs unique; each car's floors are building floors; `initial_floor` is one of the car's floors; `max ≥ min` in every range; `boarding_time_s.min ≤ mean`; `lobby_floor` is a building floor; for every request `src ≠ dst` and at least one car stops at both; in every `Response` the car stops at both `src` and `dst`.
+
+**Run file (project, `RunConfig`).** One run = one run file. It names the contract config and holds the settings the contract has no place for. Default: [`config/run.json`](../config/run.json).
+
+| Field | Type | Unit | Range | Required | Default | Meaning |
+|-------|------|------|-------|----------|---------|---------|
+| `schema_version` | string | — | `"1.0"` | yes | `"1.0"` | Version of the project schema |
+| `simulation_config` | string | path | existing file | yes | `config/simulation.json` | The contract config of this run |
+| `requests_file` | string | path | existing CSV | one of the two | — | Replay this request list |
+| `generator` | object | — | see below | one of the two | see below | Generate the request list instead |
+| `simulation.time_step_s` | number | s | > 0 | yes | 0.1 | Simulation step $\Delta t$ |
+| `simulation.passenger_weight_kg` | number | kg | > 0 | yes | 75 | Assumed weight of one passenger, compared against `max_weight_kg` (the contract gives passengers no weight) |
+| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `nearest_car` | Allocation method of this run (names fixed in S7) |
+| `esp32.enabled` | boolean | — | — | yes | `false` | Run the allocation on the ESP32 (hardware in the loop) |
+| `esp32.transport` | enum | — | `wifi`, `ble` | yes | `wifi` | Link to the ESP32 |
+| `esp32.timeout_ms` | integer | ms | ≥ 1 | yes | 1000 | Wait for a `Response` before retrying (REQ-64) |
+| `esp32.max_retries` | integer | — | ≥ 0 | yes | 3 | Resends before the run stops with an error (REQ-65) |
+| `output_dir` | string | path | — | yes | `results` | Where the output CSV and the run summary are written |
 
 ## Request List Format
 
-_TODO: `time, src, target`._
+The brief's request list "time, src, target" is the contract's `requests.csv`. Each row is one `Request`: one passenger who, at `time_s`, stands at floor `src` and enters target floor `dst` (destination dispatch).
+
+| Column | Brief name | Type | Unit | Meaning |
+|--------|-----------|------|------|---------|
+| `request_id` | — | string | — | Unique in the run, `R1`, `R2`, ... |
+| `time_s` | time | decimal ≥ 0 | s from $t = 0$ | Call time |
+| `src` | src | integer | floor | Floor where the passenger waits |
+| `dst` | target | integer | floor | Floor the passenger wants; `dst ≠ src` |
+
+- File type: CSV, UTF-8, separator `,`, decimal point `.`, written with 2 decimals.
+- Header exactly `request_id,time_s,src,dst` (checked by `check_docs.py`).
+- Rows sorted by `time_s` ascending; equal times by `request_id` (the order the allocator receives them, REQ-14).
+- Location: `data/requests/<scenario>.csv`.
+
+**Full car.** If the allocated car arrives full, the passenger presses again: the simulator adds a new request with a new `request_id`, the same `src` and `dst`, and the current time. The contract has no column for the link, so the simulator keeps it internally and writes it to the run summary as `retry_of` (see Simulator Output Format). The allocator sees an ordinary request.
 
 ## Request Generator
 
-_TODO._
+**Input.** A run file with a `generator` section; it names the contract config (REQ-42). The generator uses the building floors, `metadata.lobby_floor`, each car's floors and `seed`.
+
+**Traffic model.**
+
+| `generator` field | Type | Unit | Range | Meaning |
+|-------------------|------|------|-------|---------|
+| `start_s` | number | s | ≥ 0 | First possible call time (REQ-47) |
+| `end_s` | number | s | > `start_s` | Calls are generated in $[\text{start\_s}, \text{end\_s})$ (REQ-47) |
+| `arrivals_per_minute` | number | 1 / min | > 0 | Mean call rate $\lambda$ |
+| `profile` | enum | — | see below | Where calls come from and go to |
+| `lobby_share` | number | — | 0..1 | Up-peak: share of calls from the lobby (REQ-44); down-peak: share of calls to the lobby (REQ-45) |
+
+Default ([`config/run.json`](../config/run.json)): `start_s` 0, `end_s` 3600, `mixed`, 10 calls per minute, `lobby_share` 0.8.
+
+- **Arrival times:** a Poisson process starting at `start_s`. Gaps between calls are exponential with mean $60 / \lambda$ s.
+- **Floors per profile** ($L$ = lobby, $F$ = building floors):
+
+| `profile` | `src` | `dst` | Use |
+|-----------|-------|-------|-----|
+| `up_peak` | with probability `lobby_share`: $L$, with `dst` uniform on $F \setminus \{L\}$; otherwise an inter-floor call | | Morning arrival (D-3 scenario, REQ-44) |
+| `down_peak` | with probability `lobby_share`: uniform on $F \setminus \{L\}$, with `dst` $= L$; otherwise an inter-floor call | | Evening departure (D-3 scenario, REQ-45) |
+| `inter_floor` | uniform on $F$ | uniform on $F \setminus \{\text{src}\}$ | Midday traffic (D-3 scenario, REQ-46) |
+| `mixed` | per call, up-peak, down-peak or inter-floor with probability 1/3 each, then that profile's rule | | Default |
+
+- A drawn pair that no car serves at both ends is drawn again (contract rule 6).
+
+**Seeding.** The generator uses its own random stream, `random.Random(seed)`, in the order above (gap, then profile choice, then floors). Same run file + same `seed` = byte-identical CSV (REQ-43, tested in S9). The simulator draws boarding times from a separate stream, `random.Random(seed + 1)`: two standard-normal values per request in `request_id` order (board, leave), so every allocation method sees the same passenger times and runs are comparable. The time is $\max(\text{min}, \text{mean}_e + \text{std}_e \cdot z)$ for the car $e$ that serves the request.
+
+**Output.** `data/requests/<run-file-name>.csv`, in the request list format above, sorted by call time (REQ-48).
 
 ## Simulator Output Format
 
-_TODO: request-list columns + allocation, and a line for each stop with the elevator ID._
+The brief asks for "the same format as the time-based request list, just with an allocation, and a line for each stop (with elevator ID)". The contract's `output.csv` does this with the request-list columns plus three:
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| `request_id`, `src`, `dst` | as in the request list | Copied from the request |
+| `time_s` | decimal ≥ 0, s | Time of **this event** (not the call time, except on `ASSIGN`) |
+| `elevator_id` | string | The allocated car (the allocation) |
+| `event` | `ASSIGN`, `PICKUP`, `DROPOFF` | What happened |
+| `floor` | integer | Floor of the event |
+
+| `event` | `time_s` | `floor` | Meaning |
+|---------|----------|---------|---------|
+| `ASSIGN` | call time | `src` | The allocator chose the car |
+| `PICKUP` | doors fully open at `src` | `src` | The passenger boards |
+| `DROPOFF` | doors fully open at `dst` | `dst` | The passenger leaves |
+
+- Three rows per request; one row per passenger per event, never lists inside a cell.
+- **A stop** is the set of `PICKUP`/`DROPOFF` rows with the same `elevator_id`, `floor` and `time_s`; this is the brief's "line for each stop with elevator ID".
+- Header exactly `request_id,time_s,src,dst,elevator_id,event,floor` (checked by `check_docs.py`); same CSV rules as the request list.
+- Rows sorted by `time_s`, then `ASSIGN` < `PICKUP` < `DROPOFF`, then `request_id`.
+- A request that was retried has an `ASSIGN` row (and possibly no `PICKUP`/`DROPOFF`); its retry has its own three rows.
+- Location: `results/<run-file-name>.output.csv`.
+
+**Metrics from the file** (contract §12): wait = `PICKUP − ASSIGN`, ride = `DROPOFF − PICKUP`, total = `DROPOFF − ASSIGN`. The objective $W$ of [05-optimization-problem.md](05-optimization-problem.md) sums the total per passenger, from the `ASSIGN` of the original request to the `DROPOFF` of its last retry.
+
+**Run summary (project, `RunSummary`).** Written next to the output as `results/<run-file-name>.summary.json`.
+
+| Field | Type | Unit | Meaning |
+|-------|------|------|---------|
+| `schema_version` | string | — | `"1.0"` |
+| `run_config` | string | path | The run file |
+| `seed` | integer | — | Seed of the contract config |
+| `allocator` | string | — | `allocator.method` |
+| `requests` | integer | — | Rows of the request list, retries included |
+| `passengers` | integer | — | Requests that are not retries |
+| `retries` | array of `{request_id, retry_of}` | — | Each retry and the request it repeats (REQ-16) |
+| `metrics.total_s` | number | s | $W$ |
+| `metrics.mean_total_s`, `max_total_s`, `p95_total_s` | number | s | Mean, maximum and 95th percentile (nearest rank) of the per-passenger total |
+| `metrics.mean_wait_s`, `mean_ride_s` | number | s | Mean floor wait and mean ride |
+
+**PC ↔ ESP32 messages** (contract §8–10), one JSON object per message:
+
+| Message | Direction | Fields |
+|---------|-----------|--------|
+| `ElevatorState` | PC → ESP32, one per car before each request (REQ-62) | `elevator_id`, `time_s`, `floor` (last floor passed), `queue` (stop floors, next first; empty = idle), optional `persons`, `load_kg` |
+| `Request` | PC → ESP32 | `request_id`, `time_s`, `src`, `dst` |
+| `Response` | ESP32 → PC | `request_id`, `elevator_id` (final, REQ-21) |
+
+The framing of these messages on WiFi or BLE is part of the interface design in [06-design.md](06-design.md).
 
 ## Examples
 
-_TODO._
+A small building, [`config/example-small.json`](../config/example-small.json): floors 0..9, car E1 at floor 0 and E2 at floor 9, speed 1 floor/s, acceleration 0.5 floors/s², doors 2 s open and 2 s close, boarding exactly 1 s (`std` 0, so the example is exact).
+
+```json
+{
+  "seed": 7,
+  "building": {
+    "name": "Example Small Building",
+    "floors": { "min": 0, "max": 9 },
+    "metadata": { "building_type": "office", "lobby_floor": 0 },
+    "elevators": [
+      { "id": "E1", "floors": { "min": 0, "max": 9 }, "initial_floor": 0,
+        "max_weight_kg": 630, "max_persons": 8, "door_open_s": 2.0, "door_close_s": 2.0,
+        "max_speed_floors_per_s": 1.0, "acceleration_floors_per_s2": 0.5,
+        "boarding_time_s": { "mean": 1.0, "std": 0.0, "min": 0.5 } },
+      { "id": "E2", "floors": { "min": 0, "max": 9 }, "initial_floor": 9,
+        "max_weight_kg": 630, "max_persons": 8, "door_open_s": 2.0, "door_close_s": 2.0,
+        "max_speed_floors_per_s": 1.0, "acceleration_floors_per_s2": 0.5,
+        "boarding_time_s": { "mean": 1.0, "std": 0.0, "min": 0.5 } }
+    ]
+  }
+}
+```
+
+Request list, [`data/requests/example-small.csv`](../data/requests/example-small.csv):
+
+```csv
+request_id,time_s,src,dst
+R1,0.00,0,5
+R2,1.00,0,3
+R3,4.00,9,1
+```
+
+Output, [`results/example-small.output.csv`](../results/example-small.output.csv), with travel time $\tau(D) = D + 2$ s for $D \ge 2$ floors (the car reaches full speed):
+
+```csv
+request_id,time_s,src,dst,elevator_id,event,floor
+R1,0.00,0,5,E1,ASSIGN,0
+R2,1.00,0,3,E1,ASSIGN,0
+R1,2.00,0,5,E1,PICKUP,0
+R2,2.00,0,3,E1,PICKUP,0
+R3,4.00,9,1,E2,ASSIGN,9
+R3,6.00,9,1,E2,PICKUP,9
+R2,13.00,0,3,E1,DROPOFF,3
+R3,21.00,9,1,E2,DROPOFF,1
+R1,22.00,0,5,E1,DROPOFF,5
+```
+
+How the times come out: E1 opens at floor 0 (doors open at 2.00, one stop for R1 and R2), boards R1 and R2 (1 s each, until 4.00), closes (6.00), travels 3 floors (5 s, 11.00), opens at floor 3 (13.00, R2 leaves), lets R2 out and closes (16.00), travels 2 floors (4 s, 20.00), opens at floor 5 (22.00). E2 opens at floor 9 at 6.00, boards R3, closes (9.00), travels 8 floors (10 s, 19.00), opens at floor 1 (21.00). Totals: R1 22 s, R2 12 s, R3 17 s, so $W = 51$ s.
+
+Matching run summary, [`results/example-small.summary.json`](../results/example-small.summary.json):
+
+```json
+{
+  "schema_version": "1.0",
+  "run_config": "config/run-example-small.json",
+  "seed": 7,
+  "allocator": "nearest_car",
+  "requests": 3,
+  "passengers": 3,
+  "retries": [],
+  "metrics": { "total_s": 51.0, "mean_total_s": 17.0, "max_total_s": 22.0,
+               "p95_total_s": 22.0, "mean_wait_s": 1.67, "mean_ride_s": 15.33 }
+}
+```
 
 ## Versioning and Class Agreement
 
-_TODO._
+| Part | Source | Version | Notes |
+|------|--------|---------|-------|
+| Class contract | [CONTRACT.md](CONTRACT.md) (Hebrew, as agreed in class) | as received 2026-12-09 | The contract has no version field. [`schemas/elevator-contract.schema.json`](../schemas/elevator-contract.schema.json) is its JSON Schema (draft 2020-12), copied unchanged. We never edit it; a new class version replaces both files in one commit |
+| Project files | [`schemas/run-config.schema.json`](../schemas/run-config.schema.json) | `schema_version` `"1.0"` | Run file and run summary; changes bump `schema_version` |
+
+**Changes caused by adopting the contract (2026-12-09)**
+
+| Before (S1–S3) | After (contract) |
+|----------------|------------------|
+| Request list `time, src, target` | `request_id,time_s,src,dst` |
+| Output "one line per stop" | Three event rows per request; a stop = rows with the same car, floor and time |
+| `retry_of` field in the request list / output | Only in the run summary (the contract forbids extra columns) |
+| ESP32 timeout and retry count (REQ-64/65) planned as simulation JSON fields | In the run file |
+| Speeds in m/s, floor height | Floors/s, floors/s²; no floor height |
+| Traffic shares and start/end times in the simulation JSON (REQ-44, 45, 47) | In the run file's `generator` section |
+| Fixed door time per stop | `door_open_s` + `door_close_s` per stop, plus a random boarding time per passenger |
+| All cars serve all floors | Each car has its own `floors` |
+
+**Checks.** `check_docs.py` checks the exact CSV headers of `data/requests/` and `results/`, that every JSON file parses, and validates `config/*.json` against the contract schema (files with `building`) or the project schema (files with `simulation_config`).

@@ -110,7 +110,11 @@
     "Generator": {
       "type": "object",
       "properties": {
-        "duration_s": {
+        "start_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_s": {
           "type": "number",
           "exclusiveMinimum": 0
         },
@@ -125,12 +129,19 @@
         "arrivals_per_minute": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "lobby_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [
-        "duration_s",
+        "start_s",
+        "end_s",
         "profile",
-        "arrivals_per_minute"
+        "arrivals_per_minute",
+        "lobby_share"
       ],
       "additionalProperties": false
     },

@@ -2,9 +2,11 @@
   "schema_version": "1.0",
   "simulation_config": "config/simulation.json",
   "generator": {
-    "duration_s": 3600,
+    "start_s": 0,
+    "end_s": 3600,
     "profile": "mixed",
-    "arrivals_per_minute": 10
+    "arrivals_per_minute": 10,
+    "lobby_share": 0.8
   },
   "simulation": {
     "time_step_s": 0.1,
