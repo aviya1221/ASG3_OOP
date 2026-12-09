@@ -235,7 +235,74 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 
 | Requirement | Component (SDD §2.n) |
 |-------------|----------------------|
-| _TODO_ | |
+| REQ-01 | §2.1 Run Controller |
+| REQ-02 | §2.1 Run Controller |
+| REQ-03 | §2.1 Run Controller |
+| REQ-04 | §2.3 Simulation Engine |
+| REQ-05 | §2.1 Run Controller |
+| REQ-06 | §2.5 Allocation Gateway |
+| REQ-07 | §2.5 Allocation Gateway |
+| REQ-08 | §2.1 Run Controller |
+| REQ-10 | §2.2 Request Source |
+| REQ-11 | §2.2 Request Source |
+| REQ-12 | §2.2 Request Source |
+| REQ-13 | §2.3 Simulation Engine |
+| REQ-14 | §2.3 Simulation Engine |
+| REQ-15 | §2.4 Allocator |
+| REQ-16 | §2.3 Simulation Engine |
+| REQ-17 | §2.3 Simulation Engine |
+| REQ-18 | §2.7 Output and Metrics |
+| REQ-20 | §2.5 Allocation Gateway |
+| REQ-21 | §2.5 Allocation Gateway |
+| REQ-22 | §2.4 Allocator |
+| REQ-23 | §2.4 Allocator |
+| REQ-24 | §2.4 Allocator |
+| REQ-25 | §2.4 Allocator |
+| REQ-30 | §2.3 Simulation Engine |
+| REQ-31 | §2.3 Simulation Engine |
+| REQ-32 | §2.3 Simulation Engine |
+| REQ-33 | §2.3 Simulation Engine |
+| REQ-34 | §2.3 Simulation Engine |
+| REQ-35 | §2.3 Simulation Engine |
+| REQ-36 | §2.3 Simulation Engine |
+| REQ-37 | §2.3 Simulation Engine |
+| REQ-38 | §2.3 Simulation Engine |
+| REQ-40 | §2.1 Run Controller |
+| REQ-41 | §2.2 Request Source |
+| REQ-42 | §2.2 Request Source |
+| REQ-43 | §2.2 Request Source |
+| REQ-44 | §2.2 Request Source |
+| REQ-45 | §2.2 Request Source |
+| REQ-46 | §2.2 Request Source |
+| REQ-47 | §2.2 Request Source |
+| REQ-48 | §2.2 Request Source |
+| REQ-49 | §2.1 Run Controller |
+| REQ-50 | §2.7 Output and Metrics |
+| REQ-51 | §2.7 Output and Metrics |
+| REQ-52 | §2.7 Output and Metrics |
+| REQ-53 | §2.7 Output and Metrics |
+| REQ-54 | §2.7 Output and Metrics |
+| REQ-55 | §2.7 Output and Metrics |
+| REQ-56 | §2.8 3D View |
+| REQ-57 | §2.8 3D View |
+| REQ-58 | §2.7 Output and Metrics |
+| REQ-59 | §2.8 3D View |
+| REQ-60 | §2.9 ESP32 Allocation Firmware |
+| REQ-61 | §2.6 ESP32 Link Client |
+| REQ-62 | §2.6 ESP32 Link Client |
+| REQ-63 | §2.9 ESP32 Allocation Firmware |
+| REQ-64 | §2.6 ESP32 Link Client |
+| REQ-65 | §2.6 ESP32 Link Client |
+| REQ-66 | §2.6 ESP32 Link Client |
+| REQ-67 | §2.6 ESP32 Link Client |
+| NFR-01 | §2.2 Request Source |
+| NFR-02 | §2.7 Output and Metrics |
+| NFR-03 | §2.9 ESP32 Allocation Firmware |
+| NFR-04 | §2.9 ESP32 Allocation Firmware |
+| NFR-05 | §2.7 Output and Metrics |
+| NFR-06 | §2.3 Simulation Engine |
+| NFR-07 | §2.8 3D View |
+| NFR-08 | §2.1 Run Controller |
 
 # Part B: Engineering Design Document (EDD)
 

@@ -13,7 +13,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [x] Formulate the allocation problem in `docs/05-optimization-problem.md` (inputs and notation, decision variables, objective = total waiting time from call to arrival, constraints, online setting, evaluation metrics)
 
 ## To Do 3: High-level design (simulator + ESP32)
-- [ ] Complete Part A (SDD) in `docs/06-design.md`: context, decomposition (`SDD §2.n`), interfaces (PC ↔ ESP32 over BLE/WiFi), data, deployment, rationale, requirement allocation
+- [x] Complete Part A (SDD) in `docs/06-design.md`: context, decomposition (`SDD §2.n`), interfaces (PC ↔ ESP32 over BLE/WiFi), data, deployment, rationale, requirement allocation
 
 ## To Do 4: Low-level design
 - [ ] Complete Part B (EDD) in `docs/06-design.md`: class diagram with the main public methods and parameters of every class, `EDD-<Name>` component blocks, sequence and state diagrams
