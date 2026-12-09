@@ -101,11 +101,19 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Decisions (user, 2026-12-09):** BI+ETD (sources: Hiller & Tuchscherer microcontroller paper, Smith ETD); pure ΔW, no fairness term; per-stop counts → protocol v2 (`t_board`, `cap`, `next`, stops `[floor,dir,on,off]`; doc 06 updated); round robin dropped. Brief's references: only [2] standby and [3] DQN describe algorithms (both low relevance); [1][4][5], NPR, Medium, Elmasry could not be opened; the rest are marketing.
 - **Open:** S8 must build the route exactly as doc 07 (sweeps from `next`, join same floor+direction) and share it with the engine's `StopList`; S11 firmware needs 64-bit floats (ADR-5, rules out default MicroPython). Protocol `id` is int but contract elevator IDs are strings (`E1`): fix in S8/S11.
 
-### S8: Simulator, generator, allocation, GUI, output (To Do 7, 8, 10 code) ⬜ (needs S5, S6, S7)
+### S8: Simulator, generator, allocation, GUI, output (To Do 7, 8, 10 code) ✅ (needs S5, S6, S7)
 - **Goal:** request generator, simulation engine, allocation method(s), 3D GUI, output writer. Expect to split (S8a generator + engine, S8b allocation + output, S8c 3D GUI).
 - **Read:** `docs/06-design.md` Part B, `docs/08-data-formats.md`, `docs/07-allocation-method.md`.
 - **Done:** a scenario runs end to end and writes the To Do 10 output to `results/`.
 - **From S7:** (1) elevator IDs: the contract uses strings (`E1`), but the PC ↔ ESP32 protocol in `docs/06-design.md` uses `id: int`. Decide (send the string, or the index in `building.elevators`) and update the protocol table. (2) Build the route exactly as in doc 07 (sweeps from `next`, join same floor + direction) and share it with `StopList`.
+- **Handoff:** Package `app/elevator_sim/` (README: quick start, modules): generator, CSV reader, engine (exact trapezoid legs and door times inside fixed steps), `nearest_car`/`eta`/`best_insertion`, output CSV + summary, CLI `python -m app.elevator_sim <run file>`. It reproduces the doc 08 example byte for byte; `results/run.*` = default mixed run (best_insertion W 23,992 s; NFR-06 size runs take about 1–5 s). Split as planned: GUI → S8c.
+- **Decisions:** IDs stay contract strings (`E1`, `R1`) in the protocol (doc 06 updated). The stop list is one visiting-order list; `route.plan_insertion` places a request for both car and allocators; sweeps recovered from the list (doc 07). Full car: retry `R5.1`, made when the doors close; a full car where nobody leaves does not open (bypass) — without it, overload livelocked (doc 06/08).
+- **Open:** no tests yet (S10). The diagram's `StopList` is `ElevatorCar.stops` + `route.py`; S10 tests those. HIL refused until S11 (`LinkClient`, `Transport`, `AllocationService` missing). `run_batch` not built (S10). The summary schema has no stops / floors-travelled / retries count (doc 05 metrics), but `ElevatorCar.stops_made`/`floors_travelled` exist. 40 calls/min up-peak overloads 4 cars (20 to 80 s per run, thousands of retries).
+
+### S8c: 3D GUI (To Do 8) ⬜ (needs S8)
+- **Goal:** `View3D` as an `EventListener` (EDD-GUI): building slabs, cars at `position` with door state, waiting passengers coloured by car; ≥ 20 redraws/s (NFR-07); closing the window stops the run but still writes the output. Choose the 3D library and name it with its license in `app/README.md`.
+- **Read:** `docs/06-design.md` EDD-GUI, `app/README.md`, `app/elevator_sim/engine.py` (listener interface, `ElevatorCar` fields), the S8 Handoff.
+- **Done:** `python -m app.elevator_sim config/run.json --view` shows the run; TC-037/TC-038 can be run by hand.
 - **Handoff:**
 
 ### S9: Testing strategy (To Do 9 docs) ✅ (needs S5)
@@ -130,7 +138,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **From S7 (ADR-5):** the firmware must compute in 64-bit floats (`double`) in the same order of operations as the PC, otherwise NFR-03 can fail. This rules out MicroPython with its default 32-bit floats, so factor it into the language choice. Also check the elevator ID format that S8 decided (string vs. index).
 - **Handoff:**
 
-### S12: Demo plan (3D simulation) ⬜ (needs S8)
+### S12: Demo plan (3D simulation) ⬜ (needs S8c)
 - **Goal:** `docs/10-demo-plan.md`: demo script tied to UC/REQ, demo data, rehearsals, backup recording.
 - **Read:** `docs/10-demo-plan.md`, `docs/04-use-cases.md`, the S8 Handoff.
 - **Done:** 0 errors; one full rehearsal logged.
@@ -145,4 +153,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S10, S11, S12, S13
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S11, S12, S13
