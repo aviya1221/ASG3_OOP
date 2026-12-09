@@ -71,6 +71,8 @@ This is the greedy online form of the objective: each decision adds as little as
 
 An idle car has only sweep 1 and 2, built from the direction of its first stop. The pickup of $r$ goes into the first sweep whose direction is $\delta_r$ and that still reaches $s_r$; the drop-off goes into the same sweep, after $s_r$ (a passenger never rides the wrong way). If a stop with the same floor and direction exists there, the request joins it ($n^{on}$ or $n^{off}$ grows by one); otherwise a new stop is created.
 
+**Route as a list.** The simulator keeps each car's stops as one list in visiting order, and the `alloc` message sends them in that order, so both sides recover the sweeps from the list instead of storing them: sweep 1 is the leading run of stops with direction $\mathit{dir}_e$, sweep 2 the following run with the opposite direction, sweep 3 the rest. When sweep 2 is empty, sweeps 1 and 3 have the same direction; sweep 1 then ends where the travel order breaks (the first stop of sweep 3 lies behind the last of sweep 1). $\mathit{dir}_e$ is the direction toward the first stop, or that stop's direction while the car stands at its floor (S8).
+
 **Estimated stop times.** With $q_0 = f_e$ and stops $q_1, \dots, q_K$ of the route, the estimated arrival time at stop $k$ is
 
 $$\hat T_k = \hat T_{k-1} + \delta^{dwell}_{k-1} + \tau_e(q_{k-1}, q_k), \qquad \hat T_0 = t_r, \quad \delta^{dwell}_0 = 0,$$
