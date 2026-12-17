@@ -126,12 +126,23 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Handoff:** `docs/09-STP-STD.md` filled (9/9 sections), 0 errors, 0 warnings. STP: 4 levels (unit, integration with `LoopbackTransport`, system, HIL), unit-test table for all 32 classes of the 06-design class diagrams, output oracle (one ASSIGN/PICKUP/DROPOFF per request, capacity, speed), fixtures `B1`/`B2`/`B20` under `tests/fixtures/`, exit = all TCs run, no Gap, all Must pass, ≥ 80% line coverage. STD: TC-001..TC-048, every REQ-01..67 and NFR-01..08 covered; TC-048 tests all 12 state-diagram transitions; TC-046 states NFR-06 is PC-only. SRS matrix Test cases column filled (Status still Planned).
 - **Open:** S10 implements the tests, sets matrix Status to Passed/Failed and checks TC-018/TC-019 expected values against the final S7 cost function and evaluation plan (scenario names, baseline list). TC-040/TC-044/TC-045 need the board (S11); TC-037/TC-038 the 3D library (S8). For the ≥ 80% coverage target, S10 excludes the 3D rendering layer from measurement (`.coveragerc` omit) or keeps it very thin, so GUI code does not pull coverage down.
 
-### S10: Test implementation + benchmark runs ⬜ (needs S8, S9)
+### S10: Test implementation + benchmark runs ✅ (needs S8, S9)
 - **Goal:** automated tests per the STD; run the evaluation scenarios.
 - **Read:** `docs/09-STP-STD.md`, the S8 Handoff.
 - **Done:** tests green; results in `results/`.
 - **Added 2026-12-17 (user decision): optimality gap**, a separate item from the tests: doc 07 Evaluation Plan item 5. Exhaustive search over all 3^10 assignments (10 requests, 3 cars, seeds 1..10), each fixed in advance and simulated with the same route model and boarding times, gives W*; report (W − W*) / W* in % for all three methods. Needs a way to run the engine with a fixed assignment (an allocator that reads a list). An evaluation result, not a pass / fail test. Time it first: 59,049 runs × 10 seeds may take hours in Python; if so, use 8 requests (6,561 runs) and update doc 07 item 5. If S10 runs long, split it off as S10b.
 - **From S2 (user decision):** review the provisional NFR-06/07/08 numbers against the measured runs; then decide whether to add an NFR "proposed method's average waiting time is at least X% below the baseline" with X set from the results.
+- **Handoff:** `tests/` (unit, integration, system; fixtures B1/B2; output oracle in `tests/helpers.py`): 104 passed, 10 skipped (TC-006, 039 link, 040..045 → S11; TC-037/038 → S12), line coverage 97% (`.coveragerc` omits `view3d.py`). Python 3.13.15 `.venv` from `requirements.txt` / `requirements-dev.txt`. `RunController.run_batch` + `python -m app.elevator_sim.batch` → `results/evaluation/runs.json` + `comparison.md` (240 runs, ~4 min).
+- **Results:** `best_insertion` has the lowest mean W in all 8 scenario × load cells (TC-019 passes); −4 % (inter_floor 10/min) to −27 % (up_peak 10/min) vs `nearest_car`; wins ≥ 9/10 paired seeds everywhere except mixed 10/min vs `eta` (6/10). `eta` is worse than `nearest_car` at 20/min in mixed, down_peak, inter_floor (+30 %). TC-046: 1,028 requests in ≤ 3.3 s.
+- **Doc fixes:** STD TC-013 (retry IDs `R2.1`, and with one car an immediate second retry `R2.2` from the full-car bypass) and TC-048 row 12 (run ends with doors open, as TC-027); SRS matrix Status filled.
+- **Open → S10b:** optimality gap (timed: ~31 ms per fixed-assignment run, so 3^10 × 10 seeds ≈ 5 h on one core) and the NFR review.
+
+### S10b: Optimality gap + NFR review ⬜ (needs S10)
+- **Goal:** doc 07 Evaluation Plan item 5, and the S2 NFR decision.
+- **Read:** doc 07 "Evaluation Plan", `results/evaluation/comparison.md`, `app/elevator_sim/batch.py`, the S10 Handoff.
+- **Optimality gap:** an allocator that reads a fixed list (`request_id` root → car), exhaustive search over all assignments, same route model and boarding draws; 3 cars = the first 3 cars of `config/simulation.json`, first N requests of `mixed` seed s. Measured cost in S10: ~31 ms per run → N = 10 is 59,049 runs ≈ 30 min per seed (≈ 5 h for seeds 1..10, ~1 h with multiprocessing on 6 cores); N = 8 is 6,561 runs ≈ 3.5 min per seed. Decide with the user at the start (N = 8 single core, or N = 10 with `multiprocessing`); if N = 8, update doc 07 item 5. Write the result to `results/evaluation/optimality-gap.md`.
+- **NFR review (user decision):** measured NFR-06 ≤ 3.3 s for 1,028 requests (limit 60 s), NFR-07 27.6 fps (S8c), NFR-08 ran on Python 3.13.15: all hold. Ask whether to add "best_insertion mean waiting time ≥ X % below `nearest_car`" (the smallest measured gain is 4 %, inter_floor 10/min).
+- **Done:** gap table for the three methods; NFR decision recorded in the SRS; 0 errors.
 - **Handoff:**
 
 ### S11: ESP32 + BLE/WiFi link (To Do 11) ⬜ (needs S7, S8)
@@ -148,7 +159,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** 0 errors; one full rehearsal logged.
 - **Handoff:**
 
-### S13: Conclusion (To Do 12) ⬜ (needs S10, S11, S12)
+### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S12)
 - **Goal:** `docs/11-conclusion.md`.
 - **Read:** `docs/11-conclusion.md`, `docs/02-SoW.md`, results.
 - **Done:** 0 errors.
@@ -157,4 +168,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S11, S12, S13
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S12, S13
