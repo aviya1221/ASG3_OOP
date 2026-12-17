@@ -73,6 +73,13 @@ class RunController:
         csv_path, summary_path = writer.close(summary)
         return result, summary, csv_path, summary_path
 
+    def run_batch(self, run_path: str, profiles=None, loads=None, seeds=range(1, 11),
+                  methods=None) -> list[dict]:
+        """Every method on every scenario, load and paired seed (doc 07, TC-019); see batch.py."""
+        from .batch import LOADS, PROFILES, run_batch
+        building, rc = self.load(run_path)
+        return run_batch(building, rc, profiles or PROFILES, loads or LOADS, seeds, methods)
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="elevator_sim", description="Run one elevator simulation.")
