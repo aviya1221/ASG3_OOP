@@ -130,6 +130,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Goal:** automated tests per the STD; run the evaluation scenarios.
 - **Read:** `docs/09-STP-STD.md`, the S8 Handoff.
 - **Done:** tests green; results in `results/`.
+- **Added 2026-12-17 (user decision): optimality gap**, a separate item from the tests: doc 07 Evaluation Plan item 5. Exhaustive search over all 3^10 assignments (10 requests, 3 cars, seeds 1..10), each fixed in advance and simulated with the same route model and boarding times, gives W*; report (W − W*) / W* in % for all three methods. Needs a way to run the engine with a fixed assignment (an allocator that reads a list). An evaluation result, not a pass / fail test. If S10 runs long, split it off as S10b.
 - **From S2 (user decision):** review the provisional NFR-06/07/08 numbers against the measured runs; then decide whether to add an NFR "proposed method's average waiting time is at least X% below the baseline" with X set from the results.
 - **Handoff:**
 
