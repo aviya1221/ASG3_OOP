@@ -4,6 +4,7 @@ request source, the gateway, the engine and the listeners, runs, writes output.
 Usage, from the repository root:
     python -m app.elevator_sim config/run.json
     python -m app.elevator_sim config/run.json --method eta --requests-out data/requests/mixed.csv
+    python -m app.elevator_sim config/run.json --view --speed 20      # 3D view (EDD-GUI)
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ class RunController:
     def __init__(self):
         self.building: Building | None = None
         self.run_config: RunConfig | None = None
+        self.view = None
 
     def load(self, run_path: str, method: str | None = None) -> tuple[Building, RunConfig]:
         run_config = ConfigLoader.load_run_config(run_path)
@@ -47,7 +49,8 @@ class RunController:
         return RequestGenerator(b, rc.generator).requests()
 
     def run(self, run_path: str, method: str | None = None, run_name: str | None = None,
-            requests_out: str | None = None, listeners=()) -> tuple[RunResult, dict, Path, Path]:
+            requests_out: str | None = None, listeners=(), view: bool = False,
+            speed: float = 10.0) -> tuple[RunResult, dict, Path, Path]:
         building, rc = self.load(run_path, method)
         requests = self.requests()
         if rc.generator is not None and not requests_out:     # REQ-48, doc 08 "Output"
@@ -61,6 +64,10 @@ class RunController:
         metrics = MetricsCollector()
         for listener in (writer, metrics, *listeners):
             engine.add_listener(listener)
+        if view:                        # imported here: runs without --view need no display
+            from .view3d import View3D
+            self.view = View3D(building, rc.method, speed)
+            self.view.attach(engine)
         result = engine.run(requests)
         summary = metrics.summary(result, Path(run_path).as_posix(), building.seed, rc.method)
         csv_path, summary_path = writer.close(summary)
@@ -73,11 +80,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--method", help="override allocator.method of the run file")
     parser.add_argument("--name", help="output name (default: run file name)")
     parser.add_argument("--requests-out", help="also write the request list to this CSV")
+    parser.add_argument("--view", action="store_true", help="show the run in the 3D view")
+    parser.add_argument("--speed", type=float, default=10.0,
+                        help="3D view: simulated seconds per real second (default 10)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    controller = RunController()
     try:
-        result, summary, csv_path, summary_path = RunController().run(
-            args.run_file, args.method, args.name, args.requests_out)
+        result, summary, csv_path, summary_path = controller.run(
+            args.run_file, args.method, args.name, args.requests_out, view=args.view, speed=args.speed)
     except (ConfigError, FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -86,4 +97,10 @@ def main(argv: list[str] | None = None) -> int:
           f"W = {m['total_s']} s, mean {m['mean_total_s']} s (wait {m['mean_wait_s']}, ride {m['mean_ride_s']}), "
           f"max {m['max_total_s']} s")
     print(f"wrote {csv_path} and {summary_path}")
+    view = controller.view
+    if view is not None:
+        if result.stopped_early and not view.is_open():
+            print(f"3D view closed at t = {result.end_time_s:.1f} s: run stopped, output written up to then")
+        print(f"3D view: {view.frames} frames, average {view.average_fps():.1f} per second")
+        view.finish("finished: close the window")
     return 1 if result.stopped_early else 0
