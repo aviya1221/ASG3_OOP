@@ -48,7 +48,13 @@ All three methods (two baselines, one proposed) answer one request at a time, re
 
 **Best Insertion with an estimated-time-to-destination cost** (run-file name `best_insertion`, class `ProposedAllocator`).
 
-When request $r$ arrives, the method tries it in every car. For car $e$ it inserts the pickup stop $s_r$ and the drop-off stop $d_r$ into the car's planned route, at the positions the direction rule allows. It then estimates how much the total waiting time $W$ grows: the new passenger's own time from call to arrival, plus the delay the two new stops cause to every passenger already assigned to $e$. The car with the smallest growth gets the request.
+**The method in one rule.** For each request $r = (t_r, s_r, d_r)$, when it arrives:
+
+1. For every car $e$ that serves $s_r$ and $d_r$, insert a pickup stop at $s_r$ and a drop-off stop at $d_r$ into the car's route, at the one place the direction rule allows (Route model below).
+2. Score the car with $\Delta W_e(r)$: the new passenger's estimated time from call to arrival, plus, for every passenger already assigned to $e$, how much later they now arrive.
+3. Give $r$ to the car with the lowest score among the cars that are not full at $s_r$. The choice is final.
+
+**What it is and what it is not.** It is a greedy heuristic: each decision is the best one for $W$ given what is known at $t_r$. It does not guarantee the minimum of $W$ over the whole run, and no online method can: the later requests are unknown when $r$ is allocated, and allocations are never revised (REQ-21). How far it is from the best possible $W$ is measured, not assumed (Evaluation Plan, item 5).
 
 This is the greedy online form of the objective: each decision adds as little as possible to $W$, given what is known at $t_r$, and is never revised (REQ-21). The idea comes from two published methods built for exactly this setting:
 
@@ -217,6 +223,7 @@ Each scenario runs at two loads: the default 10 calls / min and a heavy 20 calls
 2. The number of seeds (out of 10) in which `best_insertion` has a lower total waiting time than each baseline. The same passengers are used, so this is a fair per-seed test.
 3. The split of the waiting time into floor wait and travel time, to show where the gain comes from: `eta` is expected to lower the floor wait, `best_insertion` the travel time and the number of stops (grouping).
 4. Maximum and 95th-percentile waiting time next to the mean, so that a gain in $W$ bought with a few very long waits is visible (ADR-3).
+5. Distance from the best possible allocation, on small cases: 10 requests, 3 cars, seeds 1..10. An exhaustive search simulates every one of the $3^{10} = 59{,}049$ ways to assign the requests to cars (each assignment fixed in advance, same route model and boarding times) and keeps the lowest $W^{*}$. The gap $(W - W^{*}) / W^{*}$ in percent is reported for all three methods. This is the price of deciding online without knowing later requests; it is an evaluation result, not a pass / fail test.
 
 **Hardware check.** One scenario (`mixed`, seed 1) is also run in hardware-in-the-loop mode with `best_insertion`; every elevator chosen by the ESP32 is compared with the PC-only run (NFR-03, ADR-5). The detailed test cases go to [09-STP-STD.md](09-STP-STD.md) and the results and discussion to [11-conclusion.md](11-conclusion.md).
 
