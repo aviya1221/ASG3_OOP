@@ -290,7 +290,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Preconditions:** `B1` with `max_persons` = 1.
 - **Steps:** 1. Run the two requests. 2. Read the output rows and the run summary.
 - **Input data:** `1,0.0,0,5` and `2,0.0,0,6`.
-- **Expected result:** request 1 boards; request 2 does not board and a new request with a new ID (3), floors 0 → 6 and `time_s` = the moment the car was full is created and allocated; the run summary holds `retry_of`: 3 → 2; the waiting time of that passenger is its arrival time minus 0.0 (the original call), not minus the retry time.
+- **Expected result:** request 1 boards; request 2 does not board and a new request `R2.1` (ID rule of [08-data-formats.md](08-data-formats.md)), floors 0 → 6, `time_s` = the moment the doors closed on the full car (5.0 s), is created and allocated; the run summary holds `retry_of`: `R2.1` → `R2`; the chain ends with exactly one delivery of that passenger, whose waiting time is its arrival time minus 0.0 (the original call), not minus the retry time. With one car the retry is given to the same full car, which passes the floor without opening, so a second retry `R2.2` → `R2.1` follows at once (full-car bypass, [06-design.md](06-design.md)).
 
 ### TC-014: Every accepted request is allocated to exactly one elevator and delivered
 - **Verifies:** REQ-20, REQ-37, UC-01, UC-02
@@ -548,7 +548,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
   | 9 | DoorsClosing → MovingUp | Stops remain above, direction up | MovingUp |
   | 10 | DoorsClosing → MovingDown | Stops remain below, direction down | MovingDown |
   | 11 | DoorsClosing → Idle | Stop list empty | Idle, doors `CLOSED` |
-  | 12 | Idle → end | Run ends | No more events from the car |
+  | 12 | → end | Last passenger arrives | The run ends at the first step after the last `DROPOFF` (TC-027), with the car's doors still open; no event after that `DROPOFF` |
 
 - **Input data:** car at floor 4; stops at 7, 1 and 4 assigned one per row; door times 2 s and 2 s; boarding duration 1 s.
 - **Expected result:** each row ends in its expected state; no other transition occurs (for example, never MovingUp straight to MovingDown, and never moving with doors not `CLOSED`).
