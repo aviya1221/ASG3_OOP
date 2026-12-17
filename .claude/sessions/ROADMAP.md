@@ -110,11 +110,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Decisions:** IDs stay contract strings (`E1`, `R1`) in the protocol (doc 06 updated). The stop list is one visiting-order list; `route.plan_insertion` places a request for both car and allocators; sweeps recovered from the list (doc 07). Full car: retry `R5.1`, made when the doors close; a full car where nobody leaves does not open (bypass) — without it, overload livelocked (doc 06/08).
 - **Open:** no tests yet (S10). The diagram's `StopList` is `ElevatorCar.stops` + `route.py`; S10 tests those. HIL refused until S11 (`LinkClient`, `Transport`, `AllocationService` missing). `run_batch` not built (S10). The summary schema has no stops / floors-travelled / retries count (doc 05 metrics), but `ElevatorCar.stops_made`/`floors_travelled` exist. 40 calls/min up-peak overloads 4 cars (20 to 80 s per run, thousands of retries).
 
-### S8c: 3D GUI (To Do 8) ⬜ (needs S8)
+### S8c: 3D GUI (To Do 8) ✅ (needs S8)
 - **Goal:** `View3D` as an `EventListener` (EDD-GUI): building slabs, cars at `position` with door state, waiting passengers coloured by car; ≥ 20 redraws/s (NFR-07); closing the window stops the run but still writes the output. Choose the 3D library and name it with its license in `app/README.md`.
 - **Read:** `docs/06-design.md` EDD-GUI, `app/README.md`, `app/elevator_sim/engine.py` (listener interface, `ElevatorCar` fields), the S8 Handoff.
 - **Done:** `python -m app.elevator_sim config/run.json --view` shows the run; TC-037/TC-038 can be run by hand.
-- **Handoff:**
+- **Handoff:** `app/elevator_sim/view3d.py`: `View3D` on a `tkinter.Canvas` with its own perspective projection (stdlib, PSF/Tcl license, named in `app/README.md`). It draws slabs, cars with animated doors and load, and waiting passengers coloured by car. CLI `--view --speed N` (default 10 sim s per real s); keys: Space, +/-, drag/arrows, wheel, Esc.
+- **Decisions:** the view paces the run inside `on_step` (redraws at most 30 per second, no burst catch-up); output is identical with and without the view. Door state is read from `engine.cars` via `attach(engine)`, because `BuildingState` = the `alloc` message. A retry's `ASSIGN` replaces the old waiting dot. After a normal end, the output is written, then the window stays open (`finish`).
+- **Checked (scripted, B20 = config/run.json):** 60 s at x1 → 27.6 fps average; drawn car positions = snapshot in 6,748 checks (0 off by > 0.05 floor); closing at 60 s / 900 s stops the engine (`stopped_early`, exit 1) and writes the CSV + summary.
+- **Open:** TC-037/TC-038 not yet automated (S10; omit `view3d.py` from coverage). No 3D window in headless CI.
 
 ### S9: Testing strategy (To Do 9 docs) ✅ (needs S5)
 - **Goal:** `docs/09-STP-STD.md` (STP + TC-001..TC-nnn).
