@@ -37,11 +37,11 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 
 ## To Do 9: Testing strategy
 - [x] Define the STP (including unit tests for every class in `docs/06-design.md`) and STD (`TC-001`..`TC-nnn` traced to `REQ`/`NFR`/`UC`) in `docs/09-STP-STD.md`
-- [ ] Implement the automated unit and integration tests
+- [x] Implement the automated unit and integration tests
 
 ## To Do 10: Simulator output format
 - [x] Define the output format (request-list format + allocation + one line per stop with elevator ID) in `docs/08-data-formats.md`
-- [ ] Make the simulator write it to `results/` and run the benchmark scenarios
+- [x] Make the simulator write it to `results/` and run the benchmark scenarios
 
 ## To Do 11: ESP32 implementation (BLE or WiFi)
 - [ ] Implement the allocation method on the ESP32 under `firmware/`

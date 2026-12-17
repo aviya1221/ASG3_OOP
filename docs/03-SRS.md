@@ -249,73 +249,75 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Traceability Matrix
 
+Status after the S10 test run (`pytest`, 104 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them.
+
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
-| REQ-01 | UC-02 | SDD §2.1 | TC-001 | Planned |
-| REQ-02 | UC-02 | SDD §2.1 | TC-001 | Planned |
-| REQ-03 | UC-02 | SDD §2.1 | TC-001 | Planned |
-| REQ-04 | UC-02 | SDD §2.3 | TC-002 | Planned |
-| REQ-05 | UC-02, UC-03 | SDD §2.1 | TC-003 | Planned |
-| REQ-06 | UC-02 | SDD §2.5 | TC-005 | Planned |
-| REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Planned |
-| REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Planned |
-| REQ-10 | UC-01 | SDD §2.2 | TC-007 | Planned |
-| REQ-11 | UC-01 | SDD §2.2 | TC-008 | Planned |
-| REQ-12 | UC-01 | SDD §2.2 | TC-009 | Planned |
-| REQ-13 | UC-01 | SDD §2.3 | TC-010 | Planned |
-| REQ-14 | UC-02 | SDD §2.3 | TC-011 | Planned |
-| REQ-15 | UC-01 | SDD §2.4 | TC-012 | Planned |
-| REQ-16 | UC-01 | SDD §2.3 | TC-013 | Planned |
-| REQ-17 | UC-01 | SDD §2.3 | TC-013 | Planned |
-| REQ-18 | UC-01 | SDD §2.7 | TC-013 | Planned |
-| REQ-20 | UC-01 | SDD §2.5 | TC-014 | Planned |
-| REQ-21 | UC-01 | SDD §2.5 | TC-015 | Planned |
-| REQ-22 | UC-01 | SDD §2.4 | TC-016 | Planned |
-| REQ-23 | UC-01 | SDD §2.4 | TC-017 | Planned |
-| REQ-24 | UC-04 | SDD §2.4 | TC-018 | Planned |
-| REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019 | Planned |
-| REQ-30 | UC-02 | SDD §2.3 | TC-020 | Planned |
-| REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Planned |
-| REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Planned |
-| REQ-33 | UC-02 | SDD §2.3 | TC-023, TC-048 | Planned |
-| REQ-34 | UC-01 | SDD §2.3 | TC-024 | Planned |
-| REQ-35 | UC-01 | SDD §2.3 | TC-025 | Planned |
-| REQ-36 | UC-02 | SDD §2.3 | TC-026 | Planned |
-| REQ-37 | UC-02 | SDD §2.3 | TC-014, TC-027 | Planned |
-| REQ-38 | UC-01 | SDD §2.3 | TC-025 | Planned |
-| REQ-40 | UC-02 | SDD §2.1 | TC-001 | Planned |
-| REQ-41 | UC-02 | SDD §2.2 | TC-007 | Planned |
-| REQ-42 | UC-03 | SDD §2.2 | TC-032 | Planned |
-| REQ-43 | UC-03 | SDD §2.2 | TC-028 | Planned |
-| REQ-44 | UC-03 | SDD §2.2 | TC-029 | Planned |
-| REQ-45 | UC-03 | SDD §2.2 | TC-030 | Planned |
-| REQ-46 | UC-03 | SDD §2.2 | TC-031 | Planned |
-| REQ-47 | UC-03 | SDD §2.2 | TC-032 | Planned |
-| REQ-48 | UC-03 | SDD §2.2 | TC-032 | Planned |
-| REQ-49 | UC-02, UC-03 | SDD §2.1 | TC-004 | Planned |
-| REQ-50 | UC-02 | SDD §2.7 | TC-033 | Planned |
-| REQ-51 | UC-02 | SDD §2.7 | TC-033 | Planned |
-| REQ-52 | UC-02 | SDD §2.7 | TC-026, TC-034 | Planned |
-| REQ-53 | UC-02, UC-04 | SDD §2.7 | TC-019, TC-034 | Planned |
-| REQ-54 | UC-02, UC-04 | SDD §2.7 | TC-034 | Planned |
-| REQ-55 | UC-02 | SDD §2.7 | TC-034 | Planned |
-| REQ-56 | UC-06 | SDD §2.8 | TC-037 | Planned |
-| REQ-57 | UC-06 | SDD §2.8 | TC-037 | Planned |
-| REQ-58 | UC-04 | SDD §2.7 | TC-036 | Planned |
-| REQ-59 | UC-06 | SDD §2.8 | TC-038 | Planned |
-| REQ-60 | UC-05 | SDD §2.9 | TC-006, TC-040 | Planned |
-| REQ-61 | UC-05 | SDD §2.6 | TC-039 | Planned |
-| REQ-62 | UC-05 | SDD §2.6 | TC-039 | Planned |
-| REQ-63 | UC-05 | SDD §2.9 | TC-039 | Planned |
-| REQ-64 | UC-05 | SDD §2.6 | TC-041, TC-044 | Planned |
-| REQ-65 | UC-05 | SDD §2.6 | TC-042 | Planned |
-| REQ-66 | UC-05 | SDD §2.6 | TC-041 | Planned |
-| REQ-67 | UC-05 | SDD §2.6 | TC-043 | Planned |
-| NFR-01 | UC-03 | SDD §2.2 | TC-028 | Planned |
-| NFR-02 | UC-02 | SDD §2.7 | TC-035 | Planned |
-| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Planned |
-| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Planned |
-| NFR-05 | UC-02 | SDD §2.7 | TC-033 | Planned |
-| NFR-06 | UC-02 | SDD §2.3 | TC-046 | Planned |
-| NFR-07 | UC-06 | SDD §2.8 | TC-037 | Planned |
-| NFR-08 | UC-02 | SDD §2.1 | TC-047 | Planned |
+| REQ-01 | UC-02 | SDD §2.1 | TC-001 | Passed (S10) |
+| REQ-02 | UC-02 | SDD §2.1 | TC-001 | Passed (S10) |
+| REQ-03 | UC-02 | SDD §2.1 | TC-001 | Passed (S10) |
+| REQ-04 | UC-02 | SDD §2.3 | TC-002 | Passed (S10) |
+| REQ-05 | UC-02, UC-03 | SDD §2.1 | TC-003 | Passed (S10) |
+| REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
+| REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Not run (needs the ESP32 link, S11) |
+| REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
+| REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
+| REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
+| REQ-12 | UC-01 | SDD §2.2 | TC-009 | Passed (S10) |
+| REQ-13 | UC-01 | SDD §2.3 | TC-010 | Passed (S10) |
+| REQ-14 | UC-02 | SDD §2.3 | TC-011 | Passed (S10) |
+| REQ-15 | UC-01 | SDD §2.4 | TC-012 | Passed (S10) |
+| REQ-16 | UC-01 | SDD §2.3 | TC-013 | Passed (S10) |
+| REQ-17 | UC-01 | SDD §2.3 | TC-013 | Passed (S10) |
+| REQ-18 | UC-01 | SDD §2.7 | TC-013 | Passed (S10) |
+| REQ-20 | UC-01 | SDD §2.5 | TC-014 | Passed (S10) |
+| REQ-21 | UC-01 | SDD §2.5 | TC-015 | Passed (S10) |
+| REQ-22 | UC-01 | SDD §2.4 | TC-016 | Passed (S10) |
+| REQ-23 | UC-01 | SDD §2.4 | TC-017 | Passed (S10) |
+| REQ-24 | UC-04 | SDD §2.4 | TC-018 | Passed (S10) |
+| REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019 | Passed (S10) |
+| REQ-30 | UC-02 | SDD §2.3 | TC-020 | Passed (S10) |
+| REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Passed (S10) |
+| REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Passed (S10) |
+| REQ-33 | UC-02 | SDD §2.3 | TC-023, TC-048 | Passed (S10) |
+| REQ-34 | UC-01 | SDD §2.3 | TC-024 | Passed (S10) |
+| REQ-35 | UC-01 | SDD §2.3 | TC-025 | Passed (S10) |
+| REQ-36 | UC-02 | SDD §2.3 | TC-026 | Passed (S10) |
+| REQ-37 | UC-02 | SDD §2.3 | TC-014, TC-027 | Passed (S10) |
+| REQ-38 | UC-01 | SDD §2.3 | TC-025 | Passed (S10) |
+| REQ-40 | UC-02 | SDD §2.1 | TC-001 | Passed (S10) |
+| REQ-41 | UC-02 | SDD §2.2 | TC-007 | Passed (S10) |
+| REQ-42 | UC-03 | SDD §2.2 | TC-032 | Passed (S10) |
+| REQ-43 | UC-03 | SDD §2.2 | TC-028 | Passed (S10) |
+| REQ-44 | UC-03 | SDD §2.2 | TC-029 | Passed (S10) |
+| REQ-45 | UC-03 | SDD §2.2 | TC-030 | Passed (S10) |
+| REQ-46 | UC-03 | SDD §2.2 | TC-031 | Passed (S10) |
+| REQ-47 | UC-03 | SDD §2.2 | TC-032 | Passed (S10) |
+| REQ-48 | UC-03 | SDD §2.2 | TC-032 | Passed (S10) |
+| REQ-49 | UC-02, UC-03 | SDD §2.1 | TC-004 | Passed (S10) |
+| REQ-50 | UC-02 | SDD §2.7 | TC-033 | Passed (S10) |
+| REQ-51 | UC-02 | SDD §2.7 | TC-033 | Passed (S10) |
+| REQ-52 | UC-02 | SDD §2.7 | TC-026, TC-034 | Passed (S10) |
+| REQ-53 | UC-02, UC-04 | SDD §2.7 | TC-019, TC-034 | Passed (S10) |
+| REQ-54 | UC-02, UC-04 | SDD §2.7 | TC-034 | Passed (S10) |
+| REQ-55 | UC-02 | SDD §2.7 | TC-034 | Passed (S10) |
+| REQ-56 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
+| REQ-57 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
+| REQ-58 | UC-04 | SDD §2.7 | TC-036 | Passed (S10) |
+| REQ-59 | UC-06 | SDD §2.8 | TC-038 | Passed (S8c scripted check; demonstration in S12) |
+| REQ-60 | UC-05 | SDD §2.9 | TC-006, TC-040 | Not run (needs the ESP32 link, S11) |
+| REQ-61 | UC-05 | SDD §2.6 | TC-039 | Not run (needs the ESP32 link, S11) |
+| REQ-62 | UC-05 | SDD §2.6 | TC-039 | Not run (needs the ESP32 link, S11) |
+| REQ-63 | UC-05 | SDD §2.9 | TC-039 | Not run (needs the ESP32 link, S11) |
+| REQ-64 | UC-05 | SDD §2.6 | TC-041, TC-044 | Not run (needs the ESP32 link, S11) |
+| REQ-65 | UC-05 | SDD §2.6 | TC-042 | Not run (needs the ESP32 link, S11) |
+| REQ-66 | UC-05 | SDD §2.6 | TC-041 | Not run (needs the ESP32 link, S11) |
+| REQ-67 | UC-05 | SDD §2.6 | TC-043 | Not run (needs the ESP32 link, S11) |
+| NFR-01 | UC-03 | SDD §2.2 | TC-028 | Passed (S10) |
+| NFR-02 | UC-02 | SDD §2.7 | TC-035 | Passed (S10) |
+| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Not run (needs the ESP32 link, S11) |
+| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Not run (needs the ESP32 link, S11) |
+| NFR-05 | UC-02 | SDD §2.7 | TC-033 | Passed (S10) |
+| NFR-06 | UC-02 | SDD §2.3 | TC-046 | Passed (S10) |
+| NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
+| NFR-08 | UC-02 | SDD §2.1 | TC-047 | Passed (S10) |
