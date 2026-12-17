@@ -1,0 +1,6 @@
+[run]
+source = app/elevator_sim
+# The 3D rendering layer is verified by TC-037 / TC-038 (docs/09-STP-STD.md, exit criteria)
+omit =
+    app/elevator_sim/view3d.py
+    app/elevator_sim/__main__.py
