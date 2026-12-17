@@ -442,9 +442,12 @@ classDiagram
         +summary(seed: int, method: str) RunSummary
     }
     class View3D {
+        -speed: float
+        +attach(engine: SimulationEngine) None
         +on_event(event: Event) None
         +on_step(state: BuildingState) None
         +is_open() bool
+        +finish(message: str) None
     }
     class DoorState {
         <<enumeration>>
@@ -606,9 +609,11 @@ Covers §2.2 Request Source.
 
 Covers §2.8 3D View.
 
-- **`View3D`** is an `EventListener`. `on_step(state)` stores the latest snapshot; the window's own redraw loop draws the building (one slab per floor), each car at `position` with its door state, and each waiting passenger at the source floor, coloured by the allocated car. `on_event` updates the waiting passengers (an `ASSIGN` adds one, a `PICKUP` removes one).
+- **`View3D`** is an `EventListener`. `on_step(state)` stores the latest snapshot and redraws the building (one slab per floor), each car at `position` with its door state, and each waiting passenger at the source floor, coloured by the allocated car. `on_event` updates the waiting passengers (an `ASSIGN` adds one, a `PICKUP` removes one, an `ASSIGN` of a retry replaces the request it retries). `finish(message)` keeps the last picture on screen after the output is written, until the window is closed.
 - It never changes the simulation. `is_open()` becomes false when the user closes the window; the engine then stops stepping, and the Run Controller still writes the output and the summary.
-- The 3D library is chosen in S8c and named in `app/README.md` with its license. The view needs only boxes, colours and a camera.
+- `attach(engine)` registers the view as a listener. The door state (and how far the doors are open) is read from the engine's cars without changing them, because `BuildingState` holds only what the allocator's `alloc` message carries.
+- The view paces the run: `on_step` waits until the wall clock reaches the step's simulated time divided by the speed factor (`--speed`), redrawing at most 30 times per second while it waits. If drawing cannot keep up, it moves on without catching up in a burst. The pace never changes the simulated times, so the output is the same with and without the view.
+- Library: tkinter (Python standard library) with its own perspective projection; named with its license in `app/README.md`.
 
 ### EDD-Firmware
 

@@ -33,7 +33,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 ## To Do 8: Building simulation + allocation GUI
 - [x] Implement the building / elevator simulation engine in `app/` (time-based, runs a request list through an allocation method)
 - [x] Implement the allocation method(s) from `docs/07-allocation-method.md` behind one interface
-- [ ] Implement the allocation GUI as a 3D building view (also used for the demo)
+- [x] Implement the allocation GUI as a 3D building view (also used for the demo)
 
 ## To Do 9: Testing strategy
 - [x] Define the STP (including unit tests for every class in `docs/06-design.md`) and STD (`TC-001`..`TC-nnn` traced to `REQ`/`NFR`/`UC`) in `docs/09-STP-STD.md`

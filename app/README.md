@@ -27,6 +27,8 @@ From the repository root, with Python 3.13 (3.12 also works) and `jsonschema` in
 python -m app.elevator_sim config/run.json                      # default: mixed traffic, best_insertion
 python -m app.elevator_sim config/run.json --method nearest_car --name mixed-nearest
 python -m app.elevator_sim config/run-example-small.json        # the worked example of docs/08
+python -m app.elevator_sim config/run.json --view               # same run, shown in the 3D view
+python -m app.elevator_sim config/run.json --view --speed 1     # real time (default --speed 10)
 ```
 
 A run reads the run file and the contract config it names, generates the request list (written to `data/requests/<name>.csv`) or reads `requests_file`, simulates, and writes `results/<name>.output.csv` and `results/<name>.summary.json`. Same files and seed give byte-identical output.
@@ -44,10 +46,19 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `engine.py` | §2.3 Simulation Engine | `SimulationEngine`, `ElevatorCar`, `Leg`, `Passenger`, `Event` |
 | `allocation.py` | §2.4 Allocator, §2.5 Gateway | `NearestCarAllocator`, `EtaAllocator`, `BestInsertionAllocator`, `AllocatorRegistry`, `AllocationGateway` |
 | `output.py` | §2.7 Output and Metrics | `OutputWriter`, `MetricsCollector` |
+| `view3d.py` | §2.8 3D View | `View3D` |
 | `run.py`, `__main__.py` | §2.1 Run Controller | `RunController`, command line |
 
-Not built yet: the 3D view (§2.8, card S8c) and the ESP32 link (§2.6, card S11); a run file with `esp32.enabled: true` is refused.
+Not built yet: the ESP32 link (§2.6, card S11); a run file with `esp32.enabled: true` is refused.
+
+## 3D view
+
+`--view` opens a window that shows the run as it is simulated: one slab per floor, each car at its position with its doors opening and closing, the number of passengers on board next to each car, and each waiting passenger as a dot on the landing of the source floor, in the colour of the car it was allocated to. The run is paced to wall-clock time: `--speed` simulated seconds per real second (default 10). The window redraws at most 30 times per second; the frame count and average rate are printed at the end (NFR-07 asks for at least 20).
+
+Keys: Space pauses, `+` / `-` double or halve the speed, a mouse drag or the arrow keys rotate the camera, the wheel zooms, Esc closes. Closing the window stops the run; the output CSV and the summary are still written, with every row up to that moment, and the command exits with code 1. When the run ends on its own, the output is written first and the window stays open on the last picture until it is closed.
 
 ## Reused code and licenses
 
 No third-party code is copied into `app/`. Dependencies: Python standard library; `jsonschema` (MIT) for the schema check.
+
+3D library: **tkinter** (Python standard library, Tcl/Tk 8.6; Python Software Foundation License, Tcl/Tk under the BSD-style Tcl license). `view3d.py` draws on a `tkinter.Canvas` with its own perspective projection, because the view needs only boxes, colours and a camera: nothing to install, and it runs wherever Python runs with a display.
