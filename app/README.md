@@ -33,6 +33,17 @@ python -m app.elevator_sim config/run.json --view --speed 1     # real time (def
 
 A run reads the run file and the contract config it names, generates the request list (written to `data/requests/<name>.csv`) or reads `requests_file`, simulates, and writes `results/<name>.output.csv` and `results/<name>.summary.json`. Same files and seed give byte-identical output.
 
+## Tests and evaluation
+
+```bash
+py -3.13 -m venv .venv && .venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest                       # all tests (TC-001..TC-048 of docs/09-STP-STD.md)
+.venv/Scripts/python -m pytest -m "not slow" --cov   # quick run with line coverage (3D view omitted)
+.venv/Scripts/python -m app.elevator_sim.batch config/run.json   # evaluation plan of docs/07: 240 runs, about 5 min
+```
+
+Tests live in `tests/unit`, `tests/integration` and `tests/system`, with the `B1` / `B2` buildings in `tests/fixtures/`. The batch writes `results/evaluation/runs.json` (one summary per run) and `results/evaluation/comparison.md`; TC-019 and TC-036 read them. Board cases (S11) and 3D-view demonstrations (S12) are listed as skipped.
+
 ## Structure
 
 Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../docs/06-design.md):
@@ -48,6 +59,7 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `output.py` | §2.7 Output and Metrics | `OutputWriter`, `MetricsCollector` |
 | `view3d.py` | §2.8 3D View | `View3D` |
 | `run.py`, `__main__.py` | §2.1 Run Controller | `RunController`, command line |
+| `batch.py` | §2.1 Run Controller (`run_batch`) | evaluation batch and comparison table |
 
 Not built yet: the ESP32 link (§2.6, card S11); a run file with `esp32.enabled: true` is refused.
 
