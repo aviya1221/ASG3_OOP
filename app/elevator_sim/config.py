@@ -110,6 +110,7 @@ class LinkConfig:
     transport: str
     timeout_ms: int
     max_retries: int
+    address: str = ""         # WiFi: "host:port" of the board; empty = its access point default
 
 
 @dataclass(frozen=True)
@@ -227,5 +228,6 @@ class ConfigLoader:
             passenger_weight_kg=float(data["simulation"]["passenger_weight_kg"]),
             method=data["allocator"]["method"],
             link=LinkConfig(enabled=bool(esp["enabled"]), transport=esp["transport"],
-                            timeout_ms=int(esp["timeout_ms"]), max_retries=int(esp["max_retries"])),
+                            timeout_ms=int(esp["timeout_ms"]), max_retries=int(esp["max_retries"]),
+                            address=esp.get("address", "")),
             output_dir=data["output_dir"])

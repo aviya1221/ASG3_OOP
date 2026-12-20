@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "simulation_config": "config/simulation.json",
+  "requests_file": "data/requests/run.csv",
+  "simulation": {
+    "time_step_s": 0.1,
+    "passenger_weight_kg": 75
+  },
+  "allocator": {
+    "method": "best_insertion"
+  },
+  "esp32": {
+    "enabled": true,
+    "transport": "wifi",
+    "address": "192.168.4.1:3333",
+    "timeout_ms": 1000,
+    "max_retries": 3
+  },
+  "output_dir": "results"
+}

@@ -60,8 +60,13 @@
             "transport": {
               "enum": [
                 "wifi",
-                "ble"
+                "ble",
+                "loopback"
               ]
+            },
+            "address": {
+              "type": "string",
+              "pattern": "^[^:\\s]+:[0-9]{1,5}$"
             },
             "timeout_ms": {
               "type": "integer",
