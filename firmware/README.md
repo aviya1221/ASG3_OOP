@@ -16,4 +16,81 @@ the same commit.
 
 # Firmware (ESP32): allocation method + BLE/WiFi link
 
-_TODO: board, toolchain, build & flash, protocol, hardware-in-the-loop run._
+The ESP32 runs the same allocation methods as the PC simulator (`nearest_car`, `eta`, `best_insertion`, [docs/07-allocation-method.md](../docs/07-allocation-method.md)). The PC sends every request with the state of every car, and the board answers with the elevator ID ([docs/06-design.md](../docs/06-design.md), SDD §2.9, EDD-Firmware).
+
+## Decisions (S11)
+
+| Topic | Choice | Why |
+|-------|--------|-----|
+| Code on the board | C++ port of `route.py` and `allocation.py` (Arduino framework) | ADR-5 needs 64-bit floats; default MicroPython has 32-bit floats. The port keeps Python's order of operations and is checked against the PC on every decision |
+| Transport | WiFi TCP; the board opens its own access point | No campus network and no committed passwords; plain socket on the PC (standard library); lower round trip than BLE and no MTU splitting |
+| Board | Waveshare ESP32-S3-Zero (ESP32-S3FH4R2, 4 MB flash, 2 MB PSRAM, native USB) | The team's board |
+
+BLE is not built: a run file with `"transport": "ble"` is refused.
+
+## Files
+
+| Path | Content |
+|------|---------|
+| `lib/alloc/alloc_core.*` | Route model and the three methods, ported from `app/elevator_sim/route.py` and `allocation.py`. Plain C++17, no Arduino code |
+| `lib/alloc/json_reader.*` | Small JSON reader over the line buffer; numbers through `strtod` (correct rounding, so a double arrives bit for bit) |
+| `lib/alloc/service.*` | `AllocationService::handleLine`: hello / alloc → ready / result / error |
+| `src/main.cpp` | Board: WiFi access point, TCP server, 4,096-byte line buffer, serial log |
+| `include/secrets.example.h` | WiFi name, password, port, access point or station mode. Copy to `secrets.h` (git-ignored) to change them |
+| `host/host_service.cpp` | The same core as a PC program (stdin / stdout), for the parity check without a board |
+| `platformio.ini` | Build settings for the ESP32-S3-Zero |
+
+Limits (static memory, no heap): 8 cars, 64 served floors per car, 128 stops per car, IDs up to 15 characters. A message over a limit is answered `error` `out_of_memory`. About 20 KB of static memory in all, sized for these limits (line buffer 4 KB, parsed message 10 KB, building parameters 1.6 KB, route scratch 4 KB), on a board with about 300 KB of RAM (NFR-04).
+
+## Build and flash
+
+1. Install [PlatformIO](https://platformio.org/) (VS Code extension "PlatformIO IDE", or `pip install platformio`).
+2. Connect the board by USB-C. If it is not detected, hold BOOT while plugging it in.
+3. From `firmware/`:
+
+```bash
+pio run -t upload          # build and flash
+pio device monitor         # serial log, 115200 baud
+```
+
+The log shows `access point elevator-esp32, address 192.168.4.1:3333`.
+
+## Hardware-in-the-loop run
+
+1. Connect the PC to the WiFi network `elevator-esp32` (password in `include/secrets.example.h`). While connected, the PC has no internet unless it has a second network adapter.
+2. From the repository root:
+
+```bash
+python -m app.elevator_sim config/run-hil.json                 # one HIL run → results/run-hil.*
+python -m app.elevator_sim.parity config/run-hil.json          # TC-040: PC-only vs HIL, CSVs compared
+python -m app.elevator_sim.parity config/run-hil.json --scenarios --seeds 1-2 \
+       --out results/evaluation/esp32-parity-board.md          # every decision of the evaluation scenarios
+```
+
+`config/run-hil.json` sets `esp32.enabled`, the transport, `address`, `timeout_ms` and `max_retries` (format: [docs/08-data-formats.md](../docs/08-data-formats.md)). The simulation clock does not advance while the PC waits for the board, so the output is the same as the PC-only run. The serial log prints the free heap and the slowest decision every 100 allocations (TC-045).
+
+## Check the port on the PC (no board)
+
+Build the core with any C++17 compiler, from `firmware/`:
+
+```bash
+g++ -std=c++17 -O2 -ffp-contract=off -o host/build/host_service.exe host/host_service.cpp lib/alloc/*.cpp
+# or, without an installed compiler: pip install ziglang, then
+python -m ziglang c++ -std=c++17 -O2 -ffp-contract=off -o host/build/host_service.exe host/host_service.cpp lib/alloc/*.cpp
+```
+
+Then, from the repository root:
+
+```bash
+python -m app.elevator_sim.parity config/run.json --scenarios --transport process
+```
+
+Result (S11, seeds 1..10, 4 profiles × 2 loads, all three methods): 218,991 decisions, 0 different from the PC ([results/evaluation/esp32-parity-host.md](../results/evaluation/esp32-parity-host.md)). The tests in `tests/integration/test_link.py` use this program when it is built.
+
+## Protocol
+
+UTF-8 JSON, one object per line, at most 4,096 bytes: `hello` → `ready`, `alloc` → `result`, otherwise `error`. Fields and an example are in [docs/06-design.md](../docs/06-design.md) ("PC ↔ ESP32 message protocol").
+
+## Reused code and licenses
+
+No third-party source code is copied into this folder. Build tools and libraries used: PlatformIO (Apache 2.0), the Arduino core for ESP32 `arduino-esp32` (LGPL 2.1) on ESP-IDF (Apache 2.0), newlib C library (BSD-style). The optional PC build can use Zig (`ziglang` on PyPI, MIT).
