@@ -18,6 +18,10 @@ class AllocationError(RuntimeError):
     pass
 
 
+class LinkError(AllocationError):
+    """The ESP32 link failed (retries used up, link lost): the run stops (REQ-65)."""
+
+
 class Allocator:
     """Interface: allocate(request, state) -> ElevatorId."""
 

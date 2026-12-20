@@ -14,6 +14,7 @@ import math
 from dataclasses import dataclass, field
 from enum import Enum
 
+from .allocation import LinkError
 from .config import Building, ElevatorId, ElevatorSpec, RunConfig
 from .requests import Request
 from .route import EPS, PlanStop, next_stoppable_floor, plan_insertion, travel_direction
@@ -277,6 +278,7 @@ class RunResult:
     end_time_s: float
     stopped_early: bool
     cars: list[ElevatorCar]
+    error: str | None = None           # why the run stopped early (link error), else None
 
 
 class SimulationEngine:
@@ -375,7 +377,7 @@ class SimulationEngine:
             self._push(r)
         last_call = max((r.time_s for r in requests), default=0.0)
         limit = max_time_s if max_time_s is not None else last_call + 24 * 3600.0
-        stopped = False
+        stopped, error = False, None
         while not self._done():
             if any(hasattr(l, "is_open") and not l.is_open() for l in self.listeners):
                 stopped = True              # 3D window closed: stop, still write output
@@ -384,6 +386,11 @@ class SimulationEngine:
                 log.error("run stopped at %.1f s: passengers still travelling", self.clock_s)
                 stopped = True
                 break
-            self.step()
+            try:
+                self.step()
+            except LinkError as exc:        # REQ-65: stop the run, output is still written
+                log.error("run stopped at %.1f s: %s", self.clock_s, exc)
+                stopped, error = True, str(exc)
+                break
         return RunResult(self.passengers, self.released, self.retries, self.rejected,
-                         self.clock_s, stopped, self.cars)
+                         self.clock_s, stopped, self.cars, error)
