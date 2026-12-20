@@ -84,5 +84,5 @@ Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) 
 - The on-board ESP32 run is not yet done (card S11b): the board step is shown only if S11b passes before the demo; otherwise the backup above.
 - On the default scenario seed alone, `eta` has a slightly lower W (23862 s) than `best_insertion` (23992 s); `best_insertion` wins on the mean over 10 seeds in every cell and has the lowest maximum wait. Say this when showing step 5:00.
 - `best_insertion` is not optimal: it reaches W* on 1 of 10 seeds of the optimality-gap study, and `nearest_car` is lower on seeds 5, 6, 7.
-- Closing the 3D window during a run stops the run (it still writes the output, exit code 1), while UC-06 alternative flow 3a says the run continues. Do not close the window during the demo until the run has ended.
+- Closing the 3D window during a run stops the run (UC-06 alternative flow 3a: the output is written up to that moment, exit code 1). Do not close the window during the demo until the run has ended.
 - The 3D view (TC-037, TC-038) is checked by hand only; it does not run in headless CI.

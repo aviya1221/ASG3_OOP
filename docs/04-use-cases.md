@@ -195,9 +195,9 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Alternative flows:**
 - 1a. The 3D view cannot open (no display available): the system reports it and the run continues without the view.
-- 3a. The researcher closes the 3D view during the run: the run continues to the end and the output file is still written.
+- 3a. The researcher closes the 3D view during the run: the system stops the run at that moment, writes the output file and the summary with every row up to the closing time, and exits with code 1 (run stopped early).
 
-**Postconditions:** The run finishes with its output file written, whether or not the 3D view stayed open.
+**Postconditions:** The output file and the summary are written: for the whole run, or, if the researcher closed the 3D view, up to the closing time.
 
 **Covers:** REQ-56, REQ-57, REQ-59, NFR-07
 
