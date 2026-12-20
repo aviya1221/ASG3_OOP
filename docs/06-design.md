@@ -303,6 +303,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | NFR-06 | §2.3 Simulation Engine |
 | NFR-07 | §2.8 3D View |
 | NFR-08 | §2.1 Run Controller |
+| NFR-09 | §2.4 Allocator |
 
 # Part B: Engineering Design Document (EDD)
 

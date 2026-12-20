@@ -328,11 +328,11 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Expected result:** at least 1 baseline name and the proposed name are listed; the baseline returns the hand-computed car; `cost` equals the hand value within 0.01 s; the proposed method returns the car with the lowest hand-computed cost.
 
 ### TC-019: Proposed method beats the baseline on total waiting time
-- **Verifies:** REQ-25, REQ-53, UC-04
+- **Verifies:** REQ-25, REQ-53, NFR-09, UC-04
 - **Preconditions:** TC-014 passes; evaluation scenarios generated.
 - **Steps:** 1. Run every scenario, load and paired seed of the evaluation plan with each baseline and with the proposed method (`RunController.run_batch`). 2. Compare the total waiting time per scenario and load, over the paired seeds.
 - **Input data:** evaluation plan of [07-allocation-method.md](07-allocation-method.md) on `B20`.
-- **Expected result:** for every scenario and load, the proposed method's mean total waiting time over the paired seeds is lower than that of every baseline; the numbers are written to the comparison table in `results/`.
+- **Expected result:** for every scenario and load, the proposed method's mean total waiting time over the paired seeds is lower than that of every baseline and at least 4% below that of `nearest_car` (NFR-09); the numbers are written to the comparison table in `results/`.
 
 ### TC-020: Simulation time advances in run-file steps
 - **Verifies:** REQ-30, UC-02

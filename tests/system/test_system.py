@@ -1,5 +1,5 @@
 """System level: method comparison from the evaluation batch, comparison table,
-speed and platform (TC-019, TC-036, TC-046, TC-047).
+speed and platform (TC-019 with NFR-09, TC-036, TC-046, TC-047).
 
 TC-019 / TC-036 read `results/evaluation/runs.json`, written by
 `python -m app.elevator_sim.batch config/run.json` (doc 07 Evaluation Plan)."""
@@ -51,6 +51,14 @@ def test_tc019_proposed_beats_every_baseline_in_every_scenario():
               for (p, rate, m) in means if m == "best_insertion" for base in BASELINES
               if means[(p, rate, "best_insertion")] >= means[(p, rate, base)]]
     assert losses == [], f"best_insertion not lower than a baseline in: {losses}"
+
+
+def test_tc019_nfr09_proposed_at_least_4_percent_below_nearest_car():
+    means = _means(_runs())
+    gains = {(p, rate): (means[(p, rate, "nearest_car")] - means[(p, rate, m)]) / means[(p, rate, "nearest_car")]
+             for (p, rate, m) in means if m == "best_insertion"}
+    short = {k: f"{g:.1%}" for k, g in gains.items() if g < 0.04}
+    assert len(gains) == 8 and short == {}, f"NFR-09: gain below 4% in {short}"
 
 
 def test_tc036_comparison_table_matches_the_run_summaries():

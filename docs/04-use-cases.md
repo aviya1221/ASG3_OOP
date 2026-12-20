@@ -157,7 +157,7 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** A comparison table for all selected scenarios and methods exists in `results/`.
 
-**Covers:** REQ-08, REQ-24, REQ-25, REQ-53, REQ-54, REQ-58
+**Covers:** REQ-08, REQ-24, REQ-25, REQ-53, REQ-54, REQ-58, NFR-09
 
 ### UC-05: Allocate a request on the ESP32 over BLE/WiFi
 

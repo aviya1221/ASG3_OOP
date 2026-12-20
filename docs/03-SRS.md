@@ -209,8 +209,9 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | NFR-06 | With the 3D view off, the simulator shall finish a scenario of 1,000 requests in a 20-floor building with 4 elevators in at most 60 s on the development laptop. | D-5 | Should |
 | NFR-07 | The 3D view shall redraw at least 20 times per second for a building of up to 20 floors with up to 4 elevators. | D-5 | Could |
 | NFR-08 | The PC software shall run on Python 3.13 using only the packages listed in the project's requirements file. | D-5 | Should |
+| NFR-09 | In every scenario and load of the evaluation plan in `07-allocation-method.md`, the proposed method's mean total waiting time over the paired seeds shall be at least 4% below that of the `nearest_car` baseline. | D-3 | Should |
 
-NFR-06, NFR-07 and NFR-08 are provisional targets: their numbers are reviewed after the first benchmark runs (ROADMAP S10). These NFRs measure software speed, not passenger waiting time; the waiting-time objective is defined in [05-optimization-problem.md](05-optimization-problem.md).
+NFR-06, NFR-07 and NFR-08 were reviewed against the measured runs (S10b) and kept unchanged: 1,028 requests in at most 3.3 s (limit 60 s), 27.6 redraws per second (limit 20), Python 3.13.15. These three measure software speed, not passenger waiting time; the waiting-time objective is defined in [05-optimization-problem.md](05-optimization-problem.md). NFR-09 is the one quality target on waiting time: the smallest gain measured over the 8 scenario × load cells is 4.4% (inter_floor, 20 calls / min), so it fixes the measured level as the floor a later change of the method must not fall below.
 
 ## Appendices
 
@@ -249,7 +250,7 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Traceability Matrix
 
-Status after the S10 test run (`pytest`, 104 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them.
+Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them.
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
@@ -321,3 +322,4 @@ Status after the S10 test run (`pytest`, 104 passed, 10 skipped): "Passed (S10)"
 | NFR-06 | UC-02 | SDD §2.3 | TC-046 | Passed (S10) |
 | NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
 | NFR-08 | UC-02 | SDD §2.1 | TC-047 | Passed (S10) |
+| NFR-09 | UC-04 | SDD §2.4 | TC-019 | Passed (S10) |
