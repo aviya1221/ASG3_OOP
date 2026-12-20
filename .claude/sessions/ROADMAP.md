@@ -147,12 +147,22 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Results (gap to W*, mean / max over seeds 1..10):** `nearest_car` 12.7 % / 26.4 %, `eta` 14.1 % / 28.1 %, `best_insertion` 7.7 % / 14.9 %. `best_insertion` hits W* on 1/10 seeds and is not best on every seed: `nearest_car` is lower on seeds 5, 6, 7 (W* on seed 7). Material for S13.
 - **NFR decision (user, 2026-12-20):** NFR-06/07/08 kept, "provisional" note replaced by the measured values. Added **NFR-09** (Should, D-3): best_insertion mean W ≥ 4 % below `nearest_car` in every scenario × load (smallest measured gain 4.4 %, inter_floor 20/min); traced UC-04, SDD §2.4, TC-019; new test `test_tc019_nfr09_...`. The brief itself asks for no waiting-time target (only "test the method for total waiting time", To Do 8, and results, To Do 12). pytest 105 passed, 10 skipped; `check_docs.py` 0 errors.
 
-### S11: ESP32 + BLE/WiFi link (To Do 11) ⬜ (needs S7, S8)
+### S11: ESP32 + BLE/WiFi link (To Do 11) ✅ (needs S7, S8)
 - **Goal:** allocation on the ESP32 under `firmware/`; PC simulator sends each src-target request and receives the allocation; hardware-in-the-loop run.
 - **Read:** `firmware/README.md`, `docs/06-design.md` (protocol, EDD-Firmware, EDD-Link), the S8 Handoff.
 - **Done:** HIL run gives the same allocation as the PC run within the time budget.
 - **Open decision (from S0 review):** does the ESP32 use the same allocation component as the PC, or its own implementation? Decide at the start of this card.
 - **From S7 (ADR-5):** the firmware must compute in 64-bit floats (`double`) in the same order of operations as the PC, otherwise NFR-03 can fail. This rules out MicroPython with its default 32-bit floats, so factor it into the language choice. Also check the elevator ID format that S8 decided (string vs. index).
+- **Decisions (user, 2026-12-20):** C++ port (not MicroPython); WiFi TCP with the board as its own access point (`192.168.4.1:3333`, station mode is a `secrets.h` switch); BLE not built (refused in the run file). Board: Waveshare ESP32-S3-Zero. Split: no board connected in this session → the on-board run is S11b.
+- **Handoff:** `firmware/`: C++ core `lib/alloc/` (route + 3 methods + own JSON reader with `strtod`, static memory ~20 KB, no heap), `src/main.cpp` (AP + TCP, free heap every 100 allocations), `platformio.ini`, `host/host_service.cpp` (same core on the PC). PC: `app/elevator_sim/link.py` (`LinkClient`, `WifiTransport`, `LoopbackTransport`, `ProcessTransport`, `AllocationService` copy), HIL in `RunController` (`config/run-hil.json`, `esp32.address`, transport `loopback`), `LinkError` stops the run and output is kept; `python -m app.elevator_sim.parity`.
+- **Results:** C++ core built on the PC with zig (`pip install ziglang`, scratch only) matches Python on all 218,991 decisions (3 methods × 4 profiles × 2 loads × seeds 1..10; `results/evaluation/esp32-parity-host.md`); TC-040 check through it: 627/627 ASSIGN rows, CSV byte-identical. pytest 144 passed, 5 skipped (TC-040/044-board/045 → S11b; TC-037/038 → S12). Docs 06/08/09, `firmware/README.md`, `app/README.md` updated; 0 errors.
+- **Open → S11b:** never built for the ESP32 (no PlatformIO here): first `pio run` may need small fixes. ESP32 `strtod` correct rounding is assumed (newlib); the board parity run checks it.
+
+### S11b: ESP32 on the board: flash + HIL run (To Do 11) ⬜ (needs S11; needs the board connected by USB)
+- **Goal:** flash the firmware on the ESP32-S3-Zero and run TC-040, TC-044 (board), TC-045; measure round trip and decision time against the doc 06 budget.
+- **Read:** `firmware/README.md`, the S11 Handoff.
+- **Steps:** install PlatformIO; `pio run -t upload` from `firmware/`; serial monitor; connect the PC to `elevator-esp32`; `python -m app.elevator_sim.parity config/run-hil.json --out results/evaluation/esp32-hil-run.md`; `--scenarios --seeds 1-2 --out results/evaluation/esp32-parity-board.md`; TC-044: reset the board mid-run (one reconnect); TC-045: heap lines in the serial log.
+- **Done:** TC-040 PASS on the board; round-trip median/max and slowest decision recorded in doc 06 budget; STD/SRS matrix status updated; last To Do 11 box ticked; 0 errors.
 - **Handoff:**
 
 ### S12: Demo plan (3D simulation) ⬜ (needs S8c)
@@ -161,7 +171,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** 0 errors; one full rehearsal logged.
 - **Handoff:**
 
-### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S12)
+### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S11b, S12)
 - **Goal:** `docs/11-conclusion.md`.
 - **Read:** `docs/11-conclusion.md`, `docs/02-SoW.md`, results.
 - **Done:** 0 errors.
@@ -170,4 +180,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S12, S13
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13
