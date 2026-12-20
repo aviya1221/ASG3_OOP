@@ -49,7 +49,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 - [ ] Run a hardware-in-the-loop simulation and compare its output with the PC-only run
 
 ## Demo: 3D simulation (team decision, not an assignment To Do)
-- [ ] Write the demo script, demo data, rehearsals and backup plan in `docs/10-demo-plan.md`
+- [x] Write the demo script, demo data, rehearsals and backup plan in `docs/10-demo-plan.md`
 
 ## To Do 12: Conclusion
 - [ ] Summarize results, Plan vs. Actual against `docs/02-SoW.md`, retrospective and future work in `docs/11-conclusion.md`
