@@ -20,10 +20,11 @@ const unsigned kAllocCar = F_ID | F_POS | F_NEXT | F_DIR | F_LOAD | F_STOPS;
 const long kFloorMax = 32767;
 const long kCountMax = 32767;
 
+// One car of the message: hello fills spec, alloc fills st.
 struct CarMsg {
-  CarSpec spec;
-  CarState st;
-  unsigned seen;
+  CarSpec& spec;
+  CarState& st;
+  unsigned& seen;
 };
 
 // The parsed message. Static: about 10 KB, no heap (NFR-04).
@@ -39,7 +40,9 @@ struct Msg {
   bool has_lobby;
   Request req;
   unsigned req_seen;
-  CarMsg cars[kMaxCars];
+  CarSpec specs[kMaxCars];
+  CarState states[kMaxCars];  // contiguous: passed to allocate() as is
+  unsigned seen[kMaxCars];
   int ncars;
   bool has_cars;
   bool oom;  // a limit was exceeded: answer out_of_memory
@@ -97,7 +100,7 @@ bool readStops(JsonReader& r, CarState& c, Msg& m) {
   return r.expect(']');
 }
 
-bool readCar(JsonReader& r, CarMsg& c, Msg& m) {
+bool readCar(JsonReader& r, CarMsg c, Msg& m) {
   c.seen = 0;
   if (!r.expect('{')) return false;
   if (r.consume('}')) return true;
@@ -170,7 +173,7 @@ bool readCars(JsonReader& r, Msg& m) {
       r.fail();
       return false;
     }
-    if (!readCar(r, m.cars[m.ncars], m)) return false;
+    if (!readCar(r, CarMsg{m.specs[m.ncars], m.states[m.ncars], m.seen[m.ncars]}, m)) return false;
     ++m.ncars;
   } while (r.consume(','));
   return r.expect(']');
@@ -259,12 +262,12 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
       return error(out, cap, n, "unknown_method");
     }
     for (int i = 0; i < m.ncars; ++i) {
-      const CarSpec& s = m.cars[i].spec;
-      if ((m.cars[i].seen & kHelloCar) != kHelloCar || s.nfloors == 0 || !(s.v > 0.0) ||
+      const CarSpec& s = m.specs[i];
+      if ((m.seen[i] & kHelloCar) != kHelloCar || s.nfloors == 0 || !(s.v > 0.0) ||
           !(s.a > 0.0))
         return error(out, cap, n, "bad_message");
     }
-    for (int i = 0; i < m.ncars; ++i) specs_[i] = m.cars[i].spec;
+    for (int i = 0; i < m.ncars; ++i) specs_[i] = m.specs[i];
     nspecs_ = m.ncars;
     method_ = method;
     size_t at = (size_t)snprintf(out, cap, "{\"type\":\"ready\",\"n\":%ld,\"fw\":\"%s\",\"method\":",
@@ -278,14 +281,13 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
     if (method_ == METHOD_UNKNOWN) return error(out, cap, n, "no_hello");
     if (m.req_seen != 15 || !m.has_cars) return error(out, cap, n, "bad_message");
     static const CarSpec* specOf[kMaxCars];
-    static CarState cars[kMaxCars];
+    const CarState* cars = m.states;
     for (int i = 0; i < m.ncars; ++i) {
-      if ((m.cars[i].seen & kAllocCar) != kAllocCar) return error(out, cap, n, "bad_message");
+      if ((m.seen[i] & kAllocCar) != kAllocCar) return error(out, cap, n, "bad_message");
       specOf[i] = nullptr;
       for (int j = 0; j < nspecs_; ++j)
-        if (!strcmp(specs_[j].id, m.cars[i].st.id)) specOf[i] = &specs_[j];
+        if (!strcmp(specs_[j].id, cars[i].id)) specOf[i] = &specs_[j];
       if (!specOf[i]) return error(out, cap, n, "bad_message");  // car not in hello
-      cars[i] = m.cars[i].st;
     }
     int chosen = allocate(method_, m.req, cars, specOf, m.ncars);
     if (chosen < 0) return error(out, cap, n, "bad_message");  // no car serves both floors
