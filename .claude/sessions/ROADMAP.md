@@ -137,13 +137,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Doc fixes:** STD TC-013 (retry IDs `R2.1`, and with one car an immediate second retry `R2.2` from the full-car bypass) and TC-048 row 12 (run ends with doors open, as TC-027); SRS matrix Status filled.
 - **Open → S10b:** optimality gap (timed: ~31 ms per fixed-assignment run, so 3^10 × 10 seeds ≈ 5 h on one core) and the NFR review.
 
-### S10b: Optimality gap + NFR review ⬜ (needs S10)
+### S10b: Optimality gap + NFR review ✅ (needs S10)
 - **Goal:** doc 07 Evaluation Plan item 5, and the S2 NFR decision.
 - **Read:** doc 07 "Evaluation Plan", `results/evaluation/comparison.md`, `app/elevator_sim/batch.py`, the S10 Handoff.
 - **Optimality gap:** an allocator that reads a fixed list (`request_id` root → car), exhaustive search over all 3^10 = 59,049 assignments, same route model and boarding draws; 3 cars = the first 3 cars of `config/simulation.json`, first 10 requests of `mixed` seed s, seeds 1..10. **Decided (user, 2026-12-18): N = 10 as in doc 07, `dt_s` = 0.1 (same as the main evaluation), run on all 8 cores with `multiprocessing.Pool`.** Measured on this laptop: 4.4 ms per run on 8 cores → ~4.4 min per seed, ~45 min for 10 seeds (run it in the background). For comparison: 1 core 17 ms per run (~3 h); `dt_s` = 1.0 is 8× faster but adds 1–5 s to W per assignment, so it was not chosen. Timing script to start from: `gap_timing.py` (S10 scratchpad; rebuild if gone: `Fixed` allocator + `simulate` from `tests/helpers.py`). Write the result to `results/evaluation/optimality-gap.md`.
 - **NFR review (user decision):** measured NFR-06 ≤ 3.3 s for 1,028 requests (limit 60 s), NFR-07 27.6 fps (S8c), NFR-08 ran on Python 3.13.15: all hold. Ask whether to add "best_insertion mean waiting time ≥ X % below `nearest_car`" (the smallest measured gain is 4 %, inter_floor 10/min).
 - **Done:** gap table for the three methods; NFR decision recorded in the SRS; 0 errors.
-- **Handoff:**
+- **Handoff:** `python -m app.elevator_sim.gap config/run.json` (`app/elevator_sim/gap.py`: `FixedAllocator` reads `request_id` root → car; `multiprocessing.Pool`) → `results/evaluation/optimality-gap.md` + `.json` (per seed W*, the optimal assignment, each method's W and assignment). Full run: 20 min on 8 cores (not 45). Check: replaying a method's own assignment as a fixed plan gives the same W, so W* ≤ W.
+- **Results (gap to W*, mean / max over seeds 1..10):** `nearest_car` 12.7 % / 26.4 %, `eta` 14.1 % / 28.1 %, `best_insertion` 7.7 % / 14.9 %. `best_insertion` hits W* on 1/10 seeds and is not best on every seed: `nearest_car` is lower on seeds 5, 6, 7 (W* on seed 7). Material for S13.
+- **NFR decision (user, 2026-12-20):** NFR-06/07/08 kept, "provisional" note replaced by the measured values. Added **NFR-09** (Should, D-3): best_insertion mean W ≥ 4 % below `nearest_car` in every scenario × load (smallest measured gain 4.4 %, inter_floor 20/min); traced UC-04, SDD §2.4, TC-019; new test `test_tc019_nfr09_...`. The brief itself asks for no waiting-time target (only "test the method for total waiting time", To Do 8, and results, To Do 12). pytest 105 passed, 10 skipped; `check_docs.py` 0 errors.
 
 ### S11: ESP32 + BLE/WiFi link (To Do 11) ⬜ (needs S7, S8)
 - **Goal:** allocation on the ESP32 under `firmware/`; PC simulator sends each src-target request and receives the allocation; hardware-in-the-loop run.
