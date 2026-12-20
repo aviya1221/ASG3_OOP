@@ -119,7 +119,8 @@ The simulation config is the contract's `SimulationConfig`. It is sent once, bef
 | `simulation.passenger_weight_kg` | number | kg | > 0 | yes | 75 | Assumed weight of one passenger, compared against `max_weight_kg` (the contract gives passengers no weight) |
 | `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `best_insertion` | Allocation method of this run: `nearest_car`, `eta` or `best_insertion` |
 | `esp32.enabled` | boolean | — | — | yes | `false` | Run the allocation on the ESP32 (hardware in the loop) |
-| `esp32.transport` | enum | — | `wifi`, `ble` | yes | `wifi` | Link to the ESP32 |
+| `esp32.transport` | enum | — | `wifi`, `ble`, `loopback` | yes | `wifi` | Link to the ESP32. `wifi` is built (S11); `ble` is refused; `loopback` runs the PC copy of the firmware (tests, no board) |
+| `esp32.address` | string | — | `host:port` | no | `192.168.4.1:3333` | WiFi address of the board (its own access point by default, [firmware/README.md](../firmware/README.md)) |
 | `esp32.timeout_ms` | integer | ms | ≥ 1 | yes | 1000 | Wait for a `Response` before retrying (REQ-64) |
 | `esp32.max_retries` | integer | — | ≥ 0 | yes | 3 | Resends before the run stops with an error (REQ-65) |
 | `output_dir` | string | path | — | yes | `results` | Where the output CSV and the run summary are written |

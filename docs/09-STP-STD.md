@@ -71,7 +71,7 @@ This document answers two questions: how the smart elevator allocation system is
 
 **Not under test**
 - Physical sensors and real elevator hardware: out of scope in the SoW.
-- The internals of third-party packages (the 3D library, the BLE and JSON-schema packages): only our use of them is tested.
+- The internals of third-party packages (the 3D library, the JSON-schema package, the ESP32 Arduino core): only our use of them is tested.
 - The comparison against other teams' simulators: the class schema is checked, their code is not.
 
 ### Test Levels
@@ -81,7 +81,7 @@ This document answers two questions: how the smart elevator allocation system is
 | Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
 | System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047 |
-| Hardware in the loop | The real ESP32 over BLE or WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
+| Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
 
 The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
 
@@ -119,8 +119,8 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `AllocationGateway` | Calls its one `Allocator` once per accepted request; rejects a request no car can serve; never changes an allocation | TC-014, TC-015 |
 | `LinkClient` | `open` sends `hello` and waits for `ready`; `allocate` sends `alloc` and reads `result`; drops replies with another message number; timeout, resend, retry limit, unknown elevator ID | TC-039, TC-041..TC-044 |
 | `Transport` | Interface contract run on every implementation: `send_line` then `receive_line` round trip, `receive_line` times out with no data | TC-039 |
-| `BleTransport` | Connects to the named device, sends and receives one line, reconnects after a disconnect (on the board) | TC-040, TC-044 |
-| `WifiTransport` | Connects to host and port, sends and receives one line, reconnects after a TCP reset (on the board) | TC-040, TC-044 |
+| `ProcessTransport` | Runs the firmware's C++ core built for the PC; its replies equal the PC copy of `AllocationService` for every message type and bad line, and its allocations equal the PC methods on the evaluation scenarios (NFR-03) | TC-040, TC-043 |
+| `WifiTransport` | Connects to host and port, sends and receives one line split over TCP segments, times out with no data, reports a closed connection; on the board, reconnects after a TCP reset | TC-039, TC-040, TC-044 |
 | `LoopbackTransport` | Passes each line to `AllocationService.handle_line` and returns its answer, so link tests need no board | TC-039, TC-041 |
 | `AllocationService` | `handle_line` answers `hello`, `alloc` and malformed lines with `ready`, `result` and `error`; answers `error` with reason `too_long` for an oversized line | TC-039, TC-043 |
 
@@ -138,7 +138,7 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 
 **Environment**
 - Development laptop, Python 3.13, packages from the project's requirements file only (NFR-08).
-- ESP32 development board with the project firmware, reachable from the laptop over BLE or WiFi (chosen in ROADMAP S11).
+- ESP32 development board with the project firmware, reachable from the laptop over WiFi (S11 decision: the board's own access point, [firmware/README.md](../firmware/README.md)).
 
 **Test data**
 
@@ -476,7 +476,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 
 ### TC-040: ESP32 returns the same allocations as the PC
 - **Verifies:** NFR-03, REQ-07, REQ-60, UC-05
-- **Preconditions:** ESP32 flashed with the firmware, link open over BLE or WiFi; PC-only output of the same scenario available.
+- **Preconditions:** ESP32 flashed with the firmware, link open over WiFi; PC-only output of the same scenario available.
 - **Steps:** 1. Run the evaluation scenario in HIL mode. 2. Compare the `ASSIGN` rows with the PC-only run. 3. Record the round-trip time of each request.
 - **Input data:** the evaluation scenario on `B20` with the proposed method.
 - **Expected result:** 100% of the `ASSIGN` rows name the same elevator as the PC-only run; every reply arrives within the run file's timeout without a resend; the round-trip times are reported (median and maximum) against the budget estimates of [06-design.md](06-design.md).
@@ -504,7 +504,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 
 ### TC-044: Lost link is reconnected once
 - **Verifies:** UC-05, REQ-64
-- **Preconditions:** Scripted fake transport that disconnects after request 5; on the board, the same test with `BleTransport` or `WifiTransport` and a forced disconnect.
+- **Preconditions:** Scripted fake transport that disconnects after request 5; on the board, the same test with `WifiTransport` and a forced disconnect.
 - **Steps:** 1. Run 10 requests. 2. Read the sent lines and the log.
 - **Input data:** `B20`, 10 requests.
 - **Expected result:** one reconnect, `hello` sent again and answered `ready`, request 6 resent and answered; all 10 requests allocated; a second disconnect without reconnect stops the run with a link error.

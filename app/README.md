@@ -60,8 +60,10 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `view3d.py` | §2.8 3D View | `View3D` |
 | `run.py`, `__main__.py` | §2.1 Run Controller | `RunController`, command line |
 | `batch.py` | §2.1 Run Controller (`run_batch`) | evaluation batch and comparison table |
+| `link.py` | §2.6 ESP32 Link Client, PC copy of §2.9 | `LinkClient`, `WifiTransport`, `LoopbackTransport`, `ProcessTransport`, `AllocationService` |
+| `parity.py` | NFR-03 check (TC-040) | PC-only vs. HIL run; every decision of the evaluation scenarios |
 
-Not built yet: the ESP32 link (§2.6, card S11); a run file with `esp32.enabled: true` is refused.
+Hardware in the loop: a run file with `esp32.enabled: true` sends every request to the ESP32 over WiFi (`config/run-hil.json`; board setup in [firmware/README.md](../firmware/README.md)). `"transport": "loopback"` runs the PC copy of the firmware instead, with no board. BLE is not built.
 
 ## 3D view
 
