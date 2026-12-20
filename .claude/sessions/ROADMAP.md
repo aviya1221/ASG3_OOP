@@ -165,11 +165,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** TC-040 PASS on the board; round-trip median/max and slowest decision recorded in doc 06 budget; STD/SRS matrix status updated; last To Do 11 box ticked; 0 errors.
 - **Handoff:**
 
-### S12: Demo plan (3D simulation) ⬜ (needs S8c)
+### S12: Demo plan (3D simulation) ✅ (needs S8c)
 - **Goal:** `docs/10-demo-plan.md`: demo script tied to UC/REQ, demo data, rehearsals, backup recording.
 - **Read:** `docs/10-demo-plan.md`, `docs/04-use-cases.md`, the S8 Handoff.
 - **Done:** 0 errors; one full rehearsal logged.
-- **Handoff:**
+- **Handoff:** `docs/10-demo-plan.md` filled (6/6 sections, 0 errors): 10-minute script (small example → 3D view `config/run.json --view --speed 60` → request list → baseline `--method nearest_car` → prepared comparison + optimality gap → `parity config/run-hil.json` → schema error), each step tied to UC-01..06 / NFR-01, 03, 07, 09; release = code at `fa4129b`. Rehearsal 1 logged (2026-12-20, all steps pass, ESP32 step via `--transport process`).
+- **Open:** (1) record the 3D backup video before the demo day; (2) board step depends on S11b; (3) on the demo seed `eta` W 23,862 s < `best_insertion` 23,992 s (said up front; 10-seed table still favours best_insertion); (4) **contradiction for the user:** UC-06 3a says closing the 3D window lets the run continue, but S8c code stops the run (output written, exit 1); fix doc 04 or the code (not done here).
 
 ### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S11b, S12)
 - **Goal:** `docs/11-conclusion.md`.
