@@ -61,9 +61,14 @@ def test_tc005_pc_only_mode_allocates_on_the_pc(tmp_path, monkeypatch):
     assert not hasattr(run_module, "LinkClient")                 # no transport in PC-only mode
 
 
-def test_hil_mode_refused_until_the_link_exists(tmp_path):
-    with pytest.raises(ConfigError, match="S11"):
-        RunController().run(str(_write_run(tmp_path, esp32=True)))
+def test_hil_over_ble_refused(tmp_path):
+    """S11 chose WiFi; a run file asking for BLE is refused before the run starts."""
+    path = _write_run(tmp_path, esp32=True)
+    data = json.loads(path.read_text())
+    data["esp32"]["transport"] = "ble"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ConfigError, match="BLE is not built"):
+        RunController().run(str(path))
 
 
 def test_cli_exit_codes(tmp_path, capsys):
@@ -158,11 +163,12 @@ def test_tc035_output_reproducible(tmp_path):
         assert files == first
 
 
-# --- cases that need the board (S11) or a person at the 3D view (S12) -------------
-@pytest.mark.skip(reason="S11: LinkClient, Transport and AllocationService are not built yet")
-@pytest.mark.parametrize("tc", ["TC-006", "TC-039 link", "TC-040", "TC-041", "TC-042",
-                                "TC-043", "TC-044", "TC-045"])
-def test_link_and_board_cases(tc):
+# --- cases that need the board (S11b) or a person at the 3D view (S12) ------------
+# Link cases without the board: tests/integration/test_link.py.
+@pytest.mark.skip(reason="needs the flashed ESP32 (S11b): python -m app.elevator_sim.parity "
+                         "config/run-hil.json; the same checks pass through the C++ core on the PC")
+@pytest.mark.parametrize("tc", ["TC-040", "TC-044 on the board", "TC-045"])
+def test_board_cases(tc):
     pass
 
 
