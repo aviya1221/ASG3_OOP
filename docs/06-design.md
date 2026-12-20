@@ -120,7 +120,7 @@ Draws the building, every car at its current position and every waiting passenge
 
 ### 2.9 ESP32 Allocation Firmware
 
-Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. Whether it reuses the PC Allocator code or is a separate implementation of the same method is decided in ROADMAP S11; either way it must return the same elevator as the PC for every request (NFR-03).
+Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. It is a C++ port of the PC Allocator (S11 decision, because ADR-5 needs 64-bit floats), and it must return the same elevator as the PC for every request (NFR-03); the port is checked against the PC on every decision of the evaluation scenarios ([firmware/README.md](../firmware/README.md)).
 
 ## Interfaces
 
@@ -217,7 +217,7 @@ flowchart LR
     subgraph Board["Device: ESP32 development board"]
         F1["Firmware: allocation service (2.9)"]
     end
-    P1 <-->|"BLE GATT or WiFi TCP"| F1
+    P1 <-->|"WiFi TCP (the board's access point)"| F1
 ```
 
 In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes.
@@ -228,7 +228,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 - **Stateless ESP32, state sent with each request.** The alternative is to keep a copy of the elevator state on the ESP32 and send only changes. Sending the state each time (REQ-62) costs a larger message but removes state drift between the devices, makes a resend safe (same input, same answer), and keeps the ESP32 memory use bounded by one message.
 - **Simulation clock pauses during the link call.** The waiting time measures the building, not the radio (S3 decision), and a paused clock keeps HIL results identical to PC-only results.
 - **Allocation methods as plug-ins with one interface.** Baseline and proposed methods are compared on the same request lists (REQ-24, REQ-25, REQ-58); a new method needs no change elsewhere.
-- **Transport behind the Link Client.** BLE vs. WiFi is weighed in Part B (Alternatives Considered) and chosen in S11; the rest of the design does not depend on it.
+- **Transport behind the Link Client.** BLE vs. WiFi is weighed in Part B (Alternatives Considered); S11 chose WiFi, with the board as its own access point. The rest of the design does not depend on it.
 - **Fixed time step engine.** Needed for the 3D view (smooth redraw, REQ-56) and named in REQ-30; the event-driven alternative is discussed in Part B.
 
 ## Requirement Allocation
@@ -522,7 +522,7 @@ classDiagram
     class LinkClient {
         -transport: Transport
         -next_number: int
-        +LinkClient(transport: Transport, config: LinkConfig, building: Building)
+        +LinkClient(transport: Transport, building: Building, passenger_weight_kg: float, timeout_ms: int, max_retries: int)
         +open(method: str) None
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
@@ -530,28 +530,28 @@ classDiagram
     }
     class Transport {
         <<interface>>
-        +connect() None
+        +open() None
         +send_line(line: str) None
         +receive_line(timeout_s: float) str
         +close() None
     }
-    class BleTransport {
-        +BleTransport(device_name: str)
-        +connect() None
+    class ProcessTransport {
+        +ProcessTransport(command: list)
+        +open() None
         +send_line(line: str) None
         +receive_line(timeout_s: float) str
         +close() None
     }
     class WifiTransport {
-        +WifiTransport(host: str, port: int)
-        +connect() None
+        +WifiTransport(address: str)
+        +open() None
         +send_line(line: str) None
         +receive_line(timeout_s: float) str
         +close() None
     }
     class LoopbackTransport {
         +LoopbackTransport(service: AllocationService)
-        +connect() None
+        +open() None
         +send_line(line: str) None
         +receive_line(timeout_s: float) str
         +close() None
@@ -567,7 +567,7 @@ classDiagram
     AllocatorRegistry "1" o-- "1..*" Allocator
     AllocationGateway "1" --> "1" Allocator : target
     LinkClient "1" --> "1" Transport
-    Transport <|.. BleTransport
+    Transport <|.. ProcessTransport
     Transport <|.. WifiTransport
     Transport <|.. LoopbackTransport
     LoopbackTransport --> AllocationService
@@ -575,7 +575,7 @@ classDiagram
     AllocationService --> Allocator
 ```
 
-`LinkClient` implements the `Allocator` interface, so the gateway holds one `Allocator` in both modes: the chosen method in PC-only mode, the link client in HIL mode. `AllocationService` is the firmware's message handler. Its PC copy is used by `LoopbackTransport` for tests without a board. Whether the ESP32 runs the same code or a port is decided in S11.
+`LinkClient` implements the `Allocator` interface, so the gateway holds one `Allocator` in both modes: the chosen method in PC-only mode, the link client in HIL mode. `AllocationService` is the firmware's message handler. Its PC copy is used by `LoopbackTransport` for tests without a board. The ESP32 runs a C++ port (S11); `ProcessTransport` runs the same C++ code built for the PC, so the port is compared with the PC methods without a board.
 
 ### EDD-Simulator
 
@@ -622,7 +622,8 @@ Covers §2.9 ESP32 Allocation Firmware.
 
 - **`AllocationService.handle_line(line) → line`**: parses one JSON line and answers with one JSON line. `hello` stores the building parameters and selects the method by name, answering `ready`. `alloc` builds a `BuildingState` from the message, calls `allocator.allocate`, and answers `result`. Anything else answers `error`. It keeps only the building parameters between messages.
 - The main loop reads bytes from the transport into a fixed line buffer, calls `handle_line` at each `\n`, and writes the reply. A line longer than the buffer is dropped and answered with `error` reason `too_long`.
-- The firmware language (MicroPython running the PC classes, or C++ with a port of the method) is decided in S11. The message format below does not depend on it.
+- Language (S11): C++ with a port of `route.py` and `allocation.py`, because ADR-5 needs 64-bit floats and default MicroPython has 32-bit floats. The port computes in `double` in Python's order of operations, is built with `-ffp-contract=off` (no fused multiply-add), and reads numbers with `strtod`, so every value arrives bit for bit. It has no heap: fixed limits of 8 cars, 64 served floors and 128 stops per car; a message over a limit is answered `error` `out_of_memory`.
+- Board: Waveshare ESP32-S3-Zero. Build, flash and the parity check: [firmware/README.md](../firmware/README.md).
 
 ### EDD-Link
 
@@ -630,7 +631,8 @@ Covers §2.6 ESP32 Link Client.
 
 - **`LinkClient.open(method)`**: connects the transport, sends `hello`, and waits for `ready` with the same method name (otherwise it stops the run).
 - **`LinkClient.allocate(request, state)`**: sends `alloc` with the next message number and waits up to the run file's timeout. On timeout it logs the request (REQ-66) and resends the same line (same number), up to the run file's retry count (REQ-64), then raises a link error that stops the run (REQ-65). A reply with another message number is dropped. A `result` with an unknown elevator ID is logged and rejected (REQ-67); it counts as a failed try.
-- **`Transport`** hides BLE versus WiFi: both carry text lines ending in `\n`. `BleTransport` writes to one GATT characteristic and reads notifications, splitting a line into MTU-sized chunks and joining them back on `\n`. `WifiTransport` uses one TCP socket. `LoopbackTransport` calls a PC copy of `AllocationService` directly.
+- **`Transport`** carries text lines ending in `\n`. `WifiTransport` uses one TCP socket to `esp32.address` (default `192.168.4.1:3333`, the board's own access point). `LoopbackTransport` calls a PC copy of `AllocationService` directly. `ProcessTransport` talks to the firmware's C++ core built for the PC over stdin / stdout. BLE is not built (S11 chose WiFi); a run file asking for it is refused.
+- A lost connection (TCP reset) is reopened once, with a new `hello`, and the same line is resent; if reopening fails, or the link is lost again during the same request, the run stops with a link error.
 
 ## Algorithms and Data Structures
 
@@ -776,17 +778,17 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 | Generator profile, start / end time, rate, `lobby_share` | Run file | `RequestGenerator` |
 | ESP32 transport and address, reply timeout, retry count | Run file | `LinkClient`, `Transport` |
 
-**Budget.** The numbers are estimates for planning; S10 and S11 measure them. Sizing case: 20 floors, 4 elevators (NFR-06).
+**Budget.** The numbers are estimates for planning; S10, S11 and S11b (on the board) measure them. Sizing case: 20 floors, 4 elevators (NFR-06).
 
 | Item | Budget | Reasoning |
 |------|--------|-----------|
 | `alloc` message size | ≤ 1 KB, hard limit 4 KB (ESP32 line buffer) | About 80 bytes of header and request, plus about 40 bytes per car and 3 to 4 bytes per stop; with at most 2 × 20 stops per car that is under 1 KB for 4 cars |
 | Allocation decision on the PC | < 1 ms | O(E · S) with E = 4 and S ≤ 40 |
 | Allocation decision on the ESP32 | < 10 ms | Same work on a 240 MHz core, plus JSON parsing of a 1 KB line |
-| Link round trip, WiFi TCP on a local network | about 5 to 30 ms | Typical LAN latency; no requirement is set (S2 decision) |
+| Link round trip, WiFi TCP on a local network | about 5 to 30 ms | Typical LAN latency; no requirement is set (S2 decision); the board's own access point is a single hop. Measured on the board in S11b |
 | Link round trip, BLE | about 20 to 100 ms | One to a few connection intervals (7.5 to 30 ms) per direction, more if a line is split into several MTU chunks |
 | Default reply timeout | longer than the worst measured round trip; set in the run file | Too short a timeout creates resends; a resend is safe because the ESP32 is stateless |
-| ESP32 memory for one request | ≤ 16 KB | 4 KB line buffer, about 8 KB for the parsed message, the reply and the building parameters; the board has about 300 KB of RAM (NFR-04) |
+| ESP32 memory for one request | ≤ 32 KB, static (no heap) | Built (S11): 4 KB line buffer, 10 KB parsed message, 1.6 KB building parameters, 4 KB route scratch, about 20 KB in all, sized for 8 cars × 64 floors; the board has about 300 KB of RAM (NFR-04) |
 | PC run time, PC-only, 3D view off | ≤ 60 s for 1,000 requests (NFR-06) | Steps = run length / Δt, each O(E); allocations are 1,000 × < 1 ms |
 | HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP |
 | 3D redraw | ≥ 20 per second (NFR-07) | The view draws from the latest snapshot in its own loop and does not wait for engine steps |
@@ -797,11 +799,11 @@ The simulation clock does not advance during a link call, so link latency change
 
 | Topic | Options | Choice now | Why |
 |-------|---------|-----------|-----|
-| Transport | BLE GATT, or WiFi TCP | Both behind `Transport`; one is chosen in S11 | BLE needs no network and pairs directly, but has a small MTU and higher latency. WiFi has a simpler stream and lower latency, but needs a network and credentials (never committed). The protocol is the same on both |
+| Transport | BLE GATT, or WiFi TCP | WiFi TCP, the board as access point (S11) | BLE needs no network and pairs directly, but has a small MTU and higher latency. WiFi has a simpler stream and lower latency, but needs a network and credentials (never committed). The protocol is the same on both |
 | Time advance | Fixed time step, or event-driven (jump to the next event) | Fixed time step | REQ-30 names a time step, and the 3D view needs regular snapshots. Event-driven would be faster for long runs; if NFR-06 is missed, the engine can skip empty steps while keeping the same results |
 | ESP32 state | Stateless (state in every `alloc`), or stateful (send only changes) | Stateless | No drift between devices, and resends are safe. The cost is a bigger message, within the 1 KB budget |
 | Message encoding | JSON lines, or a binary layout (struct, CBOR) | JSON lines | Readable in logs and tests, and the same parser on both sides. Binary would be about 3 to 4 times smaller; it would be needed only if BLE chunking makes the round trip too slow |
-| Allocation on the ESP32 | Same code as the PC (MicroPython), or a C++ port | Open (S11) | Same code gives parity for free; a port is faster and uses less memory but must be tested against the PC on every request (NFR-03) |
+| Allocation on the ESP32 | Same code as the PC (MicroPython), or a C++ port | C++ port (S11) | Same code gives parity for free; a port is faster and uses less memory but must be tested against the PC on every request (NFR-03) |
 | Car state for the allocator | Floor only, or position + direction + load + stops | Position, direction, load, stops | REQ-62; the cost function needs where the car will stop next, not only where it is |
 
 ## Testing and Rollout Plan
@@ -829,7 +831,7 @@ The simulation clock does not advance during a link call, so link latency change
 | `ready` | ESP32 → PC | `n`: int, `fw`: str (firmware version), `method`: str |
 | `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: str, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: str, `pos`: float, `next`: int (nearest floor where the car can still stop), `dir`: int, `load`: int (persons), `stops`: list of [`floor`: int, `dir`: int, `on`: int, `off`: int] in visiting order} |
 | `result` | ESP32 → PC | `n`: int, `elevator_id`: str |
-| `error` | ESP32 → PC | `n`: int, `reason`: str (`bad_message`, `unknown_method`, `no_hello`, `too_long`, `out_of_memory`) |
+| `error` | ESP32 → PC | `n`: int (−1 when the line could not be read), `reason`: str (`bad_message`, `unknown_method`, `no_hello`, `too_long`, `out_of_memory`) |
 
 Example exchange:
 
