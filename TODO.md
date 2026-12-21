@@ -46,7 +46,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 ## To Do 11: ESP32 implementation (BLE or WiFi)
 - [x] Implement the allocation method on the ESP32 under `firmware/`
 - [x] Implement the PC ↔ ESP32 link: the simulator sends each source-destination request and receives the allocation
-- [ ] Run a hardware-in-the-loop simulation and compare its output with the PC-only run
+- [x] Run a hardware-in-the-loop simulation and compare its output with the PC-only run
 
 ## Demo: 3D simulation (team decision, not an assignment To Do)
 - [x] Write the demo script, demo data, rehearsals and backup plan in `docs/10-demo-plan.md`
