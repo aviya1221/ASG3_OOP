@@ -25,3 +25,5 @@ firmware/**/build/
 # WiFi credentials stay local, never committed
 firmware/**/secrets.h
 firmware/**/credentials.h
+# Local run files (e.g. the ESP32's address on your network), never committed
+config/local/
