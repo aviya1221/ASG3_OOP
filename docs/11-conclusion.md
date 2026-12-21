@@ -68,7 +68,7 @@ The round trips were measured through a home WiFi router. The board's own access
 
 ## Plan vs. Actual
 
-All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. Three steps before submission are still open; they are listed at the end of this section.
+All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. Two steps before submission are still open; they are listed at the end of this section.
 
 ### Deliverables
 
@@ -110,7 +110,6 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
 
-- The algorithm is not yet uploaded to the class repository (To Do 5).
 - The backup video of the 3D view is not recorded.
 - The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
 

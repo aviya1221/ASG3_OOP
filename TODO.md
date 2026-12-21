@@ -20,7 +20,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 
 ## To Do 5: Design the allocation method
 - [x] Specify baselines, the proposed method, cost function, pseudocode, complexity / real-time budget and ESP32 constraints in `docs/07-allocation-method.md` (decisions as `ADR-n`)
-- [ ] Upload the algorithm to the class repo [ASG_3OOP_Algortihms](https://github.com/aviya1221/ASG_3OOP_Algortihms) under a `FirstName_LastName` folder (Q&A 1)
+- [x] Upload the algorithm to the class repo [ASG_3OOP_Algortihms](https://github.com/aviya1221/ASG_3OOP_Algortihms) under a `FirstName_LastName` folder (Q&A 1)
 
 ## To Do 6: Simulation parameters (JSON, agreed through the class)
 - [x] Add the class-agreed JSON schema under `schemas/` and document every parameter in `docs/08-data-formats.md` (Simulation Parameters)
