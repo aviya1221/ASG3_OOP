@@ -778,19 +778,19 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 | Generator profile, start / end time, rate, `lobby_share` | Run file | `RequestGenerator` |
 | ESP32 transport and address, reply timeout, retry count | Run file | `LinkClient`, `Transport` |
 
-**Budget.** The numbers are estimates for planning; S10, S11 and S11b (on the board) measure them. Sizing case: 20 floors, 4 elevators (NFR-06).
+**Budget.** The numbers are estimates for planning; the ESP32 rows also give the values measured on the board in S11b ([esp32-hil-run.md](../results/evaluation/esp32-hil-run.md), [esp32-parity-board.md](../results/evaluation/esp32-parity-board.md)). The round trip was measured through a home WiFi router with the board in station mode, not with the board's own access point. Sizing case: 20 floors, 4 elevators (NFR-06).
 
 | Item | Budget | Reasoning |
 |------|--------|-----------|
 | `alloc` message size | ≤ 1 KB, hard limit 4 KB (ESP32 line buffer) | About 80 bytes of header and request, plus about 40 bytes per car and 3 to 4 bytes per stop; with at most 2 × 20 stops per car that is under 1 KB for 4 cars |
 | Allocation decision on the PC | < 1 ms | O(E · S) with E = 4 and S ≤ 40 |
-| Allocation decision on the ESP32 | < 10 ms | Same work on a 240 MHz core, plus JSON parsing of a 1 KB line |
-| Link round trip, WiFi TCP on a local network | about 5 to 30 ms | Typical LAN latency; no requirement is set (S2 decision); the board's own access point is a single hop. Measured on the board in S11b |
+| Allocation decision on the ESP32 | < 10 ms | Same work on a 240 MHz core, plus JSON parsing of a 1 KB line. **Measured:** slowest 2.95 ms over 43,956 allocations (parse and reply included), within the budget |
+| Link round trip, WiFi TCP on a local network | about 5 to 30 ms | Typical LAN latency; no requirement is set (S2 decision); the board's own access point is a single hop. **Measured** (station mode, home router): median 12.3 to 15.6 ms, within the range; single replies up to 107.9 ms, above it |
 | Link round trip, BLE | about 20 to 100 ms | One to a few connection intervals (7.5 to 30 ms) per direction, more if a line is split into several MTU chunks |
-| Default reply timeout | longer than the worst measured round trip; set in the run file | Too short a timeout creates resends; a resend is safe because the ESP32 is stateless |
-| ESP32 memory for one request | ≤ 32 KB, static (no heap) | Built (S11): 4 KB line buffer, 10 KB parsed message, 1.6 KB building parameters, 4 KB route scratch, about 20 KB in all, sized for 8 cars × 64 floors; the board has about 300 KB of RAM (NFR-04) |
+| Default reply timeout | longer than the worst measured round trip; set in the run file | Too short a timeout creates resends; a resend is safe because the ESP32 is stateless. The 1,000 ms of `config/run-hil.json` is about 9 times the worst measured round trip |
+| ESP32 memory for one request | ≤ 32 KB, static (no heap) | Built (S11): 4 KB line buffer, 10 KB parsed message, 1.6 KB building parameters, 4 KB route scratch, about 20 KB in all, sized for 8 cars × 64 floors; the board has about 300 KB of RAM (NFR-04). **Measured:** 260 KB of heap free during the run, no reset |
 | PC run time, PC-only, 3D view off | ≤ 60 s for 1,000 requests (NFR-06) | Steps = run length / Δt, each O(E); allocations are 1,000 × < 1 ms |
-| HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP |
+| HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP. **Measured:** 627 requests in 9.5 to 12.2 s over WiFi |
 | 3D redraw | ≥ 20 per second (NFR-07) | The view draws from the latest snapshot in its own loop and does not wait for engine steps |
 
 The simulation clock does not advance during a link call, so link latency changes only the wall time of a HIL run, never the waiting times.
