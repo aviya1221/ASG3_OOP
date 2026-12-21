@@ -42,7 +42,7 @@ About 10 minutes. All commands run from the repository root with the project `.v
 
 ## Release
 
-- Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again.
+- Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again. So far only `app/elevator_sim/parity.py` (step 7:30) and `firmware/README.md` changed; step 7:30 was run again on 2026-12-21 with `--transport process`: 627 / 627, PASS.
 - Python 3.13.15 with `requirements.txt`; the 3D view uses only `tkinter` (no extra install).
 - ESP32 step: firmware 0.1.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
 
