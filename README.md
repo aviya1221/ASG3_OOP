@@ -59,38 +59,128 @@ The formal scope, deliverables, milestones and risks are in [docs/02-SoW.md](doc
 
 ## Quick Start
 
-_TODO: install and run the simulator with one sample request list._
+You need [Python 3.13](https://www.python.org/downloads/) and Git. On Windows:
+
+```bash
+git clone https://github.com/aviya1221/ASG3_OOP.git
+cd ASG3_OOP
+py -3.13 -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m app.elevator_sim config/run.json
+```
+
+The last command simulates one hour of mixed traffic in a building with 20 floors and 4 elevators. It takes a few seconds and prints:
+
+```
+best_insertion: 627 passengers, 0 retries, W = 23991.82 s, mean 38.26 s (wait 16.41, ride 21.85), max 101.87 s
+wrote results\run.output.csv and results\run.summary.json
+```
+
+`W` is the total waiting time over all passengers, from the call to the destination floor. Add `--view` to watch the same run in 3D:
+
+```bash
+.venv/Scripts/python -m app.elevator_sim config/run.json --view --speed 60
+```
+
+On macOS and Linux, use `python3.13` instead of `py -3.13` and `.venv/bin/python` instead of `.venv/Scripts/python`. The project was only tested on Windows 11.
 
 ## Usage Example
 
-_TODO: generate requests from `config/simulation.json`, run the simulation, read the output._
+**Run a small request list.** `data/requests/example-small.csv` holds three requests:
+
+```
+request_id,time_s,src,dst
+R1,0.00,0,5
+R2,1.00,0,3
+R3,4.00,9,1
+```
+
+```bash
+.venv/Scripts/python -m app.elevator_sim config/run-example-small.json --name example-small
+```
+
+The output, `results/example-small.output.csv`, has one `ASSIGN` row per request with the chosen elevator, then a row for each pickup and drop-off. These are the rows of request `R1`: elevator `E1` is assigned at 0 s, picks the passenger up on floor 0 at 2 s and reaches floor 5 at 22 s, so the waiting time is 22 s.
+
+```
+request_id,time_s,src,dst,elevator_id,event,floor
+R1,0.00,0,5,E1,ASSIGN,0
+R1,2.00,0,5,E1,PICKUP,0
+R1,22.00,0,5,E1,DROPOFF,5
+```
+
+**Compare allocation methods.** `--method` runs the same requests with another method (`best_insertion`, `nearest_car` or `eta`):
+
+```bash
+.venv/Scripts/python -m app.elevator_sim config/run.json --method nearest_car --name mixed-nearest
+```
+
+**Generate your own traffic.** Copy `config/run.json` to `config/local/my-run.json`, change `profile` (`up_peak`, `down_peak`, `inter_floor` or `mixed`) or `arrivals_per_minute`, and run it. The generated request list is written to `data/requests/my-run.csv`.
+
+```bash
+.venv/Scripts/python -m app.elevator_sim config/local/my-run.json
+```
+
+The measured comparison of the three methods is in [docs/11-conclusion.md](docs/11-conclusion.md).
 
 ## Configuration and Environment
 
-_TODO: Python version, `config/simulation.json` parameters (see [docs/08-data-formats.md](docs/08-data-formats.md)), ESP32 toolchain._
+| What | Where |
+|------|-------|
+| Building and elevators: floors, capacity, speed, door times, random seed | `config/simulation.json`, in the format agreed by the class |
+| One run: traffic, allocation method, time step, ESP32 link | a run file such as `config/run.json` |
+| Your own run files (ignored by Git) | `config/local/` |
+
+Every field is described in [docs/08-data-formats.md](docs/08-data-formats.md). The simulator checks both files against the schemas in `schemas/` before it starts.
+
+- **PC:** Python 3.13 and one package, `jsonschema`. The 3D view uses `tkinter`, which is included in the Python installer for Windows.
+- **ESP32 (optional):** a Waveshare ESP32-S3-Zero and [PlatformIO](https://platformio.org/). The PC and the board talk over WiFi. To flash the board and run the allocation on it, follow [firmware/README.md](firmware/README.md). WiFi passwords go in `firmware/include/secrets.h`, which Git ignores.
 
 ## Running the Tests
 
-_TODO: the test command and what it covers (see [docs/09-STP-STD.md](docs/09-STP-STD.md))._
+```bash
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest
+```
+
+On a fresh clone, expect 129 passed and 20 skipped, in about 1 to 2 minutes. The skipped tests need something a clone does not have:
+
+- 15 need the firmware's allocation code built for the PC ([how to build it](firmware/README.md#check-the-port-on-the-pc-no-board)).
+- 3 need the ESP32 board.
+- 2 need a person to watch the 3D window.
+
+The tests cover every class and every requirement; the test plan is in [docs/09-STP-STD.md](docs/09-STP-STD.md).
 
 ## Repository Structure
 
-_TODO: fill in as folders get content._
+```
+app/         PC side: request generator, simulator, allocation methods, 3D view
+firmware/    ESP32 allocation firmware and the WiFi link
+config/      simulation parameters and run files (JSON)
+schemas/     JSON schemas for the files in config/
+data/        request lists (CSV)
+results/     simulator outputs and the evaluation reports
+tests/       unit, integration and system tests
+docs/        project documents, from the scope of work to the conclusion
+.claude/     document check, commit check and session roadmap
+```
 
-```
-docs/        lecturer document chain (SoW, SRS, use cases, problem, design, allocation, formats, tests, conclusion)
-app/         PC side: request generator, simulator, allocation methods, GUI
-firmware/    ESP32 allocation firmware and the BLE/WiFi link
-config/      simulation parameter files (JSON)
-schemas/     class-agreed JSON schemas
-data/        generated request lists
-results/     simulator outputs and benchmark summaries
-```
+Start with [docs/README.md](docs/README.md) for the documents and [app/README.md](app/README.md) for the code.
 
 ## How to Contribute
 
-_TODO: small atomic commits, one TODO.md item per commit, `check_docs.py` = 0 errors before every commit._
+1. Pick an open item in [TODO.md](TODO.md).
+2. Make one small change. If it changes behaviour, update its tests and documents in the same commit.
+3. Run the tests and the document check; both must finish without errors:
+
+   ```bash
+   .venv/Scripts/python -m pytest
+   .venv/Scripts/python .claude/skills/lecturer-doc-check/scripts/check_docs.py
+   ```
+
+4. Commit with a short message that names the To Do item or requirement, for example `feat(generator): add seeded request lists (REQ-41, To Do 7)`.
 
 ## License and Contact
 
-_TODO._
+This is a course project (Introduction to Software Engineering, assignment 3). No open-source license has been chosen, so please ask before reusing the code. No third-party code is copied into the repository; the licenses of the libraries it uses are listed in [app/README.md](app/README.md) and [firmware/README.md](firmware/README.md).
+
+Contact: Aviya Cohen, [@aviya1221](https://github.com/aviya1221) on GitHub, or open an issue in this repository.
