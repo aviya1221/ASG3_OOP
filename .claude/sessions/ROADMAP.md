@@ -175,13 +175,21 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Handoff:** `docs/10-demo-plan.md` filled (6/6 sections, 0 errors): 10-minute script (small example → 3D view `config/run.json --view --speed 60` → request list → baseline `--method nearest_car` → prepared comparison + optimality gap → `parity config/run-hil.json` → schema error), each step tied to UC-01..06 / NFR-01, 03, 07, 09; release = code at `fa4129b`. Rehearsal 1 logged (2026-12-20, all steps pass, ESP32 step via `--transport process`).
 - **Open:** (1) record the 3D backup video before the demo day; (2) board step passed in S11b, reflash for the demo network; (3) on the demo seed `eta` W 23,862 s < `best_insertion` 23,992 s (said up front; 10-seed table still favours best_insertion); (4) UC-06 3a fixed after the card (user decision, 2026-12-20): closing the 3D window stops the run, output written up to that moment, exit 1, as the code, doc 06 and TC-038.
 
-### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S11b, S12)
+### S13: Conclusion (To Do 12) ✅ (needs S10, S10b, S11, S11b, S12)
 - **Goal:** `docs/11-conclusion.md`.
 - **Read:** `docs/11-conclusion.md`, `docs/02-SoW.md`, results.
 - **Done:** 0 errors.
+- **Handoff:** `docs/11-conclusion.md` filled (4/4 sections), 0 errors, 0 warnings. Waiting-time table recomputed from `results/evaluation/runs.json`; pytest rerun: 144 passed, 5 skipped. D-1..D-7 all meet their criteria; the final submission criterion (README Quick Start on a clean machine) does not yet.
+- **Stated openly in the doc:** `best_insertion` moves the cars 19 to 88 % more floors than `nearest_car`; one of the baselines is better in 5 of 10 optimality-gap cases; the NFR-09 limit was chosen after the measurement.
+- **Open:** working hours were never logged, so plan vs. actual effort is not compared (add the hours if the user has them). Everything else → S14.
+
+### S14: Submission check ⬜ (needs S13)
+- **Goal:** close the "Open before submission" list of `docs/11-conclusion.md`: (1) fill the 6 empty sections of `README.md`, with a Quick Start tried on a fresh clone; (2) upload the algorithm to the class repo ASG_3OOP_Algortihms (To Do 5, Q&A 1; confirm the folder name and content with the user first); (3) record the 3D backup video; (4) flash the board for the demo network and rehearse. (3) and (4) need the user; if the timebox runs out, split them off.
+- **Read:** `README.md`, `app/README.md`, `docs/10-demo-plan.md` (Known Issues), `docs/11-conclusion.md` ("Open before submission"), `TODO.md`.
+- **Done:** `check_docs.py` reports `README.md` 9/9 and 0 errors; the Quick Start works on a fresh clone; the last To Do 5 box is ticked; the finished items are removed from "Open before submission" in doc 11.
 - **Handoff:**
 
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14
