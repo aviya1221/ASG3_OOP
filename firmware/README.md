@@ -55,6 +55,16 @@ pio device monitor         # serial log, 115200 baud
 
 The log shows `access point elevator-esp32, address 192.168.4.1:3333`.
 
+The first build downloads the ESP32 toolchain (about 2.5 GB on disk). The firmware uses 54% of the program partition and 20% of the RAM (PlatformIO report, S11b).
+
+### Station mode: the board joins an existing network
+
+Use it when the PC must keep its internet connection. The network must be 2.4 GHz with WPA2 (the ESP32-S3 has no 5 GHz radio); the PC may be on the 5 GHz band of the same router.
+
+1. Copy `include/secrets.example.h` to `include/secrets.h` and set `LINK_WIFI_STATION` to 1, the network name and the password. The name must match exactly, spaces included.
+2. Build and flash. The log shows `connected, address <ip>:3333`; the line is printed once, at boot.
+3. Copy `config/run-hil.json` to `config/local/run-hil.json` and set `esp32.address` to that address. `secrets.h` and `config/local/` are git-ignored.
+
 ## Hardware-in-the-loop run
 
 1. Connect the PC to the WiFi network `elevator-esp32` (password in `include/secrets.example.h`). While connected, the PC has no internet unless it has a second network adapter.
@@ -63,9 +73,11 @@ The log shows `access point elevator-esp32, address 192.168.4.1:3333`.
 ```bash
 python -m app.elevator_sim config/run-hil.json                 # one HIL run → results/run-hil.*
 python -m app.elevator_sim.parity config/run-hil.json          # TC-040: PC-only vs HIL, CSVs compared
-python -m app.elevator_sim.parity config/run-hil.json --scenarios --seeds 1-2 \
+python -m app.elevator_sim.parity config/run.json --scenarios --transport wifi --seeds 1-2 \
        --out results/evaluation/esp32-parity-board.md          # every decision of the evaluation scenarios
 ```
+
+The last command needs a run file with a `generator` section, so it starts from `config/run.json`; that file has no `address`, so it uses the access point address. In station mode, run both checks from copies in `config/local/` with the board's address.
 
 `config/run-hil.json` sets `esp32.enabled`, the transport, `address`, `timeout_ms` and `max_retries` (format: [docs/08-data-formats.md](../docs/08-data-formats.md)). The simulation clock does not advance while the PC waits for the board, so the output is the same as the PC-only run. The serial log prints the free heap and the slowest decision every 100 allocations (TC-045).
 

@@ -7,7 +7,8 @@ Two checks, from the repository root:
 
     # every decision of the evaluation scenarios (doc 07): at each request the PC
     # method and the link answer the same state; the PC answer drives the run
-    python -m app.elevator_sim.parity config/run-hil.json --scenarios --seeds 1-3
+    # (needs a run file with a generator section, so config/run.json, not run-hil.json)
+    python -m app.elevator_sim.parity config/run.json --scenarios --transport wifi --seeds 1-3
     python -m app.elevator_sim.parity config/run.json --scenarios --transport process
 
 `--transport` replaces the run file's transport: `wifi` (the board), `loopback`
