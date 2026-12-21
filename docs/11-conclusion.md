@@ -64,11 +64,11 @@ The round trips were measured through a home WiFi router. The board's own access
 
 ### Tests
 
-144 automated tests pass and 5 are skipped. Three of the skipped tests need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run.
+144 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run.
 
 ## Plan vs. Actual
 
-All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. The project is not ready to submit yet: four steps at the end of this section are still open.
+All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. Three steps before submission are still open; they are listed at the end of this section.
 
 ### Deliverables
 
@@ -108,7 +108,8 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 ### Open before submission
 
-- `README.md` has no Quick Start yet. The SoW accepts the submission only if the repository runs from it on a clean machine; for now the commands are in [app/README.md](../app/README.md).
+The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
+
 - The algorithm is not yet uploaded to the class repository (To Do 5).
 - The backup video of the 3D view is not recorded.
 - The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
@@ -129,7 +130,7 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 **Start**
 
 - Connect the hardware earlier. The plan was to test the link early in M3, but the first run on the board was on the last day.
-- Write the README together with the first version that runs, not at the end.
+- Write the README together with the first version that runs, and try it on a fresh clone. Doing this at the end uncovered a test that failed there because of line endings.
 
 ## Future Work
 
