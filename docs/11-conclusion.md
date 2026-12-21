@@ -84,15 +84,15 @@ All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance c
 
 Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires `best_insertion` to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
 
-### Time and effort
+### Time
 
-| Milestone | Planned effort | Checkpoint reached |
-|-----------|---------------:|--------------------|
-| M1 Design | 30.8 h | 2026-12-09 |
-| M2 Simulation | 46.7 h | 2026-12-09 for the first full run, 2026-12-17 with the 3D view |
-| M3 ESP32, tests, demo, conclusion | 36.7 h | 2026-12-21 |
+| Milestone | Checkpoint reached |
+|-----------|--------------------|
+| M1 Design | 2026-12-09 |
+| M2 Simulation | 2026-12-09 for the first full run, 2026-12-17 with the 3D view |
+| M3 ESP32, tests, demo, conclusion | 2026-12-21 |
 
-The dates come from the commit history, which starts on 2026-12-08 and has commits on 6 days. Working hours were not logged, so the planned 114 hours cannot be compared with the actual effort.
+The dates come from the commit history, which starts on 2026-12-08 and has commits on 6 days.
 
 ### Risks
 
@@ -128,7 +128,6 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 **Start**
 
-- Log working hours, so that the estimates can be checked.
 - Connect the hardware earlier. The plan was to test the link early in M3, but the first run on the board was on the last day.
 - Write the README together with the first version that runs, not at the end.
 
