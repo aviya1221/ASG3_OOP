@@ -158,19 +158,22 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Results:** C++ core built on the PC with zig (`pip install ziglang`, scratch only) matches Python on all 218,991 decisions (3 methods × 4 profiles × 2 loads × seeds 1..10; `results/evaluation/esp32-parity-host.md`); TC-040 check through it: 627/627 ASSIGN rows, CSV byte-identical. pytest 144 passed, 5 skipped (TC-040/044-board/045 → S11b; TC-037/038 → S12). Docs 06/08/09, `firmware/README.md`, `app/README.md` updated; 0 errors.
 - **Open → S11b:** never built for the ESP32 (no PlatformIO here): first `pio run` may need small fixes. ESP32 `strtod` correct rounding is assumed (newlib); the board parity run checks it.
 
-### S11b: ESP32 on the board: flash + HIL run (To Do 11) ⬜ (needs S11; needs the board connected by USB)
+### S11b: ESP32 on the board: flash + HIL run (To Do 11) ✅ (needs S11; needs the board connected by USB)
 - **Goal:** flash the firmware on the ESP32-S3-Zero and run TC-040, TC-044 (board), TC-045; measure round trip and decision time against the doc 06 budget.
 - **Read:** `firmware/README.md`, the S11 Handoff.
 - **Steps:** install PlatformIO; `pio run -t upload` from `firmware/`; serial monitor; connect the PC to `elevator-esp32`; `python -m app.elevator_sim.parity config/run-hil.json --out results/evaluation/esp32-hil-run.md`; `--scenarios --seeds 1-2 --out results/evaluation/esp32-parity-board.md`; TC-044: reset the board mid-run (one reconnect); TC-045: heap lines in the serial log.
 - **Done:** TC-040 PASS on the board; round-trip median/max and slowest decision recorded in doc 06 budget; STD/SRS matrix status updated; last To Do 11 box ticked; 0 errors.
-- **Handoff:**
+- **Handoff:** firmware built and flashed without code changes (PlatformIO 6.2.0). Network (user decision): board in station mode on a home WiFi router, not its own access point; the round trips are for that setup. Reports: `results/evaluation/esp32-hil-run.md`, `esp32-parity-board.md`.
+- **Results:** TC-040 PASS (627/627, CSV byte-identical, round trip median 12.3 ms, max 39.4 ms); 43,329 scenario decisions, 0 different (max round trip 107.9 ms, no timeouts); slowest decision 2.95 ms; TC-044 PASS (4 resets, one reconnect each; board gone → link error, exit 1); TC-045 PASS (no reset; heap constant on the scenario, 284 bytes lower after 43,956 allocations, then flat).
+- **Fixed:** `parity config/run-hil.json --scenarios` never worked (no `generator`); use `config/run.json --transport wifi`, or a copy in `config/local/` (git-ignored) with the board's address.
+- **Open:** access point mode not run on the board yet; the board is flashed for the home network, so flash it again and rehearse before the demo (doc 10, Known Issues).
 
 ### S12: Demo plan (3D simulation) ✅ (needs S8c)
 - **Goal:** `docs/10-demo-plan.md`: demo script tied to UC/REQ, demo data, rehearsals, backup recording.
 - **Read:** `docs/10-demo-plan.md`, `docs/04-use-cases.md`, the S8 Handoff.
 - **Done:** 0 errors; one full rehearsal logged.
 - **Handoff:** `docs/10-demo-plan.md` filled (6/6 sections, 0 errors): 10-minute script (small example → 3D view `config/run.json --view --speed 60` → request list → baseline `--method nearest_car` → prepared comparison + optimality gap → `parity config/run-hil.json` → schema error), each step tied to UC-01..06 / NFR-01, 03, 07, 09; release = code at `fa4129b`. Rehearsal 1 logged (2026-12-20, all steps pass, ESP32 step via `--transport process`).
-- **Open:** (1) record the 3D backup video before the demo day; (2) board step depends on S11b; (3) on the demo seed `eta` W 23,862 s < `best_insertion` 23,992 s (said up front; 10-seed table still favours best_insertion); (4) UC-06 3a fixed after the card (user decision, 2026-12-20): closing the 3D window stops the run, output written up to that moment, exit 1, as the code, doc 06 and TC-038.
+- **Open:** (1) record the 3D backup video before the demo day; (2) board step passed in S11b, reflash for the demo network; (3) on the demo seed `eta` W 23,862 s < `best_insertion` 23,992 s (said up front; 10-seed table still favours best_insertion); (4) UC-06 3a fixed after the card (user decision, 2026-12-20): closing the 3D window stops the run, output written up to that moment, exit 1, as the code, doc 06 and TC-038.
 
 ### S13: Conclusion (To Do 12) ⬜ (needs S10, S10b, S11, S11b, S12)
 - **Goal:** `docs/11-conclusion.md`.
