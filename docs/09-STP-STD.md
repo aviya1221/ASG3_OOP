@@ -177,7 +177,8 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 |------|--------------|
 | S8 | Unit tests written together with each class (simulator, generator, allocation, output) |
 | S10 | Integration and system tests, output oracle, benchmark runs (TC-019, TC-046), coverage report |
-| S11 | Link and firmware tests with the board (TC-040, TC-044, TC-045) |
+| S11 | Link tests on the PC (TC-039, TC-041..TC-044) |
+| S11b | Firmware tests on the board (TC-040, TC-044, TC-045) |
 | S12 | 3D view tests during the demo preparation (TC-037, TC-038) |
 | S13 | Results and any failed or skipped tests reported in the conclusion |
 

@@ -165,8 +165,9 @@ def test_tc035_output_reproducible(tmp_path):
 
 # --- cases that need the board (S11b) or a person at the 3D view (S12) ------------
 # Link cases without the board: tests/integration/test_link.py.
-@pytest.mark.skip(reason="needs the flashed ESP32 (S11b): python -m app.elevator_sim.parity "
-                         "config/run-hil.json; the same checks pass through the C++ core on the PC")
+@pytest.mark.skip(reason="needs the flashed ESP32: python -m app.elevator_sim.parity "
+                         "config/run-hil.json; passed on the board in S11b, "
+                         "results/evaluation/esp32-hil-run.md")
 @pytest.mark.parametrize("tc", ["TC-040", "TC-044 on the board", "TC-045"])
 def test_board_cases(tc):
     pass

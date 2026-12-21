@@ -250,7 +250,7 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Traceability Matrix
 
-Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them.
+Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md).
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
@@ -260,7 +260,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-04 | UC-02 | SDD §2.3 | TC-002 | Passed (S10) |
 | REQ-05 | UC-02, UC-03 | SDD §2.1 | TC-003 | Passed (S10) |
 | REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
-| REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Not run (needs the ESP32 link, S11) |
+| REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Passed (S11b, on the board) |
 | REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
 | REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
 | REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
@@ -306,18 +306,18 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-57 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
 | REQ-58 | UC-04 | SDD §2.7 | TC-036 | Passed (S10) |
 | REQ-59 | UC-06 | SDD §2.8 | TC-038 | Passed (S8c scripted check; demonstration in S12) |
-| REQ-60 | UC-05 | SDD §2.9 | TC-006, TC-040 | Not run (needs the ESP32 link, S11) |
-| REQ-61 | UC-05 | SDD §2.6 | TC-039 | Not run (needs the ESP32 link, S11) |
-| REQ-62 | UC-05 | SDD §2.6 | TC-039 | Not run (needs the ESP32 link, S11) |
-| REQ-63 | UC-05 | SDD §2.9 | TC-039 | Not run (needs the ESP32 link, S11) |
-| REQ-64 | UC-05 | SDD §2.6 | TC-041, TC-044 | Not run (needs the ESP32 link, S11) |
-| REQ-65 | UC-05 | SDD §2.6 | TC-042 | Not run (needs the ESP32 link, S11) |
-| REQ-66 | UC-05 | SDD §2.6 | TC-041 | Not run (needs the ESP32 link, S11) |
-| REQ-67 | UC-05 | SDD §2.6 | TC-043 | Not run (needs the ESP32 link, S11) |
+| REQ-60 | UC-05 | SDD §2.9 | TC-006, TC-040 | Passed (S11b, on the board) |
+| REQ-61 | UC-05 | SDD §2.6 | TC-039 | Passed (S11, link tests on the PC) |
+| REQ-62 | UC-05 | SDD §2.6 | TC-039 | Passed (S11, link tests on the PC) |
+| REQ-63 | UC-05 | SDD §2.9 | TC-039 | Passed (S11, link tests on the PC) |
+| REQ-64 | UC-05 | SDD §2.6 | TC-041, TC-044 | Passed (S11 on the PC; TC-044 also on the board, S11b) |
+| REQ-65 | UC-05 | SDD §2.6 | TC-042 | Passed (S11, link tests on the PC) |
+| REQ-66 | UC-05 | SDD §2.6 | TC-041 | Passed (S11, link tests on the PC) |
+| REQ-67 | UC-05 | SDD §2.6 | TC-043 | Passed (S11, link tests on the PC) |
 | NFR-01 | UC-03 | SDD §2.2 | TC-028 | Passed (S10) |
 | NFR-02 | UC-02 | SDD §2.7 | TC-035 | Passed (S10) |
-| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Not run (needs the ESP32 link, S11) |
-| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Not run (needs the ESP32 link, S11) |
+| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Passed (S11b, on the board) |
+| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Passed (S11b, on the board) |
 | NFR-05 | UC-02 | SDD §2.7 | TC-033 | Passed (S10) |
 | NFR-06 | UC-02 | SDD §2.3 | TC-046 | Passed (S10) |
 | NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
