@@ -44,7 +44,7 @@ About 10 minutes. All commands run from the repository root with the project `.v
 
 - Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again.
 - Python 3.13.15 with `requirements.txt`; the 3D view uses only `tkinter` (no extra install).
-- ESP32 step: firmware 0.1.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`).
+- ESP32 step: firmware 0.1.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
 
 ## Demo Data
 
@@ -68,7 +68,7 @@ About 10 minutes. All commands run from the repository root with the project `.v
 | Request list | Pass: 627 rows; same list for all three methods | |
 | Baseline | Pass: values as in the Demo Script | `eta` is 0.5 % lower than `best_insertion` on this one seed (see Known Issues) |
 | Comparison table | Not rerun (prepared file); numbers read from the file | rerun only if the code changes |
-| ESP32 | Pass with `--transport process`: 627 / 627, byte-identical, round trip median 0.1 ms, 0.9 s wall time | board not connected (S11b) |
+| ESP32 | Pass with `--transport process`: 627 / 627, byte-identical, round trip median 0.1 ms, 0.9 s wall time | board not connected; run on the board later in S11b: 627 / 627, byte-identical, round trip median 12.3 ms, 9.5 s wall time |
 | Error case | Pass: schema error, exit 2; unknown method, exit 2 | |
 
 Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) are left in the working tree; delete them after the demo.
@@ -81,7 +81,7 @@ Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) 
 
 ## Known Issues
 
-- The on-board ESP32 run is not yet done (card S11b): the board step is shown only if S11b passes before the demo; otherwise the backup above.
+- The on-board ESP32 run passed in S11b through a home WiFi router (station mode, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)). The board is left flashed for that network, so it must be flashed again for the demo room, and the access point mode has not been run on the board yet: rehearse this step with the demo network, with the backup above ready.
 - On the default scenario seed alone, `eta` has a slightly lower W (23862 s) than `best_insertion` (23992 s); `best_insertion` wins on the mean over 10 seeds in every cell and has the lowest maximum wait. Say this when showing step 5:00.
 - `best_insertion` is not optimal: it reaches W* on 1 of 10 seeds of the optimality-gap study, and `nearest_car` is lower on seeds 5, 6, 7.
 - Closing the 3D window during a run stops the run (UC-06 alternative flow 3a: the output is written up to that moment, exit code 1). Do not close the window during the demo until the run has ended.
