@@ -183,13 +183,21 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Stated openly in the doc:** `best_insertion` moves the cars 19 to 88 % more floors than `nearest_car`; one of the baselines is better in 5 of 10 optimality-gap cases; the NFR-09 limit was chosen after the measurement.
 - **Decision (user, 2026-12-21):** the conclusion does not discuss working hours (the brief does not ask for them); the SoW keeps its estimates (03a slide 12). **Open:** → S14.
 
-### S14: Submission check ⬜ (needs S13)
+### S14: Submission check 🔄 (needs S13)
 - **Goal:** close the "Open before submission" list of `docs/11-conclusion.md`: (1) fill the 6 empty sections of `README.md`, with a Quick Start tried on a fresh clone; (2) upload the algorithm to the class repo ASG_3OOP_Algortihms (To Do 5, Q&A 1; confirm the folder name and content with the user first); (3) record the 3D backup video; (4) flash the board for the demo network and rehearse. (3) and (4) need the user; if the timebox runs out, split them off.
 - **Read:** `README.md`, `app/README.md`, `docs/10-demo-plan.md` (Known Issues), `docs/11-conclusion.md` ("Open before submission"), `TODO.md`.
 - **Done:** `check_docs.py` reports `README.md` 9/9 and 0 errors; the Quick Start works on a fresh clone; the last To Do 5 box is ticked; the finished items are removed from "Open before submission" in doc 11.
+- **Handoff (partial):** (1) done: `README.md` 9/9; every command except `--view` run in PowerShell on a fresh clone (129 passed, 20 skipped there; 15 of the skips need the firmware core built for the PC). The clone exposed a failing test (CRLF in the CSVs), fixed with `.gitattributes`. No license chosen: the README says to ask before reuse.
+- **Waiting for the user:** (2) the class-repo folder is prepared but not pushed: `Aviya_Cohen/` with the 5 algorithm modules unchanged (`allocation`, `route`, `state`, `config`, `requests`), `example.py`, a README and the two evaluation reports. After approval: push it, tick To Do 5, remove the line from doc 11.
+- **Split:** (3) and (4) → S14b.
+
+### S14b: Demo day preparation ⬜ (needs S12, S11b; needs the user, the board and the demo network)
+- **Goal:** record the 3D backup video (`python -m app.elevator_sim config/run.json --view --speed 60`); flash the board for the demo network (access point mode, never run on the board, or station mode); full rehearsal 2.
+- **Read:** `docs/10-demo-plan.md`, `firmware/README.md`, the S11b and S12 Handoffs.
+- **Done:** rehearsal 2 logged in doc 10 with the board on the demo network; the video plays on a second device; both items removed from "Open before submission" in doc 11.
 - **Handoff:**
 
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b
