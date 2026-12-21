@@ -68,7 +68,50 @@ The round trips were measured through a home WiFi router. The board's own access
 
 ## Plan vs. Actual
 
-_TODO._
+All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. The project is not ready to submit yet: four steps at the end of this section are still open.
+
+### Deliverables
+
+| ID | Deliverable | Status | What differs from the plan |
+|----|-------------|--------|----------------------------|
+| D-1 | Optimization problem definition | Met | Nothing |
+| D-2 | High-level and low-level design | Met | Nothing |
+| D-3 | Allocation method | Met | Two baselines instead of one, and four scenarios instead of three (mixed lunchtime traffic was added) |
+| D-4 | Simulation JSON, request list, generator | Met | The class contract names the request columns `request_id,time_s,src,dst`, not `time,src,target` |
+| D-5 | Simulator, 3D view, output log | Met | Nothing |
+| D-6 | ESP32 firmware and link | Met | WiFi only; BLE was not built, since the brief asks for one of the two |
+| D-7 | Tests, demo, conclusion | Met | The rehearsal ran the ESP32 step with the firmware's allocation code on the PC; the board passed the same step the next day |
+
+Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires `best_insertion` to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
+
+### Time and effort
+
+| Milestone | Planned effort | Checkpoint reached |
+|-----------|---------------:|--------------------|
+| M1 Design | 30.8 h | 2026-12-09 |
+| M2 Simulation | 46.7 h | 2026-12-09 for the first full run, 2026-12-17 with the 3D view |
+| M3 ESP32, tests, demo, conclusion | 36.7 h | 2026-12-21 |
+
+The dates come from the commit history, which starts on 2026-12-08 and has commits on 6 days. Working hours were not logged, so the planned 114 hours cannot be compared with the actual effort.
+
+### Risks
+
+| ID | Risk | What happened |
+|----|------|---------------|
+| R-1 | Class JSON schema late or changed | Happened: the contract arrived after the SRS was written, and part of the SRS was rewritten |
+| R-2 | WiFi link drops messages | Not seen in normal runs. In the reset test the link recovered, but a board that needs more than about 4 s to rejoin the network stops the run |
+| R-3 | Method does not fit the ESP32 | Did not happen |
+| R-4 | PC and ESP32 allocations differ | Did not happen. Both sides use 64-bit floating point instead of the planned integer arithmetic |
+| R-5 | 3D view takes too long | Did not happen; the 2D fallback was not needed |
+| R-6 | No improvement on the baseline | Did not happen, but the gain is only 4 to 5 % in inter-floor traffic |
+| R-7 | Little time, no teammate | No work was committed between 2026-12-09 and 2026-12-17; all deliverables were still finished |
+
+### Open before submission
+
+- `README.md` has no Quick Start yet. The SoW accepts the submission only if the repository runs from it on a clean machine; for now the commands are in [app/README.md](../app/README.md).
+- The algorithm is not yet uploaded to the class repository (To Do 5).
+- The backup video of the 3D view is not recorded.
+- The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
 
 ## Retrospective
 
