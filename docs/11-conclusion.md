@@ -115,8 +115,27 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 ## Retrospective
 
-_TODO._
+**Keep**
+
+- Work on one topic per session, commit in small steps, and write down what is still open for the next session.
+- Compare methods on the same request lists and seeds, and report the cases where the proposed method loses.
+- Test the ESP32 code on the PC first. Compiled on the PC, the firmware's allocation code matched the simulator on all 218,991 decisions, and it then ran on the board without code changes.
+
+**Stop**
+
+- Writing requirements around a data format that is not agreed yet. The SRS had to be corrected a day later, when the class contract arrived.
+- Documenting commands and behaviour without trying them. One ESP32 test command in the documents never worked, and the use case for closing the 3D window did not match the program until the rehearsal.
+
+**Start**
+
+- Log working hours, so that the estimates can be checked.
+- Connect the hardware earlier. The plan was to test the link early in M3, but the first run on the board was on the last day.
+- Write the README together with the first version that runs, not at the end.
 
 ## Future Work
 
-_TODO._
+- **Reassign waiting passengers.** Every allocation is final today. Allowing a change until the car arrives could close part of the gap to the lowest possible total.
+- **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
+- **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
+- **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
+- **Test the board's own access point**, so that the demo does not depend on a router.
