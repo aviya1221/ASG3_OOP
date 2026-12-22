@@ -200,6 +200,22 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 - **Alternatives.** 32-bit floats (faster on the ESP32's float unit, but rounding differs from Python); integer milliseconds (exact, but the square root in $\tau_e$ needs care).
 - **Consequences.** The firmware language chosen in S11 must offer 64-bit floats (C or C++ `double`; MicroPython's default 32-bit float is not enough). The HIL test compares every choice with the PC run and would show any remaining mismatch.
 
+### ADR-6: Keep the direction rule instead of reordering a car's stops
+
+- **Context.** The brief fixes the objective but not how a car orders its stops. There are two ways to lower $W$ through the stop order $\sigma_e$ (doc 05):
+  - **Keep the direction rule** (doc 05, constraint 7) and only insert new stops.
+  - **Reorder the stops** so that waiting passengers are picked up sooner, even if a passenger on board is carried away from the target floor first.
+
+  We compared our simulator with a classmate's that reorders, on their building and request list ([classmate-comparison.md](../results/evaluation/classmate-comparison.md)). Both chose the same elevator for all 251 requests. Their $W$ was 11 % lower, and the difference came only from the stop order. 64 of their 251 passengers were carried away from their target floor, and their longest trip took 392 s against our 290 s.
+- **Decision.** Keep the direction rule and the insert-only $\sigma_e$: a passenger is never carried away from the target floor (team decision, after the comparison).
+- **Alternatives.**
+  - **Free reordering:** lower $W$ in that run, but passengers ride the wrong way, a few wait much longer, and every new call can postpone a passenger again. On the ESP32 it also means a search over positions, not only over cars.
+  - **Reordering with a limit**, for example never against a rider's direction, or with a penalty on long rides: a middle way that was not built.
+- **Consequences.**
+  - **Lost $W$:** part of the possible gain in $W$ is given up, and the conclusion says so.
+  - **Simpler method:** each car keeps one insertion position, which keeps the method within the ESP32 budget, and stops already promised do not move.
+  - **Fairness:** the cost is still $\Delta W$ only (ADR-3). The direction rule is what keeps the worst rides short.
+
 ## Evaluation Plan
 
 **Scenarios.** The request generator of [08-data-formats.md](08-data-formats.md) produces one hour of one profile per run on the default building (20 floors, 4 cars):
