@@ -45,8 +45,9 @@ LAMBDAS = (0.005, 0.02)                 # 1/s: weight of the squared floor waits
 MAX_PASSES = 5                          # of the reassignment search per request
 
 
-def score_route(spec, view: View, route: list[RStop], t: float, lam: float) -> float:
-    """Sum of the estimated drop-off times + lam * sum of (pickup - call)^2."""
+def score_route(spec, view: View, route: list[RStop], t: float, lam: float, mu: float = 0.0) -> float:
+    """Sum of the estimated drop-off times + lam * sum of (pickup - call)^2
+    + mu * the time the route ends (`load_aware.py`; 0 in this experiment)."""
     clock, dwell, prev, total, late = t, 0.0, view.position, 0.0, 0.0
     doors = spec.door_open_s + spec.door_close_s
     for floor, _, on, off in route:             # the times of `allocation.stop_times`, in one loop
@@ -57,7 +58,7 @@ def score_route(spec, view: View, route: list[RStop], t: float, lam: float) -> f
                 late += (clock - view.t_call[k]) ** 2
         dwell = doors + spec.boarding_mean_s * (len(on) + len(off))
         prev = floor
-    return total + lam * late
+    return total + lam * late + mu * (clock + dwell)
 
 
 @lru_cache(maxsize=100_000)
@@ -68,12 +69,13 @@ def _travel_time(spec, a: float, b: int) -> float:
 class PenaltyPlanner(Planner):
     """The route search of `replan.py` with the long-wait penalty in the score."""
 
-    def __init__(self, spec, capacity: int, view: View, t: float, lam: float):
+    def __init__(self, spec, capacity: int, view: View, t: float, lam: float, mu: float = 0.0):
         super().__init__(spec, capacity, view, t)
-        self.lam = lam
+        self.lam, self.mu = lam, mu
 
     def score(self, route):
-        return peak_load(self.view, route) > self.cap, score_route(self.spec, self.view, route, self.t, self.lam)
+        return (peak_load(self.view, route) > self.cap,
+                score_route(self.spec, self.view, route, self.t, self.lam, self.mu))
 
 
 class ReassignCar(ElevatorCar):
@@ -129,9 +131,9 @@ class PenaltyReplanAllocator(ReplanAllocator):
     """`replan` with the long-wait penalty (b)."""
     NAME = "replan_penalty"
 
-    def __init__(self, building, passenger_weight_kg: float, lam: float):
+    def __init__(self, building, passenger_weight_kg: float, lam: float, mu: float = 0.0):
         super().__init__(building, passenger_weight_kg)
-        self.lam = lam
+        self.lam, self.mu = lam, mu
         self.engine = None
 
     def attach(self, engine) -> None:
@@ -154,9 +156,9 @@ class PenaltyReplanAllocator(ReplanAllocator):
                                  direction=travel_direction(pos, view.stops),
                                  head_fixed=bool(view.stops) and car.phase != Phase.MOVING
                                  and abs(pos - view.stops[0].floor) <= EPS)
-            old = score_route(car.spec, view, view.stops, t, self.lam)
+            old = score_route(car.spec, view, view.stops, t, self.lam, self.mu)
             route, (infeasible, cost) = PenaltyPlanner(car.spec, car.spec.capacity_persons(self.weight),
-                                                       view, t, self.lam).plan()
+                                                       view, t, self.lam, self.mu).plan()
             self._cache[sig] = (route, people, cost - old - request.time_s, not infeasible)
         return self._cache[sig]
 
