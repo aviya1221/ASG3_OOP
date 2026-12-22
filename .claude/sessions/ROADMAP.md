@@ -212,7 +212,17 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Handoff:** `app/elevator_sim/replan.py` (PC only, not in REGISTRY): `replan` takes out every movable waiting passenger and re-inserts them (3 orders + 1 improvement pass), never against a rider, keeps the doors-open stop first, and scores routes by the sum of estimated drop-off times. It needs each passenger's pickup and drop-off, so the allocator reads the engine cars (`attach`). The engine accepts a planner with `whole_route = True` that returns a new stop list. Fixed on the way: a passenger moved into the stop whose doors are open boards at once (`test_passenger_moved_into_the_open_stop_boards_at_once`). Result (`results/evaluation/replan.md`): 0 wrong-way riders, but W -1.0..+0.1 % at 10/min and +0.3..+3.0 % at 20/min; max about twice as long at 20/min; classmate building W +3.7 %, max 795 s against 290 s. Reason: Delta W has no term for the time already waited, so new calls keep moving a passenger back. ADR-6 and doc 11 updated; the direction rule stands. 163 passed, 5 skipped; check_docs 0 errors. Not committed.
 - **Open:** future work in doc 11 is now "bound how long a passenger can be moved back" (age term or limit). The class repo copy `Aviya_Cohen/` does not have the new engine hook; update it only if the user asks.
 
+
+### S17: Lower W under the direction rule: reassignment and a long-wait penalty ⬜ (needs S16)
+- **Goal:** two PC-only levers from the literature that keep the direction rule, each measured against `best_insertion` on the 80-run plan and the classmate building (W, max, p95, wrong way, wall s), and both together:
+  - **(a) Reassign waiting passengers.** On every new request, the waiting passengers who have not boarded are offered again to all cars, and one moves only if W goes down. A passenger can no longer move once their car brakes for their floor (as in the KONE EDP paper: reassignment is allowed until the car starts to decelerate). Doc 11 already lists this as future work.
+  - **(b) Long-wait penalty.** In `replan`, score each passenger by a growing function of the expected waiting time, for example W plus lambda times the sum of squared waits (as in Otis patent US 7,475,757), so that new calls stop pushing the same passenger back. Try 2-3 values of lambda; the result is still reported in W.
+- **Read:** the S16 Handoff, `app/elevator_sim/replan.py`, `app/elevator_sim/engine.py` (`assign`, `_drop_plan`, `SimulationEngine._release`), `results/evaluation/replan.md`, doc 07 ADR-6.
+- **Sources:** KONE, "The Elevator Dispatching Problem" (https://sal.aalto.fi/publications/pdf-files/ejor2016_public.pdf); US 7,475,757 "Elevator dispatching with balanced passenger perception of waiting"; Hiller and Tuchscherer, exact re-optimization on every new passenger (https://drops.dagstuhl.de/entities/document/10.4230/DagSemProc.09261.11), background only.
+- **Done:** the methods in a PC-only module with tests (the rule is kept, every passenger arrives, the default engine is unchanged); a results table in `results/evaluation/`; ADR-6 and doc 11 updated (a new ADR if a method is adopted); full pytest and `check_docs.py` at 0 errors. No firmware or REGISTRY change unless the user decides it after seeing the results. Note: in a destination-dispatch system the passenger sees the assigned car, so reassignment needs a new display (an ADR-level decision).
+- **Handoff:**
+
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b, S15, S16
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b, S15, S16, S17
