@@ -67,12 +67,19 @@ The total waiting times and the other metrics are in [comparison.md](../results/
 
   Without passengers riding the wrong way, a better stop order did not lower $W$; it only let some passengers wait much longer, because each new call can move them back. Details: [replan.md](../results/evaluation/replan.md).
 
-  Finally we tested two ideas from the literature on the same runs, again with no passenger riding the wrong way: offering waiting passengers again to all cars on every new request (`reassign`), and a penalty on long floor waits when the route is re-planned.
+  Then we tested two ideas from the literature on the same runs, again with no passenger riding the wrong way: offering waiting passengers again to all cars on every new request (`reassign`), and a penalty on long floor waits when the route is re-planned.
   - **Reassignment alone:** $W$ 3.5 % lower at 10 calls/min and 7.1 % lower at 20 calls/min, but the maximum times at 20 calls/min are 12 to 52 % longer.
   - **Both together** (penalty weight 0.005 / s): $W$ 4.0 % and 8.9 % lower, and the maximum times are shorter in every scenario.
   - **Classmate building:** $W$ 2.1 % lower with reassignment alone, but 4.2 % higher with both. This is one run with 2 elevators.
 
-  So a clearly lower total is possible without carrying anyone the wrong way, but the gain comes from changing the car, not from the stop order. We rejected it (team decision): once a passenger has been given a car, it does not change. The numbers show what that promise costs. The penalty without reassignment keeps the promise, but lowers $W$ by only 1.2 % and 2.2 % (ADR-6). Details: [reassign.md](../results/evaluation/reassign.md).
+  So a clearly lower total is possible without carrying anyone the wrong way, but in this experiment the gain comes from changing the car, not from the stop order. We rejected it (team decision): once a passenger has been given a car, it does not change. The numbers show what that promise costs. The penalty without reassignment keeps the promise, but lowers $W$ by only 1.2 % and 2.2 % (ADR-6). Details: [reassign.md](../results/evaluation/reassign.md).
+
+  Finally we looked for a better choice at the moment of the call. We added a price to the cost for the extra route time the choice leaves to the car, because a longer route also delays later calls. Every allocation stays final and nobody rides the wrong way.
+  - **20 calls/min:** $W$ 3.9 % lower with weight 0.5 and 6.1 % lower with weight 1, and the maximum times are 5 to 16 % shorter.
+  - **10 calls/min:** $W$ 3.6 % and 1.1 % lower in total, but in the morning up-peak it is 3.6 % and 13.5 % higher.
+  - **Classmate building:** almost no change, because 139 of the 251 requests can only use one of the two elevators. As a what-if, letting both elevators serve every floor lowers the total of `best_insertion` by 17.5 %, more than any method gained on this building with the ranges.
+
+  So most of the gain of reassignment is possible without breaking the promise to the passenger. We did not change the delivered method: the weight has to fit the traffic, and the ESP32 firmware would need the same change. Details: [load-aware.md](../results/evaluation/load-aware.md).
 
 ### ESP32
 
@@ -158,6 +165,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 
 ## Future Work
 
+- **Use the load-aware cost.** Choose its weight from the current traffic, for example none in a light up-peak and 1 at a heavy load, and add it to the ESP32 firmware (ADR-6).
 - **Tune the long-wait penalty.** It changes only the order of a car's stops, never the passenger's car. We tried only a few weights, and on the classmate building re-planning was still worse than Best Insertion (ADR-6). More buildings would show when it pays off.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.

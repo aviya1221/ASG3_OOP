@@ -253,6 +253,27 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
   The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment is rejected (team decision): once a passenger has been given a car, it does not change. Every allocation is final (doc 05, constraint 7), because in a destination-dispatch system the passenger has already been shown the car and may be walking to it. The `reassign` and `both` rows therefore only show what this promise costs in $W$. The penalty alone keeps the promise, but it gains only 1 to 2 % and is worse on the classmate building, so `best_insertion` stays the method.
 
+- **Fourth experiment: a price for the work left to the car.** `app/elevator_sim/load_aware.py` (PC only, not in the registry) keeps every allocation final and the direction rule. $\Delta W$ counts only the passengers already known, but a longer route also delays later calls. The cost becomes $\Delta W_e(r) + \mu \cdot (R'_e - R_e)$, where $R_e$ and $R'_e$ are the car's remaining route time without and with $r$, until the doors close after its last stop ([load-aware.md](../results/evaluation/load-aware.md)).
+  - **`load_m<μ>`:** Best Insertion with this cost.
+  - **`replan_l0.005_m<μ>`:** the same price together with the whole-route re-planning and penalty of the third experiment, without reassignment.
+
+  The values of $\mu$ come from pilots on seeds 11 to 15, not on the evaluation seeds 1 to 10: 0.5 was the best at 10 calls/min and 1 at 20 calls/min, and from 4 upwards $W$ was no longer clearly lower at any load. The table gives the change against `best_insertion` on the 80 runs, with $W$ summed over the 40 runs of each load and the maximum time as the range over the 4 scenarios.
+
+  | Method | $W$, 10 calls/min | $W$, 20 calls/min | Maximum time, 10 calls/min | Maximum time, 20 calls/min |
+  |--------|------:|------:|------:|------:|
+  | `load`, $\mu$ = 0.5 | -3.6 % | -3.9 % | -13 % to -2 % | -13 % to -5 % |
+  | `load`, $\mu$ = 1 | -1.1 % | -6.1 % | -10 % to +3 % | -16 % to -7 % |
+  | `replan`, no price | -1.2 % | -2.2 % | -2 % to +6 % | -5 % to +18 % |
+  | `replan`, $\mu$ = 0.5 | -3.7 % | -5.2 % | -11 % to -3 % | -12 % to +7 % |
+  | `replan`, $\mu$ = 1 | -1.6 % | -6.3 % | -13 % to +5 % | -10 % to -7 % |
+
+  - **The price lowers $W$ at call time:** with $\mu$ = 1 at 20 calls/min, `load` is better than `best_insertion` in all 40 runs. That is most of the 7.1 % that `reassign` gained, without moving a passenger to another car.
+  - **One scenario gets worse:** in up-peak at 10 calls/min $W$ rises by 3.6 % ($\mu$ = 0.5) and 13.5 % ($\mu$ = 1), in all 10 runs. The floor wait gets shorter (13.7 s to 11.8 s with $\mu$ = 0.5), but the ride grows by more (23.9 s to 27.2 s).
+  - **Re-planning adds little:** with the same $\mu$ it lowers $W$ by at most 1.3 percentage points more, and it needs the target floor of every passenger, which the `alloc` message does not carry. The price alone needs only data that the message already has.
+  - **Floor ranges:** the building file sets which floors a car serves, not the method. On the classmate building 139 of the 251 requests can only use E1, so the price has almost nothing to choose ($W$ 0.0 % and +0.3 %). As a what-if, with both cars serving every floor, `best_insertion` goes from 25,473 s to 21,020 s (-17.5 %) and `load` with $\mu$ = 1 to 19,362 s. These what-if values cannot be compared with the classmate's result, which was made with the ranges.
+
+  `best_insertion` stays the method. The price is the first change that lowers $W$ and the maximum times at the heavy load while keeping both promises (final allocation, no ride the wrong way), but it needs a tuned weight, makes light up-peak worse, and would have to be added to the firmware too. Adopting it would be a separate decision.
+
 ## Evaluation Plan
 
 **Scenarios.** The request generator of [08-data-formats.md](08-data-formats.md) produces one hour of one profile per run on the default building (20 floors, 4 cars):
