@@ -251,7 +251,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **The gain depends on the building:** on the classmate building (one run, 2 elevators) at most 2 passengers changed car in these runs, and every method with re-planning is worse than `best_insertion`.
   - **Choice of $\lambda$:** the values were chosen in a pilot on two of the scenarios (seeds 1 and 2, which are also part of the 80 runs). There, 0.1 / s gave a higher $W$ than 0.005 / s in all 8 runs of the combined method, so it was left out.
 
-  The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment itself is not adopted here. Today every allocation is final (doc 05, constraint 7), and in a destination-dispatch system the passenger has already been shown a car. Adopting it needs a display that can announce a new car, a change to docs 02 and 05, and a new message to the ESP32, so it is a separate decision.
+  The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment is rejected (team decision): once a passenger has been given a car, it does not change. Every allocation is final (doc 05, constraint 7), because in a destination-dispatch system the passenger has already been shown the car and may be walking to it. The `reassign` and `both` rows therefore only show what this promise costs in $W$. The penalty alone keeps the promise, but it gains only 1 to 2 % and is worse on the classmate building, so `best_insertion` stays the method.
 
 ## Evaluation Plan
 
