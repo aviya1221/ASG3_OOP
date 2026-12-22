@@ -48,6 +48,11 @@ The total waiting times and the other metrics are in [comparison.md](../results/
 - **What it costs.** The cars travel 19 to 88 % more floors than with `nearest_car`. Energy is outside the scope, so the method does not try to limit this.
 - **Where the gain is small.** In mixed traffic at 10 calls/min it beat `eta` on only 6 of 10 seeds, and on the demo run (seed 42) `eta` is slightly lower: 23,862 s against 23,992 s in total. Against `nearest_car`, it was lower in 79 of the 80 paired runs.
 - **Distance from the lowest possible total.** For 10 small cases (10 requests, 3 elevators) we simulated all 59,049 possible assignments. `best_insertion` was on average 7.7 % above the lowest total (worst case 14.9 %), `nearest_car` 12.7 % and `eta` 14.1 %. In 5 of the 10 cases one of the baselines did better than `best_insertion`. The search knows all requests in advance and an online method does not, so part of this gap cannot be closed. Details: [optimality-gap.md](../results/evaluation/optimality-gap.md).
+- **Comparison with a classmate's simulator.** We ran their building (floors -2 to 20, 2 elevators) and their 251 requests.
+  - **Same elevator choice:** both chose the same elevator for every request.
+  - **Different stop order:** their car reorders its stops to pick waiting passengers up sooner. Their total was 11 % lower (22,614 s against 25,473 s), but 64 passengers were carried away from their target floor and the longest trip was 392 s, against 290 s for us.
+
+  So there are two ways to lower the total through the stop order, with a trade-off between them. We kept the direction rule, because a passenger who rides the wrong way or waits that long is a worse result for the passengers than the 11 % (ADR-6). Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md).
 
 ### ESP32
 
@@ -134,6 +139,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 ## Future Work
 
 - **Reassign waiting passengers.** Every allocation is final today. Allowing a change until the car arrives could close part of the gap to the lowest possible total.
+- **Reorder stops within a limit.** Allow a car to change the order of its stops, but never against a rider's direction, and measure how much of the 11 % found in the classmate comparison this recovers (ADR-6).
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
 - **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
