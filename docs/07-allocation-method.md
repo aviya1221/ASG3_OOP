@@ -224,7 +224,13 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **At 20 calls/min:** they raise $W$ in 7 of the 8 cases, by up to 7.5 % (`reorder_bounded`) and 4.6 % (`reorder_free`), and the maximum time by up to 74 %.
   - **On the classmate building:** both are worse than `best_insertion`, with a maximum time of 536 s against 290 s.
 
-  The choice is greedy: it inserts the new request where it costs least now and cannot move the stops already planned, so an early pickup out of travel order shapes the route that later requests must fit into. The classmate's gain therefore does not come from freer insertion positions alone. It probably comes from re-planning the whole route, which this experiment does not test. The decision stands.
+  The choice is greedy: it inserts the new request where it costs least now and cannot move the stops already planned, so an early pickup out of travel order shapes the route that later requests must fit into. The classmate's gain therefore does not come from freer insertion positions alone. It probably comes from re-planning the whole route, which this experiment does not test.
+- **Second experiment: whole-route re-planning.** `app/elevator_sim/replan.py` (PC only, not in the registry) re-orders every stop not yet served each time a request is offered to a car. It keeps the stop whose doors are open first, never moves a car against a rider's direction, takes out every waiting passenger and puts them back one by one at their cheapest position (three insertion orders), then makes one improvement pass. Routes are scored with the doc 05 objective, the sum of the estimated drop-off times, and the dispatch cost is the change of that sum. Results on the same 80 runs and the classmate building ([replan.md](../results/evaluation/replan.md)):
+  - **At 10 calls/min:** $W$ changes by -1.0 % to +0.1 %, but the maximum time grows by up to 32 %.
+  - **At 20 calls/min:** $W$ is higher in all 4 scenarios, by 0.3 to 3.0 %, and the maximum time roughly doubles (+83 % to +121 %).
+  - **On the classmate building:** $W$ +3.7 % and a maximum of 795 s against 290 s.
+
+  No passenger rides the wrong way, and the ride time goes down, but the floor wait goes up. Every new call can move a waiting passenger back again, and the cost $\Delta W$ has no term for how long a passenger has already waited, so a few passengers wait very long, and the cars then fall behind in the real runs. The estimate improves at each request, but the result does not. Neither whole-route re-planning nor free insertion positions under the rider rule recover the classmate's 11 %: their gain comes from carrying riders the wrong way, which we do not accept. The decision stands.
 
 ## Evaluation Plan
 
