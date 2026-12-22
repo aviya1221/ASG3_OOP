@@ -222,7 +222,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** the methods in a PC-only module with tests (the rule is kept, every passenger arrives, the default engine is unchanged); a results table in `results/evaluation/`; ADR-6 and doc 11 updated (a new ADR if a method is adopted); full pytest and `check_docs.py` at 0 errors. No firmware or REGISTRY change unless the user decides it after seeing the results. Note: in a destination-dispatch system the passenger sees the assigned car, so reassignment needs a new display (an ADR-level decision).
 - **Handoff:** `app/elevator_sim/reassign.py` (PC only, not in REGISTRY; `engine.py` untouched: `ReassignCar` / `ReassignEngine` are subclasses) has `reassign`, `replan_l<lambda>` and `both_l<lambda>` (lambda 0.005 and 0.02; 0.1 dropped after a pilot). A moving car that loses its stop brakes to the next floor with its doors closed.
   Result (`results/evaluation/reassign.md`, W at 10 / 20 calls/min against `best_insertion`): `reassign` -3.5 % / -7.1 %, but max +12..+52 % at 20/min; both with lambda 0.005 -4.0 % / -8.9 %, with a lower max in every scenario; 0 wrong-way riders. Classmate building: `reassign` -2.1 %, both +4.2 %. ADR-6 and doc 11 updated. 180 passed, 5 skipped; check_docs 0 errors.
-- **Open (user decision):** adopt reassignment or keep it as future work. Adopting means a new ADR, doc 02 and 05 changes (allocations are final today), a display for the new car, and firmware / protocol work → a new card.
+- **Decision (user, 2026-12-22):** no reassignment: once a passenger has been given a car, it does not change. `best_insertion` stays the method; the experiment only shows what the promise costs. ADR-6 and doc 11 say so.
 
 ---
 
