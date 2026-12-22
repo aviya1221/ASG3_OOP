@@ -54,6 +54,12 @@ The total waiting times and the other metrics are in [comparison.md](../results/
 
   So there are two ways to lower the total through the stop order, with a trade-off between them. We kept the direction rule, because a passenger who rides the wrong way or waits that long is a worse result for the passengers than the 11 % (ADR-6). Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md).
 
+  We then tested the middle way: Best Insertion with every insertion position, never against a rider's direction (`reorder_bounded`), and with no limit (`reorder_free`), on the same 80 runs per method as the table above.
+  - **10 calls/min:** at most 2.5 % lower $W$ with passengers riding the wrong way, and at most 1.2 % without.
+  - **20 calls/min:** higher $W$ in 7 of the 8 cases, by up to 7.5 %, and up to 74 % longer maximum times.
+
+  A greedy insertion with free positions is not the balance we looked for. Details: [reorder.md](../results/evaluation/reorder.md).
+
 ### ESP32
 
 | Check | Result |
@@ -139,7 +145,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 ## Future Work
 
 - **Reassign waiting passengers.** Every allocation is final today. Allowing a change until the car arrives could close part of the gap to the lowest possible total.
-- **Reorder stops within a limit.** Allow a car to change the order of its stops, but never against a rider's direction, and measure how much of the 11 % found in the classmate comparison this recovers (ADR-6).
+- **Re-plan the whole route.** Free insertion positions did not help (ADR-6, experiment). The next step is to re-order all the stops not yet served on every new request, still never against a rider's direction, and to check whether this recovers part of the classmate's 11 % without long waits.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
 - **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
