@@ -63,6 +63,7 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `link.py` | §2.6 ESP32 Link Client, PC copy of §2.9 | `LinkClient`, `WifiTransport`, `LoopbackTransport`, `ProcessTransport`, `AllocationService` |
 | `parity.py` | NFR-03 check (TC-040) | PC-only vs. HIL run; every decision of the evaluation scenarios |
 | `reorder.py` | experiment of doc 07 ADR-6 (PC only, not in the registry) | `ReorderAllocator` (`reorder_bounded`, `reorder_free`): free insertion positions instead of the direction rule |
+| `replan.py`, `reassign.py`, `load_aware.py` | experiments of doc 07 ADR-6 (PC only, not in the registry) | `ReplanAllocator`, `PenaltyReplanAllocator`, `ReassignEngine`, `LoadAwareAllocator`: whole-route re-planning, reassignment, a price for the route time |
 
 Hardware in the loop: a run file with `esp32.enabled: true` sends every request to the ESP32 over WiFi (`config/run-hil.json`; board setup in [firmware/README.md](../firmware/README.md)). `"transport": "loopback"` runs the PC copy of the firmware instead, with no board. BLE is not built.
 
