@@ -210,11 +210,21 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 - **Decision.** Keep the direction rule and the insert-only $\sigma_e$: a passenger is never carried away from the target floor (team decision, after the comparison).
 - **Alternatives.**
   - **Free reordering:** lower $W$ in that run, but passengers ride the wrong way, a few wait much longer, and every new call can postpone a passenger again. On the ESP32 it also means a search over positions, not only over cars.
-  - **Reordering with a limit**, for example never against a rider's direction, or with a penalty on long rides: a middle way that was not built.
+  - **Reordering with a limit:** never against the direction of a passenger on board, but waiting passengers in any order and an empty car may turn around. This is the middle way, tested as an experiment (below).
 - **Consequences.**
   - **Lost $W$:** part of the possible gain in $W$ is given up, and the conclusion says so.
   - **Simpler method:** each car keeps one insertion position, which keeps the method within the ESP32 budget, and stops already promised do not move.
   - **Fairness:** the cost is still $\Delta W$ only (ADR-3). The direction rule is what keeps the worst rides short.
+- **Experiment.** `app/elevator_sim/reorder.py` (PC only, not in the registry) gives Best Insertion every insertion position, instead of the one the direction rule allows, and keeps the cheapest by the same $\Delta W$. It has two variants, run on the evaluation plan below and on the classmate building ([reorder.md](../results/evaluation/reorder.md)):
+  - **`reorder_bounded`:** never against a rider's direction.
+  - **`reorder_free`:** no direction limit at all.
+
+  Neither is better than the direction rule:
+  - **At 10 calls/min:** `reorder_free` lowers $W$ by 1 to 2.5 %, but carries 8 to 32 passengers per run the wrong way, and `reorder_bounded` changes $W$ by at most 1.2 %.
+  - **At 20 calls/min:** they raise $W$ in 7 of the 8 cases, by up to 7.5 % (`reorder_bounded`) and 4.6 % (`reorder_free`), and the maximum time by up to 74 %.
+  - **On the classmate building:** both are worse than `best_insertion`, with a maximum time of 536 s against 290 s.
+
+  The choice is greedy: it inserts the new request where it costs least now and cannot move the stops already planned, so an early pickup out of travel order shapes the route that later requests must fit into. The classmate's gain therefore does not come from freer insertion positions alone. It probably comes from re-planning the whole route, which this experiment does not test. The decision stands.
 
 ## Evaluation Plan
 
