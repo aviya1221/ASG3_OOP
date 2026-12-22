@@ -224,7 +224,17 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
   Result (`results/evaluation/reassign.md`, W at 10 / 20 calls/min against `best_insertion`): `reassign` -3.5 % / -7.1 %, but max +12..+52 % at 20/min; both with lambda 0.005 -4.0 % / -8.9 %, with a lower max in every scenario; 0 wrong-way riders. Classmate building: `reassign` -2.1 %, both +4.2 %. ADR-6 and doc 11 updated. 180 passed, 5 skipped; check_docs 0 errors.
 - **Decision (user, 2026-12-22):** no reassignment: once a passenger has been given a car, it does not change. `best_insertion` stays the method; the experiment only shows what the promise costs. ADR-6 and doc 11 say so.
 
+### S18: A better choice at call time: load-aware cost, stop order, and floor ranges ⬜ (needs S17)
+- **Goal:** lower W while every allocation stays final (user decision, S17: a passenger never changes car) and no rider goes the wrong way. PC only, each part measured alone and together against `best_insertion`:
+  - **(a) Load-aware cost.** Today the cost is Delta W of the passengers already known. Add a price for the work the choice leaves to the car, because it also delays later calls, for example mu times the increase of the car's remaining route time. Try 2-3 values of mu.
+  - **(b) Stop order.** (a) together with the whole-route re-planning and long-wait penalty of S17 (`replan_l0.005`), without reassignment.
+  - **(c) Floor ranges.** Run the methods on the classmate building as it is and with both cars serving every floor. The ranges come from the building file (`served_floors`), not from the algorithm; in our building every car already serves all floors.
+- **Known so far:** one unsaved check on the classmate building (251 requests). With ranges, 139 requests can only use E1: `best_insertion` W 25,473, max 290 s. Without ranges: `best_insertion` W 21,020 (-17.5 %), max 193 s; `replan_l0.005` W 20,077 (-21.2 %), max 257 s. (c) must reproduce these numbers.
+- **Read:** the S17 Handoff and Decision, `app/elevator_sim/reassign.py`, `app/elevator_sim/replan.py`, `app/elevator_sim/allocation.py`, `results/evaluation/reassign.md`, `data/classmate/README.md`, doc 07 "Cost function", ADR-3 and ADR-6.
+- **Done:** the methods in a PC-only module with tests (allocations final, no wrong-way rider, every passenger arrives, the default engine unchanged); mu chosen on other seeds than 1..10, then the 80-run plan and both versions of the classmate building; a results table in `results/evaluation/` with W, p95, max and wrong way; doc 07 (a new ADR if a method is adopted) and doc 11 updated; full pytest and `check_docs.py` at 0 errors. No firmware or REGISTRY change unless the user decides it after seeing the results. Present the building without ranges as a what-if, not as a fair comparison with the classmate's result, which was made with the ranges.
+- **Handoff:**
+
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b, S15, S16, S17
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b, S15, S16, S17, S18
