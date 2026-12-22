@@ -148,6 +148,14 @@ class ElevatorCar:
         """Insert the passenger's pickup and drop-off stops (insert-only). A passenger
         who joins the stop whose doors are open boards at once."""
         r = p.request
+        if getattr(self.planner, "whole_route", False):   # experiment replan.py: a new route
+            self.stops = self.planner(self, p)
+            # anyone the new route moved into the stop whose doors are open boards now
+            if self.stops and self.stops[0].board and self.phase == Phase.OPEN:
+                events, refused, dwell = self._board(self.stops[0], now)
+                self.phase_end += dwell
+                return events, refused
+            return [], []
         if self.planner is not None:                  # experimental stop order (reorder.py)
             ins = self.planner(self.state(), r)
         else:
