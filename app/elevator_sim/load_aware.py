@@ -42,7 +42,7 @@ from .replan import KEYS
 from .requests import RequestGenerator, boarding_draws
 
 LAMBDA = 0.005                  # 1/s, the better value of S17
-MUS = (0.5, 1.0, 2.0)           # seconds of W per second of route time
+MUS = (0.5, 1.0)               # s of W per s of route time; from pilots on seeds 11..15 (0.25 to 16 tried)
 
 
 def route_end(spec, position: float, stops, t: float) -> float:
