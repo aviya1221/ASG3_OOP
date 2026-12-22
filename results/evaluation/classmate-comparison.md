@@ -5,7 +5,7 @@ A classmate sent us the four files of one of their runs:
 - **Their generated request list:** 251 requests over about 30 minutes.
 - **Their output:** `output.csv` and a stop list.
 
-We ran our simulator on the same parameters and the same requests and compared the results with the same measuring code. This is the reference for ADR-6 in [doc 07](../../docs/07-allocation-method.md#adr-6-keep-the-direction-rule-instead-of-reordering-a-cars-stops) and for the comparison paragraph in [doc 11](../../docs/11-conclusion.md). The classmate's files are their work and are not stored in this repository.
+We ran our simulator on the same parameters and the same requests and compared the results with the same measuring code. This is the reference for ADR-6 in [doc 07](../../docs/07-allocation-method.md#adr-6-keep-the-direction-rule-instead-of-reordering-a-cars-stops) and for the comparison paragraph in [doc 11](../../docs/11-conclusion.md). The classmate's files are kept unchanged and without their name in [data/classmate/](../../data/classmate/README.md); `data/classmate/run-classmate.json` reruns our side.
 
 ## Setup
 
