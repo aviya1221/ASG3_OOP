@@ -231,6 +231,27 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **On the classmate building:** $W$ +3.7 % and a maximum of 795 s against 290 s.
 
   No passenger rides the wrong way, and the ride time goes down, but the floor wait goes up. Every new call can move a waiting passenger back again, and the cost $\Delta W$ has no term for how long a passenger has already waited, so a few passengers wait very long, and the cars then fall behind in the real runs. The estimate improves at each request, but the result does not. Neither whole-route re-planning nor free insertion positions under the rider rule recover the classmate's 11 %: their gain comes from carrying riders the wrong way, which we do not accept. The decision stands.
+- **Third experiment: reassignment and a long-wait penalty.** `app/elevator_sim/reassign.py` (PC only, not in the registry) tests two ideas from the literature, alone and together, on the same 80 runs and the classmate building ([reassign.md](../results/evaluation/reassign.md)). No passenger rides the wrong way in any run.
+  - **`reassign`:** Best Insertion as today, then every waiting passenger is offered again to all cars, still with the direction rule. A passenger moves only if the estimated $W$ goes down, and no longer once the car brakes for their floor ([KONE, "The Elevator Dispatching Problem"](https://sal.aalto.fi/publications/pdf-files/ejor2016_public.pdf)).
+  - **`replan_l<λ>`:** whole-route re-planning, with $\lambda \cdot \sum (\text{floor wait})^2$ added to the score of a route (as in patent US 7,475,757), so a passenger who has waited long is expensive to move back.
+  - **`both_l<λ>`:** the two together.
+
+  The table gives the change against `best_insertion`. $W$ is summed over the 40 runs of each load, and never includes the penalty. The maximum time is the range over the 4 scenarios.
+
+  | Method | $W$, 10 calls/min | $W$, 20 calls/min | Maximum time, 20 calls/min | $W$, classmate building |
+  |--------|------:|------:|------:|------:|
+  | `reassign` | -3.5 % | -7.1 % | +12 % to +52 % | -2.1 % |
+  | `replan`, $\lambda$ = 0.005 / s | -1.2 % | -2.2 % | -5 % to +18 % | +1.6 % |
+  | `replan`, $\lambda$ = 0.02 / s | -2.0 % | -0.8 % | -7 % to +4 % | +1.8 % |
+  | both, $\lambda$ = 0.005 / s | -4.0 % | -8.9 % | -21 % to -4 % | +4.2 % |
+  | both, $\lambda$ = 0.02 / s | -4.1 % | -7.2 % | -17 % to -9 % | +5.5 % |
+
+  - **Reassignment is what lowers $W$:** at 20 calls/min `reassign` is better than `best_insertion` in all 40 runs. Alone, it makes the longest trips longer, because a passenger can be moved more than once.
+  - **The penalty is what shortens the longest trips:** it removes most of the very long waits of `replan`, and together with reassignment both $W$ and the maximum time go down in all 4 scenarios at both loads ($\lambda$ = 0.005 / s).
+  - **The gain depends on the building:** on the classmate building (one run, 2 elevators) at most 2 passengers changed car in these runs, and every method with re-planning is worse than `best_insertion`.
+  - **Choice of $\lambda$:** the values were chosen in a pilot on two of the scenarios (seeds 1 and 2, which are also part of the 80 runs). There, 0.1 / s gave a higher $W$ than 0.005 / s in all 8 runs of the combined method, so it was left out.
+
+  The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment itself is not adopted here. Today every allocation is final (doc 05, constraint 7), and in a destination-dispatch system the passenger has already been shown a car. Adopting it needs a display that can announce a new car, a change to docs 02 and 05, and a new message to the ESP32, so it is a separate decision.
 
 ## Evaluation Plan
 

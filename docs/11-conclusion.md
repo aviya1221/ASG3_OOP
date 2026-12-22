@@ -67,6 +67,13 @@ The total waiting times and the other metrics are in [comparison.md](../results/
 
   Without passengers riding the wrong way, a better stop order did not lower $W$; it only let some passengers wait much longer, because each new call can move them back. Details: [replan.md](../results/evaluation/replan.md).
 
+  Finally we tested two ideas from the literature on the same runs, again with no passenger riding the wrong way: offering waiting passengers again to all cars on every new request (`reassign`), and a penalty on long floor waits when the route is re-planned.
+  - **Reassignment alone:** $W$ 3.5 % lower at 10 calls/min and 7.1 % lower at 20 calls/min, but the maximum times at 20 calls/min are 12 to 52 % longer.
+  - **Both together** (penalty weight 0.005 / s): $W$ 4.0 % and 8.9 % lower, and the maximum times are shorter in every scenario.
+  - **Classmate building:** $W$ 2.1 % lower with reassignment alone, but 4.2 % higher with both. This is one run with 2 elevators.
+
+  So a clearly lower total is possible without carrying anyone the wrong way, but the gain comes from changing the car, not from the stop order. It is not part of the delivered method, because a passenger who was already shown a car would have to be sent to another one (ADR-6). Details: [reassign.md](../results/evaluation/reassign.md).
+
 ### ESP32
 
 | Check | Result |
@@ -151,8 +158,8 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 
 ## Future Work
 
-- **Reassign waiting passengers.** Every allocation is final today. Allowing a change until the car arrives could close part of the gap to the lowest possible total.
-- **Bound how long a passenger can be moved back.** Re-planning the whole route did not help (ADR-6): with $\Delta W$ alone, a waiting passenger can be moved back by every new call. A limit on that, or a cost term for the time already waited, could make re-planning pay off without long waits.
+- **Reassign waiting passengers.** Every allocation is final today. In our experiment, allowing a change until the car brakes for the passenger's floor, together with a penalty on long waits, lowered $W$ by 8.9 % at 20 calls/min (ADR-6). Using it needs a display that can announce a new car, a new message to the ESP32, and a check that the board is fast enough.
+- **Tune the long-wait penalty.** We tried only a few weights, and on the classmate building re-planning was still worse than Best Insertion (ADR-6). More buildings would show when it pays off.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
 - **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
