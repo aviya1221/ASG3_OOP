@@ -159,7 +159,7 @@ The tests cover every class and every requirement; the test plan is in [docs/09-
 ```
 app/         PC side: request generator, simulator, allocation methods, 3D view
 firmware/    ESP32 allocation firmware and the WiFi link
-web/         browser simulator: the simulation engine in JavaScript and its tests (3D page planned)
+web/         browser simulator: 3D city page, the simulation engine in JavaScript and its tests; see web/README.md
 config/      simulation parameters and run files (JSON)
 schemas/     JSON schemas for the files in config/
 data/        request lists (CSV)
@@ -186,6 +186,6 @@ Start with [docs/README.md](docs/README.md) for the documents and [app/README.md
 
 ## License and Contact
 
-This is a course project (Introduction to Software Engineering, assignment 3). No open-source license has been chosen, so please ask before reusing the code. No third-party code is copied into the repository; the licenses of the libraries it uses are listed in [app/README.md](app/README.md) and [firmware/README.md](firmware/README.md).
+This is a course project (Introduction to Software Engineering, assignment 3). No open-source license has been chosen, so please ask before reusing the code. The only third-party code in the repository is three.js (MIT License) in `web/vendor/three/`; the licenses of all libraries are listed in [app/README.md](app/README.md), [firmware/README.md](firmware/README.md) and [web/README.md](web/README.md).
 
 Contact: Aviya Cohen, [@aviya1221](https://github.com/aviya1221) on GitHub, or open an issue in this repository.
