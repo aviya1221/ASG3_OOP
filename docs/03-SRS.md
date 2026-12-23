@@ -277,7 +277,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
 | REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Passed (S11b, on the board) |
 | REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
-| REQ-09 | UC-07 | SDD §2.10, SDD §2.11 | TC-053, TC-054, TC-055, TC-056 | Passed (S22) from a local web server; public page planned (S24) |
+| REQ-09 | UC-07 | SDD §2.10, SDD §2.11 | TC-053, TC-054, TC-055, TC-056, TC-059 | Passed (S22) from a local web server; public page planned (S24) |
 | REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
 | REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
 | REQ-12 | UC-01 | SDD §2.2 | TC-009 | Passed (S10) |
@@ -293,10 +293,10 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-23 | UC-01 | SDD §2.4 | TC-017 | Passed (S10) |
 | REQ-24 | UC-04 | SDD §2.4 | TC-018 | Passed (S10) |
 | REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019, TC-049 | Passed (S10) |
-| REQ-26 | UC-02, UC-07 | SDD §2.4 | TC-049, TC-050 | Passed (S20) in Python; browser in S23 |
-| REQ-27 | UC-01, UC-02, UC-07 | SDD §2.4 | TC-051, TC-052 | Passed (S20) in Python; browser in S23 |
-| REQ-28 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
-| REQ-29 | UC-07 | SDD §2.10 | TC-053, TC-054 | Engine passed (S21); control panel not built yet (S23) |
+| REQ-26 | UC-02, UC-07 | SDD §2.4, SDD §2.11 | TC-049, TC-050, TC-057, TC-059 | Passed (S20 in Python, S23 in the browser) |
+| REQ-27 | UC-01, UC-02, UC-07 | SDD §2.4, SDD §2.11 | TC-051, TC-052, TC-057, TC-059 | Passed (S20 in Python, S23 in the browser) |
+| REQ-28 | UC-07 | SDD §2.11 | TC-057, TC-058, TC-059 | Passed (S23) |
+| REQ-29 | UC-07 | SDD §2.10, SDD §2.11 | TC-053, TC-054, TC-057, TC-059 | Passed (S21 engine, S23 control panel) |
 | REQ-30 | UC-02 | SDD §2.3 | TC-020 | Passed (S10) |
 | REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Passed (S10) |
 | REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Passed (S10) |

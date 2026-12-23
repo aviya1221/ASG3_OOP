@@ -57,7 +57,7 @@ Plan: [PLAN-S19-S25.md](.claude/sessions/PLAN-S19-S25.md); one ROADMAP card per 
 - [x] S20: `weighted` method in Python, tuned and measured against `best_insertion`
 - [x] S21: JavaScript engine that gives the same results as Python
 - [x] S22: 3D city scene in the browser
-- [ ] S23: live control panel, presets and compare mode
+- [x] S23: live control panel, presets and compare mode
 - [ ] S24: publish the simulator on GitHub Pages
 - [ ] S25: `weighted` method on the ESP32, with 100 % parity
 

@@ -80,9 +80,9 @@ This document answers two questions: how the smart elevator allocation system is
 
 | Level | What it covers | How it runs | Test cases |
 |-------|----------------|-------------|------------|
-| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054, TC-055 |
+| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054, TC-055, TC-057, TC-058 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
-| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053, TC-056 |
+| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053, TC-056, TC-059 |
 | Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
 
 The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
@@ -135,6 +135,11 @@ The browser engine has its own unit tests in `web/test/engine.test.js`; the clas
 | `LiveTraffic` | Same calls for the same seed at any step size; rate, shares and draws of every profile; `set` during a run; wrong settings refused | TC-054 |
 | `World` | Pause; a long gap counts as 0.1 s; the picture rate does not change the events | TC-055 |
 | `BuildingSim` | Poses without jumps; doors between closed and open; counters add up; late work is dropped | TC-055 |
+| `City` | Traffic and settings act on the running engines; structure restarts one building; compare mode and back | TC-057 |
+| `SharedTraffic` | Every copy gets the same calls | TC-057 |
+| `LiveMetrics` | Figures equal those computed from the passengers; a retry keeps one wait; wrong-way count as in Python | TC-058 |
+| `OverloadDetector` | On when calls outrun the cars, off after the queue is gone, never at normal load | TC-058 |
+| `Panel` | Needs a browser: checked in TC-059. Its texts are tested in `web/test/panel.test.js` | TC-058, TC-059 |
 | `CityScene`, `Tower`, `Street` | Need a browser: checked in TC-056. Their places and light (`web/scene/layout.js`) are tested in `web/test/scene.test.js` | TC-055, TC-056 |
 
 ### Approach and Tools
@@ -177,7 +182,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 - HIL tests: the integration tests with `LoopbackTransport` pass; the firmware is flashed and answers `hello` with `ready`.
 
 **Exit criteria (testing is done when)**
-- Every test case TC-001..TC-054 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
+- Every test case TC-001..TC-059 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
 - Every `REQ` and `NFR` of [03-SRS.md](03-SRS.md) is verified by at least one passing test case (no Gap in the traceability matrix).
 - All Must requirements pass. A failing Should or Could requirement is allowed only when it is recorded with its reason.
 - Line coverage of the PC package is at least 80% (`pytest-cov`). The 3D rendering layer (drawing code under `View3D`) is excluded from the measurement (`omit` in `.coveragerc`) and is verified by TC-037 and TC-038 instead.
@@ -197,6 +202,8 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 | S11b | Firmware tests on the board (TC-040, TC-044, TC-045) |
 | S12 | 3D view tests during the demo preparation (TC-037, TC-038) |
 | S21 | Browser engine tests (TC-053, TC-054) |
+| S22 | City view tests (TC-055, TC-056) |
+| S23 | Control panel and compare mode tests (TC-057..TC-059) |
 | S13 | Results and any failed or skipped tests reported in the conclusion |
 
 **Roles**
@@ -629,3 +636,27 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Input data:** `?buildings=4&floors=20&cars=4&rate=10&hour=10` and `hour=21`.
 - **Expected result:** no error in the browser console; at least 30 frames per second in every measurement; the camera goes to the clicked building and back to the street; the other buildings go on and graphics memory does not grow; no control covers another on the small screen.
 - **Result (S22):** passed; 60.0 frames per second in all three measurements, slowest frame 20.9 ms ([web/README.md](../web/README.md)). A real phone was not tested.
+
+### TC-057: Panel settings and compare mode
+- **Verifies:** REQ-26, REQ-27, REQ-28, REQ-29, UC-07
+- **Preconditions:** Node.js 22; no browser.
+- **Steps:** 1. Run 3 buildings for 200 s; give one building the Smooth ride preset, evening traffic and another rate; run on. 2. Change the floors of one building, set the same value again, then change the number of buildings. 3. Compare 3 copies of a building for 600 s and change the traffic on the way; leave one frame without time; change the preset of one copy; go to 4 copies; leave the compare mode. 4. Read the full-day traffic for every quarter of an hour. 5. Write all settings to a link and read them back; read a broken link. 6. Look up each preset by its weights.
+- **Input data:** 12 to 30 calls per minute; 3 buildings, then 2.
+- **Expected result:** step 1: the same engines go on, only the chosen building has the new values, earlier passengers keep their car. Step 2: only the changed building restarts, and the same value restarts nothing. Step 3: all copies have the same passengers and the same clock, the detour switch off gives 0 wrong-way riders, a preset change restarts nothing, 4 copies have 4 different presets, and the street goes on from where it stopped. Step 4: all 4 profiles appear. Step 5: the same settings; the broken link gives values inside the limits. Step 6: every preset is found; 1 / 1 with detours is Balanced.
+- **Result (S23):** passed (`web/test/panel.test.js`).
+
+### TC-058: Live figures, overload sign and explanations
+- **Verifies:** REQ-28, UC-07
+- **Preconditions:** Node.js 22; no browser; `results/evaluation/weighted.md`.
+- **Steps:** 1. Run 3 presets for 900 s and compute W, mean, floor wait, ride and maximum again from the passengers; let everyone arrive and count the wrong-way riders as `reorder.py` does. 2. Do the same for a car of 2 persons, where passengers press again. 3. Run 2 cars and 14 floors with 6 and with 22 calls per minute, then stop the calls. 4. Compare the texts of both languages. 5. Compute the percentages in the preset texts again from the results file.
+- **Input data:** 6 to 22 calls per minute, seeds 1, 2 and 4.
+- **Expected result:** steps 1 and 2: the same figures within 1e-6 s and the same count. Step 3: no sign at 6; a sign at 22, which goes off after the queue is gone. Step 4: no text is missing. Step 5: the same numbers.
+- **Result (S23):** passed (`web/test/panel.test.js`).
+
+### TC-059: The control panel in a browser
+- **Verifies:** REQ-09, REQ-26, REQ-27, REQ-28, REQ-29, UC-07
+- **Preconditions:** `web/` served by a local web server; Chrome with WebGL 2.
+- **Steps:** 1. Use every control of the panel while the simulation runs: preset, weights, switch, rate, traffic, hour, floors, cars, number of buildings, pause. 2. Start compare mode, use 3 copies, change the preset of copy B, change the language. 3. Open the address of the page again. 4. Enter and leave compare mode 6 times. 5. Open a building with 2 cars and 40 calls per minute. 6. Open the page at 390 × 844 with the panel and compare mode. 7. Measure the frame rate for 8 s with 4 copies.
+- **Input data:** the default street; `?b=14_2_noon_40_0.5_0.5_1&speed=32`; 4 copies of 20 floors × 4 cars and of 60 floors × 8 cars.
+- **Expected result:** no error in the browser console; only a change of floors or cars restarts a building, and the camera stays on it; pause stops the clock; the table names the preset of each copy; step 3 gives the same settings; step 4 leaves no graphics memory behind; step 5 shows the overload sign; step 6: no control covers another; step 7: at least 30 frames per second.
+- **Result (S23):** passed in headless Chrome 158; 60.0 frames per second in both compare scenes, slowest frame 19.2 ms. Headless Chrome blocks the clipboard, so "Copy a link" was seen only with its fallback text. A real phone was not tested.
