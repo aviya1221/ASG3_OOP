@@ -35,6 +35,7 @@ BLE/WiFi link, malformed JSON).
 |-------|------|------|
 | Passenger | Person (simulated through the request list) | Reach the target floor with the shortest waiting time |
 | Researcher (operator) | Person | Prepare scenarios, run simulations, compare allocation methods, watch the 3D view |
+| Visitor | Person | Open the browser simulator from a link, change the settings and see the effect on the waiting time |
 | PC simulator | System (towards the ESP32) | Get an allocation from the ESP32 for each request in hardware-in-the-loop mode |
 
 ## Use-Case Diagram
@@ -43,6 +44,7 @@ BLE/WiFi link, malformed JSON).
 flowchart LR
     P([Passenger])
     R([Researcher])
+    V([Visitor])
     PC([PC simulator])
     subgraph S[Smart elevator allocation system]
         UC01((UC-01 Request an elevator by destination floor))
@@ -51,20 +53,23 @@ flowchart LR
         UC04((UC-04 Compare allocation methods))
         UC05((UC-05 Allocate a request on the ESP32))
         UC06((UC-06 Watch a run in the 3D view))
+        UC07((UC-07 Explore the allocation in the browser))
     end
     P --- UC01
     R --- UC02
     R --- UC03
     R --- UC04
     R --- UC06
+    V --- UC07
     PC --- UC05
     UC04 -. include .-> UC02
     UC02 -. include .-> UC01
     UC05 -. extend .-> UC01
     UC06 -. extend .-> UC02
+    UC07 -. include .-> UC01
 ```
 
-UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes through UC-01; in hardware-in-the-loop mode UC-05 extends the allocation step of UC-01; UC-06 extends UC-02 when the 3D view is open.
+UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes through UC-01; in hardware-in-the-loop mode UC-05 extends the allocation step of UC-01; UC-06 extends UC-02 when the 3D view is open; every request in the browser simulator (UC-07) also goes through UC-01.
 
 ## Use Cases
 
@@ -91,13 +96,13 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** Either the request is rejected with a logged reason, or it is assigned to exactly one elevator and the passenger's waiting time is recorded.
 
-**Covers:** REQ-10, REQ-11, REQ-12, REQ-13, REQ-15, REQ-16, REQ-17, REQ-18, REQ-20, REQ-21, REQ-22, REQ-23, REQ-32, REQ-34, REQ-35, REQ-38
+**Covers:** REQ-10, REQ-11, REQ-12, REQ-13, REQ-15, REQ-16, REQ-17, REQ-18, REQ-20, REQ-21, REQ-22, REQ-23, REQ-27, REQ-32, REQ-34, REQ-35, REQ-38
 
 ### UC-02: Run a building simulation from a parameters JSON and a request list
 
 **Actor:** Researcher.
 
-**Preconditions:** A simulation JSON and a request list file exist; the allocation method and the mode (PC-only or hardware-in-the-loop) are chosen in the run configuration.
+**Preconditions:** A simulation JSON and a request list file exist; the allocation method and the mode (PC-only or hardware-in-the-loop) are chosen in the run configuration. The weights and the detour switch are optional settings of the same file.
 
 **Main success flow:**
 1. The researcher starts a run with the simulation JSON, the request list and the run configuration.
@@ -117,7 +122,7 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Postconditions:** The output file and the waiting-time report exist in `results/`, or the run stopped with an error message that names the cause.
 
-**Covers:** REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-08, REQ-14, REQ-30, REQ-31, REQ-33, REQ-36, REQ-37, REQ-40, REQ-41, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, NFR-02, NFR-05, NFR-06, NFR-08
+**Covers:** REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-08, REQ-14, REQ-26, REQ-27, REQ-30, REQ-31, REQ-33, REQ-36, REQ-37, REQ-40, REQ-41, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, NFR-02, NFR-05, NFR-06, NFR-08
 
 ### UC-03: Generate a time-based request list from the simulation JSON
 
@@ -201,6 +206,30 @@ UC-04 includes UC-02 once per method and scenario; every request in UC-02 goes t
 
 **Covers:** REQ-56, REQ-57, REQ-59, NFR-07
 
+### UC-07: Explore the allocation in the browser simulator
+
+**Actor:** Visitor.
+
+**Preconditions:** The browser simulator is published as a web page; the visitor has its link and a browser that supports WebGL.
+
+**Main success flow:**
+1. The visitor opens the link.
+2. The system starts a run with the Balanced preset and shows the buildings, the cars and the waiting passengers in 3D.
+3. The visitor chooses a preset, moves a weight slider or changes the detour switch.
+4. The system uses the new setting for every request that arrives from then on, without restarting the run.
+5. The visitor turns on the comparison of two settings.
+6. The system runs the same building and the same passengers side by side, one copy per setting, and shows for each copy the total waiting time without weights, the average, the floor wait, the travel time, the maximum and the number of passengers carried away from their target floor.
+
+**Alternative flows:**
+- 2a. The browser does not support WebGL: the system shows a message that names the missing feature and does not start the run.
+- 3a. The visitor turns the detour switch off while a passenger is on a detour: planned stops stay as they are, and the direction rule applies to every request that arrives from then on.
+- 3b. The visitor changes the number of floors or elevators of a building: the system restarts that building only.
+- 4a. Requests arrive faster than the cars can serve them, so the queue keeps growing: the system shows an overload sign.
+
+**Postconditions:** The visitor has seen the waiting times of the chosen settings; nothing is stored on a server.
+
+**Covers:** REQ-09, REQ-26, REQ-27, REQ-28, REQ-29, NFR-10
+
 ## Activity Diagrams
 
 **Request life cycle (UC-01 with UC-05):**
@@ -271,3 +300,7 @@ flowchart TD
   - Given a run with the 3D view open,
   - When a passenger is allocated,
   - Then the view marks that passenger with the elevator ID.
+- **As a visitor**, I want to change how much the floor wait and the time in the car count so that I can see what each choice costs the passengers.
+  - Given a browser run with the Balanced preset,
+  - When I choose the Smooth ride preset during the run,
+  - Then the run continues without a restart, and no passenger who calls after the change is carried away from the target floor.

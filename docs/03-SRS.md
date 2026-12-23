@@ -51,9 +51,9 @@ docs/05-optimization-problem.md and docs/07-allocation-method.md.
 
 **Purpose.** This document states what the smart elevator allocation system must do, in testable statements. It is written for the developer, the tester and the client (the course lecturer). It says what the system does, not how: the formal problem is in [05-optimization-problem.md](05-optimization-problem.md), the design in [06-design.md](06-design.md) and the allocation algorithm in [07-allocation-method.md](07-allocation-method.md).
 
-**Scope.** The system allocates an elevator to every destination-dispatch call in a multi-story building, online, with the goal of minimizing the total waiting time. It has three layers: a PC building simulator with a request generator, output log and 3D view; the allocation method; and an ESP32 microcontroller that runs the allocation and talks to the PC over BLE or WiFi. Each requirement traces to a deliverable `D-n` in [02-SoW.md](02-SoW.md). Physical sensors are out of scope (SoW, Out of Scope), so no requirement depends on sensor data.
+**Scope.** The system allocates an elevator to every destination-dispatch call in a multi-story building, online, with the goal of minimizing the total waiting time. It has three layers: a PC building simulator with a request generator, output log and 3D view; the allocation method; and an ESP32 microcontroller that runs the allocation and talks to the PC over BLE or WiFi. A browser simulator shows the same allocation in 3D with live controls. Each requirement traces to a deliverable `D-n` in [02-SoW.md](02-SoW.md). Physical sensors are out of scope (SoW, Out of Scope), so no requirement depends on sensor data.
 
-**Definitions.** The full list is in the Data Dictionary appendix. The key term is **waiting time**: for one passenger, the time from the call until the passenger reaches the target floor. The objective of the system is the total waiting time over all passengers.
+**Definitions.** The full list is in the Data Dictionary appendix. The key term is **waiting time**: for one passenger, the time from the call until the passenger reaches the target floor. The objective of the system is the total waiting time over all passengers, where a second at the floor and a second in the car count the same. The weights of REQ-26 are an operating setting that the allocation uses to choose a car and a stop order; every reported waiting time (REQ-52 to REQ-55) is without weights.
 
 **References.**
 - Ex3 assignment brief: End-to-End design of a smart elevator system (problem statement, features, To Do 1-12).
@@ -63,14 +63,15 @@ docs/05-optimization-problem.md and docs/07-allocation-method.md.
 
 ## Overall Description
 
-**Product perspective.** A self-contained system made of a PC application (simulator, request generator, allocation methods, output writer, 3D view) and ESP32 firmware (allocation method plus the BLE/WiFi link). In PC-only mode the PC makes every allocation; in hardware-in-the-loop mode the PC sends each request to the ESP32 and uses the elevator it returns.
+**Product perspective.** A self-contained system made of a PC application (simulator, request generator, allocation methods, output writer, 3D view) and ESP32 firmware (allocation method plus the BLE/WiFi link). In PC-only mode the PC makes every allocation; in hardware-in-the-loop mode the PC sends each request to the ESP32 and uses the elevator it returns. The browser simulator is a static web page with its own copy of the simulation engine; it needs neither the PC application nor the ESP32.
 
 **User classes.**
 - **Passenger**: calls an elevator by entering the source and target floors. Passengers are simulated: they come from the request list.
 - **Researcher (operator)**: prepares the simulation JSON and the run file, generates request lists, runs simulations, compares allocation methods and watches the 3D view.
+- **Visitor**: opens the browser simulator from a link, changes the settings and watches the effect, without installing anything.
 - **PC simulator** (towards the ESP32): sends requests to the ESP32 and receives allocations.
 
-**Operating environment.** A PC (Windows, macOS or Linux) with Python 3.13 for the simulator and the 3D view; an ESP32 development board connected to the PC over BLE or WiFi for hardware-in-the-loop runs.
+**Operating environment.** A PC (Windows, macOS or Linux) with Python 3.13 for the simulator and the 3D view; an ESP32 development board connected to the PC over BLE or WiFi for hardware-in-the-loop runs; a web browser with WebGL on a computer or a phone for the browser simulator.
 
 **Constraints.**
 - Building and elevator parameters use the JSON schema agreed through the class (brief, To Do 6); settings the class schema has no place for (generator, time step, allocation method, ESP32 link) go in a separate run file.
@@ -101,6 +102,7 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | REQ-06 | The system shall run in PC-only mode, in which the PC makes every allocation. | D-5 | Must |
 | REQ-07 | The system shall run in hardware-in-the-loop mode, in which the ESP32 makes every allocation. | D-6 | Must |
 | REQ-08 | The system shall let the user choose the allocation method of a run in the run configuration. | D-3 | Must |
+| REQ-09 | The system shall run the building simulation in a web browser from a static web page, without the PC application. | D-8 | Should |
 
 #### F1: Destination Dispatch Requests (`REQ-10` .. `REQ-19`)
 
@@ -126,6 +128,12 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | REQ-23 | The system shall return the same elevator for the same request in the same elevator state. | D-3 | Must |
 | REQ-24 | The system shall provide at least 1 baseline allocation method. | D-3 | Must |
 | REQ-25 | The system shall provide a proposed allocation method whose objective is the total waiting time defined in `05-optimization-problem.md`. | D-3 | Must |
+| REQ-26 | The system shall let the user set two weights of a run, one for the floor wait plus one for the time in the car, each from 0.1 to 1. | D-3 | Should |
+| REQ-27 | The system shall apply the direction rule of `05-optimization-problem.md` (constraint 7) to every car when the detour switch of the run is off. | D-3 | Should |
+| REQ-28 | The system shall offer 4 presets in the browser simulator, each of which sets both weights plus the detour switch: Balanced, Clear the lobby, Smooth ride, Classic. | D-8 | Should |
+| REQ-29 | The system shall apply a change of a weight or of the detour switch, made during a browser run, to every request that arrives after the change, without restarting the run. | D-8 | Should |
+
+With the detour switch on, a car may carry a passenger on board away from the target floor for a while. Allocations stay final in both positions of the switch (REQ-21). The preset values are in [07-allocation-method.md](07-allocation-method.md), section Decisions.
 
 #### F3: Simulation Engine (`REQ-30` .. `REQ-39`)
 
@@ -195,6 +203,7 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | Output file | Simulator → researcher | Request-list columns plus `elevator_id,event,floor`: `ASSIGN`, `PICKUP` and `DROPOFF` rows per request | [08-data-formats.md](08-data-formats.md) |
 | Run summary | Simulator → researcher | Seed, allocation method, `retry_of` links, waiting-time metrics | [08-data-formats.md](08-data-formats.md) |
 | 3D view | Simulator → researcher | Building, cars, waiting passengers, allocations | [06-design.md](06-design.md) |
+| Browser control panel | Visitor → browser simulator | Buildings, traffic, weights, detour switch, presets | [06-design.md](06-design.md) (added with the browser simulator) |
 | PC ↔ ESP32 messages | PC → ESP32: request plus elevator state; ESP32 → PC: elevator ID | BLE or WiFi messages | [06-design.md](06-design.md) |
 
 ### Non-Functional Requirements
@@ -210,6 +219,7 @@ Each row gives the SoW deliverable it comes from and its MoSCoW priority (Must /
 | NFR-07 | The 3D view shall redraw at least 20 times per second for a building of up to 20 floors with up to 4 elevators. | D-5 | Could |
 | NFR-08 | The PC software shall run on Python 3.13 using only the packages listed in the project's requirements file. | D-5 | Should |
 | NFR-09 | In every scenario and load of the evaluation plan in `07-allocation-method.md`, the proposed method's mean total waiting time over the paired seeds shall be at least 4% below that of the `nearest_car` baseline. | D-3 | Should |
+| NFR-10 | For the same building, request list, boarding draws, weights, detour switch, the browser simulator shall choose the same elevator as the Python simulator for 100% of the requests, with every event time within 0.000001 s. | D-8 | Should |
 
 NFR-06, NFR-07 and NFR-08 were reviewed against the measured runs (S10b) and kept unchanged: 1,028 requests in at most 3.3 s (limit 60 s), 27.6 redraws per second (limit 20), Python 3.13.15. These three measure software speed, not passenger waiting time; the waiting-time objective is defined in [05-optimization-problem.md](05-optimization-problem.md). NFR-09 is the one quality target on waiting time: the smallest gain measured over the 8 scenario × load cells is 4.4% (inter_floor, 20 calls / min), so it fixes the measured level as the floor a later change of the method must not fall below.
 
@@ -237,6 +247,10 @@ See [04-use-cases.md](04-use-cases.md).
 | Waiting time | Arrival time minus the original call time (includes riding time) | Seconds |
 | Total waiting time | Sum of the waiting times of all passengers of a run (the objective) | Seconds |
 | Travel time | Arrival time minus pickup time (the part of the waiting time spent in the car) | Seconds |
+| Floor wait | Pickup time minus the original call time (the part of the waiting time spent at the source floor) | Seconds |
+| Floor weight, cabin weight | How much one second of floor wait and one second of travel time count when the allocation compares choices; only their ratio matters | Number from 0.1 to 1 |
+| Detour switch | Whether a car may carry a passenger on board away from the target floor for a while; off means the direction rule applies | On / off |
+| Preset | A named setting of both weights and the detour switch | Name |
 | Capacity | Limits of one car: maximum persons (`max_persons`) and maximum load (`max_weight_kg`, each passenger counted at the run file's passenger weight) | Passengers, kg |
 | Elevator state | Floor, direction, load and assigned stops of one elevator at a given time | Record |
 | `retry_of` | Link from a retry request to the request it repeats after a full car, written in the run summary | Request ID |
@@ -247,10 +261,11 @@ See [04-use-cases.md](04-use-cases.md).
 | Up-peak / down-peak / inter-floor | Traffic patterns: mostly from the lobby / mostly to the lobby / between all floors | `generator.profile` in the run file |
 | PC-only mode | Run in which the PC makes every allocation | Run setting |
 | Hardware-in-the-loop mode | Run in which the ESP32 makes every allocation | Run setting |
+| Browser simulator | The simulation engine and a 3D view as a static web page | Web page (`web/`) |
 
 ### Traceability Matrix
 
-Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md).
+Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md). REQ-09, REQ-26 to REQ-29 and NFR-10 were added in S19 and are not built yet: "Not yet tested" names the card that builds and tests them.
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
@@ -262,6 +277,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
 | REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Passed (S11b, on the board) |
 | REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
+| REQ-09 | UC-07 | Planned (S21, S22) | — | Not yet tested (S21, S22) |
 | REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
 | REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
 | REQ-12 | UC-01 | SDD §2.2 | TC-009 | Passed (S10) |
@@ -277,6 +293,10 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-23 | UC-01 | SDD §2.4 | TC-017 | Passed (S10) |
 | REQ-24 | UC-04 | SDD §2.4 | TC-018 | Passed (S10) |
 | REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019 | Passed (S10) |
+| REQ-26 | UC-02, UC-07 | Planned (S20) | — | Not yet tested (S20) |
+| REQ-27 | UC-01, UC-02, UC-07 | Planned (S20) | — | Not yet tested (S20) |
+| REQ-28 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
+| REQ-29 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
 | REQ-30 | UC-02 | SDD §2.3 | TC-020 | Passed (S10) |
 | REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Passed (S10) |
 | REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Passed (S10) |
@@ -323,3 +343,4 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
 | NFR-08 | UC-02 | SDD §2.1 | TC-047 | Passed (S10) |
 | NFR-09 | UC-04 | SDD §2.4 | TC-019 | Passed (S10) |
+| NFR-10 | UC-07 | Planned (S21) | — | Not yet tested (S21) |
