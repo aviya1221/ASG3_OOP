@@ -97,7 +97,7 @@ where $\pi(k)$ is the position of old stop $k$ in the new route. The first term 
 
 $$e(r) = \operatorname*{arg\,min}_{e \in E_r} \Delta W_e(r), \qquad E_r = \{e : s_r, d_r \in F_e,\ \hat\ell^{\,\prime}_{k^{on}_r} \le C^{eff}_e\}$$
 
-with $C^{eff}_e = \min\big(C_e, \lfloor W_e / w \rfloor\big)$ the capacity in persons and $\hat\ell'_{k^{on}_r}$ the predicted load after $r$ boards. If $E_r$ is empty, the minimum is taken over all cars that serve $s_r$ and $d_r$. Waiting and riding time have weight 1 each, as in doc 05; there is no fairness term (ADR-3).
+with $C^{eff}_e = \min\big(C_e, \lfloor W_e / w \rfloor\big)$ the capacity in persons and $\hat\ell'_{k^{on}_r}$ the predicted load after $r$ boards. If $E_r$ is empty, the minimum is taken over all cars that serve $s_r$ and $d_r$. Waiting and riding time have weight 1 each, as in doc 05; there is no fairness term (ADR-3). Different weights and routes with detours are decided in ADR-7; `best_insertion` as described here does not use them.
 
 ## Pseudocode
 
@@ -202,6 +202,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 ### ADR-6: Keep the direction rule instead of reordering a car's stops
 
+- **Status.** The decision to forbid detours is superseded by ADR-7 (2026-12-23), after the client's clarification. The text below is kept as written at the time, because its experiments are the evidence ADR-7 builds on. `best_insertion` still follows the direction rule.
 - **Context.** The brief fixes the objective but not how a car orders its stops. There are two ways to lower $W$ through the stop order $\sigma_e$ (doc 05):
   - **Keep the direction rule** (doc 05, constraint 7) and only insert new stops.
   - **Reorder the stops** so that waiting passengers are picked up sooner, even if a passenger on board is carried away from the target floor first.
@@ -251,7 +252,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **The gain depends on the building:** on the classmate building (one run, 2 elevators) at most 2 passengers changed car in these runs, and every method with re-planning is worse than `best_insertion`.
   - **Choice of $\lambda$:** the values were chosen in a pilot on two of the scenarios (seeds 1 and 2, which are also part of the 80 runs). There, 0.1 / s gave a higher $W$ than 0.005 / s in all 8 runs of the combined method, so it was left out.
 
-  The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment is rejected (team decision): once a passenger has been given a car, it does not change. Every allocation is final (doc 05, constraint 7), because in a destination-dispatch system the passenger has already been shown the car and may be walking to it. The `reassign` and `both` rows therefore only show what this promise costs in $W$. The penalty alone keeps the promise, but it gains only 1 to 2 % and is worse on the classmate building, so `best_insertion` stays the method.
+  The direction rule stands: this gain does not need passengers riding the wrong way. Reassignment is rejected (team decision): once a passenger has been given a car, it does not change. Every allocation is final (doc 05, constraint 2), because in a destination-dispatch system the passenger has already been shown the car and may be walking to it. The `reassign` and `both` rows therefore only show what this promise costs in $W$. The penalty alone keeps the promise, but it gains only 1 to 2 % and is worse on the classmate building, so `best_insertion` stays the method.
 
 - **Fourth experiment: a price for the work left to the car.** `app/elevator_sim/load_aware.py` (PC only, not in the registry) keeps every allocation final and the direction rule. $\Delta W$ counts only the passengers already known, but a longer route also delays later calls. The cost becomes $\Delta W_e(r) + \mu \cdot (R'_e - R_e)$, where $R_e$ and $R'_e$ are the car's remaining route time without and with $r$, until the doors close after its last stop ([load-aware.md](../results/evaluation/load-aware.md)).
   - **`load_m<μ>`:** Best Insertion with this cost.
@@ -273,6 +274,37 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **Floor ranges:** the building file sets which floors a car serves, not the method. On the classmate building 139 of the 251 requests can only use E1, so the price has almost nothing to choose ($W$ 0.0 % and +0.3 %). As a what-if, with both cars serving every floor, `best_insertion` goes from 25,473 s to 21,020 s (-17.5 %) and `load` with $\mu$ = 1 to 19,362 s. These what-if values cannot be compared with the classmate's result, which was made with the ranges.
 
   `best_insertion` stays the method. The price is the first change that lowers $W$ and the maximum times at the heavy load while keeping both promises (final allocation, no ride the wrong way), but it needs a tuned weight, makes light up-peak worse, and would have to be added to the firmware too. Adopting it would be a separate decision.
+
+### ADR-7: Weights for the floor wait and the ride, and detours allowed as an option
+
+- **Status.** Accepted as the design of the next method, `weighted`; not built or measured yet. It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. `best_insertion` stays the official method until the condition under "Adoption" is met.
+- **Context.** ADR-6 kept the direction rule as a comfort promise and accepted a higher $W$ for it. The client has since made clear that the official goal is the smallest $W$, also at the expense of the passenger in the car. The rule is our own addition, not part of the brief, so it can no longer be a fixed constraint. Buildings still differ in what they prefer: an office lobby in the morning needs short queues, a hospital needs calm rides.
+- **Decision.**
+  - **Two weights,** $P_{floor}$ and $P_{cabin}$, each from 0.1 to 1, score the floor wait and the time in the car (doc 05, "Weights as an operating preference"). The default is 0.5 / 0.5, which is exactly the official goal $W$. They are normalized to sum to 2.
+  - **The direction rule becomes a switch** (`allow_detour`, doc 05 constraint 7). The default is on: a car may carry a passenger away from the target floor for a while if this lowers the score.
+  - **A price for the car's remaining route time** ($\mu$, fourth experiment of ADR-6) is part of the score, because dropping the rule alone raised $W$ in most scenarios at the heavy load.
+  - **Allocations stay final** (REQ-21): a passenger never changes car.
+  - **$W$ is always reported without weights,** so runs with different settings can be compared.
+- **Presets.** Four named settings cover the usual cases. The values are a starting point; the tuning runs fix them.
+
+  | Preset | $P_{floor}$ | $P_{cabin}$ | Detours | In practice |
+  |--------|---:|---:|---------|-------------|
+  | Balanced (official, default) | 0.5 | 0.5 | allowed | Every second counts the same; aims at the lowest total for everyone |
+  | Clear the lobby | 1 | 0.4 | allowed | Morning in an office building: passengers are picked up sooner, rides get longer |
+  | Smooth ride | 0.4 | 1 | not allowed | Hotel or hospital: whoever is in the car travels straight toward the target floor |
+  | Classic | 0.5 | 0.5 | not allowed | The familiar behaviour of an elevator, close to `best_insertion` |
+
+- **Alternatives.**
+  - **Keep ADR-6:** no passenger rides the wrong way, but the design then forbids routes that the official goal prefers.
+  - **Always allow detours, without a switch:** simpler, but a building where comfort matters more could not use the system.
+  - **One slider for the ratio:** mathematically enough, since only the ratio matters. Two sliders were chosen because each one has a direct meaning for the user.
+  - **Reassign waiting passengers:** the largest measured gain in ADR-6, but it breaks the promise that an allocation is final, so it stays rejected.
+- **Consequences.**
+  - **Comfort:** with detours on, some passengers ride the wrong way for a while. Their number and the maximum waiting time are reported next to $W$.
+  - **No gain is promised:** in the first experiment of ADR-6, free insertion positions lowered $W$ by 1 to 2.5 % at 10 calls/min but raised it in most scenarios at 20 calls/min. Whether the price $\mu$ changes this is an open question for the measurements.
+  - **Data:** the weighted score needs only the numbers of passengers who board and leave at each stop, which the `alloc` message already carries (ADR-4).
+  - **More work per request:** the search covers insertion positions, not only cars. The bound is checked when the method is built and again before it goes to the ESP32, which stays on `best_insertion` until then.
+- **Adoption.** `weighted` with the Balanced preset becomes the official method only if its $W$ is below that of `best_insertion` at both loads of the evaluation plan, with $\mu$ tuned on seeds other than 1 to 10. If detours do not help, the result is reported, whole-route re-planning without the direction rule is tried, and the team decides again.
 
 ## Evaluation Plan
 

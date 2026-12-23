@@ -129,7 +129,7 @@ Total expected effort: about 114 hours for M1 to M3, the original plan, and abou
 | R-5 | The 3D GUI takes much more time than planned. | Medium | Medium | Build the GUI on top of the output log, after the simulator works; keep a 2D view as a fallback. |
 | R-6 | The proposed method does not improve on the baseline. | Medium | Low | Report the measured results honestly in the conclusion and explain why. |
 | R-7 | Time is short near exams and other deadlines, and there is no teammate to share the load. | High | Medium | Work in small cards with one topic each; finish M1 early; keep TODO.md current. |
-| R-8 | Allowing detours raises the total waiting time instead of lowering it, as in most heavy-load runs of an earlier experiment. | Medium | Medium | Measure before adopting: the method becomes the official one only if its total waiting time is below that of `best_insertion` at both loads; otherwise `best_insertion` stays and the result is reported. |
+| R-8 | Allowing detours raises the total waiting time instead of lowering it, as in most heavy-load scenarios of an earlier experiment. | Medium | Medium | Measure before adopting: the method becomes the official one only if its total waiting time is below that of `best_insertion` at both loads; otherwise `best_insertion` stays and the result is reported. |
 | R-9 | The browser simulator (JavaScript) and the Python simulator give different results. | Medium | High | Export the requests, boarding draws and expected events from Python, and compare every allocation and event time in an automated test. |
 
 ### Roles (RACI)
