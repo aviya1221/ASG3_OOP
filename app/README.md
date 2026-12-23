@@ -37,12 +37,12 @@ A run reads the run file and the contract config it names, generates the request
 
 ```bash
 py -3.13 -m venv .venv && .venv/Scripts/python -m pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest                       # all tests (TC-001..TC-052 of docs/09-STP-STD.md)
+.venv/Scripts/python -m pytest                       # all tests (TC-001..TC-054 of docs/09-STP-STD.md)
 .venv/Scripts/python -m pytest -m "not slow" --cov   # quick run with line coverage (3D view omitted)
 .venv/Scripts/python -m app.elevator_sim.batch config/run.json --jobs 6   # evaluation plan of docs/07: 320 runs, about 4 min
 ```
 
-Tests live in `tests/unit`, `tests/integration` and `tests/system`, with the `B1` / `B2` buildings in `tests/fixtures/`. The batch writes `results/evaluation/runs.json` (one summary per run) and `results/evaluation/comparison.md`; TC-019 and TC-036 read them. Board cases (S11) and 3D-view demonstrations (S12) are listed as skipped.
+Tests live in `tests/unit`, `tests/integration` and `tests/system`, with the `B1` / `B2` buildings in `tests/fixtures/`. The batch writes `results/evaluation/runs.json` (one summary per run) and `results/evaluation/comparison.md`; TC-019 and TC-036 read them. The browser engine (`web/engine/`) is tested with Node.js 22 or newer: `node --test "web/test/*.test.js"`. `pytest` runs these tests too and skips them without Node.js. After a change in the simulator or in an allocation method, change the JavaScript port as well and write the parity cases again with `python -m app.elevator_sim.export_web`. Board cases (S11) and 3D-view demonstrations (S12) are listed as skipped.
 
 ## Structure
 
@@ -63,6 +63,7 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `run.py`, `__main__.py` | §2.1 Run Controller | `RunController`, command line |
 | `batch.py` | §2.1 Run Controller (`run_batch`) | evaluation batch and comparison table |
 | `link.py` | §2.6 ESP32 Link Client, PC copy of §2.9 | `LinkClient`, `WifiTransport`, `LoopbackTransport`, `ProcessTransport`, `AllocationService` |
+| `export_web.py` | NFR-10 check (TC-053) | writes the runs that the browser engine must repeat |
 | `parity.py` | NFR-03 check (TC-040) | PC-only vs. HIL run; every decision of the evaluation scenarios |
 | `reorder.py` | experiment of doc 07 ADR-6 (PC only, not in the registry) | `ReorderAllocator` (`reorder_bounded`, `reorder_free`): free insertion positions instead of the direction rule |
 | `replan.py`, `reassign.py`, `load_aware.py` | experiments of doc 07 ADR-6 (PC only, not in the registry) | `ReplanAllocator`, `PenaltyReplanAllocator`, `ReassignEngine`, `LoadAwareAllocator`: whole-route re-planning, reassignment, a price for the route time |

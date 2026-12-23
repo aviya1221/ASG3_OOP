@@ -67,6 +67,7 @@ This document answers two questions: how the smart elevator allocation system is
 | Output and metrics | Output CSV, run summary, waiting-time metrics, comparison table | SDD §2.7 |
 | 3D view | Car positions, allocation display, frame rate, closing the window | SDD §2.8 |
 | ESP32 firmware | Allocation on the board, same answer as the PC, memory, no reset | SDD §2.9 |
+| Browser engine | Same allocations and event times as Python, live traffic, changes during a run | SDD §2.10 |
 | Data files | `data/requests/**/*.csv`, `results/**/*.csv`, `config/*.json` | [08-data-formats.md](08-data-formats.md) |
 
 **Not under test**
@@ -78,9 +79,9 @@ This document answers two questions: how the smart elevator allocation system is
 
 | Level | What it covers | How it runs | Test cases |
 |-------|----------------|-------------|------------|
-| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052 |
+| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
-| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047 |
+| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053 |
 | Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
 
 The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
@@ -125,6 +126,13 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `LoopbackTransport` | Passes each line to `AllocationService.handle_line` and returns its answer, so link tests need no board | TC-039, TC-041 |
 | `AllocationService` | `handle_line` answers `hello`, `alloc` and malformed lines with `ready`, `result` and `error`; answers `error` with reason `too_long` for an oversized line | TC-039, TC-043 |
 
+The browser engine has its own unit tests in `web/test/engine.test.js`; the classes it ports from Python are also covered by the replayed runs of TC-053.
+
+| Class (JavaScript) | Unit tests check | Related TC |
+|-------|------------------|------------|
+| `WebSimulationEngine` (`SimulationEngine` in `web/engine/engine.js`) | `setAllocator` changes only later requests and no planned stop; every passenger arrives in the allocated car; capacity; a retry keeps the first call time | TC-053, TC-054 |
+| `LiveTraffic` | Same calls for the same seed at any step size; rate, shares and draws of every profile; `set` during a run; wrong settings refused | TC-054 |
+
 ### Approach and Tools
 
 - **Requirement-based.** Each test case verifies at least one `REQ`, `NFR` or `UC`. A requirement is covered when at least one test case that names it passes. Verification method: test (T) for every requirement; inspection (I) is added for REQ-22 (code review of the allocator inputs) and demonstration (D) for the 3D view (REQ-56, REQ-57).
@@ -132,13 +140,15 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 - **Output oracle.** One helper checks any output CSV and run summary against the invariants of the guideline block: every accepted request has exactly one `ASSIGN`, one `PICKUP` and one `DROPOFF` row with the same elevator ID, in that time order, at its `src` and `dst`; the car load never exceeds `max_persons` or `max_weight_kg`; the car never moves faster than `max_speed`. The oracle runs on every system and HIL output.
 - **Fakes.** A spy allocator records each call (clock, request, visible requests); a scripted fake transport drops, delays or corrupts replies; `LoopbackTransport` with the PC copy of `AllocationService` stands in for the board.
 - **Statistical checks with fixed seeds.** Generator shares and uniformity are checked on 2,000 requests with a fixed seed, so the test result is the same every run.
-- **Tools.** `pytest` and `pytest-cov` (test dependencies), `check_docs.py` for file formats, a serial monitor for the ESP32 log, the laptop clock for timing.
+- **Replay against Python.** Whole Python runs are exported and repeated by the JavaScript engine; every allocation must be equal and every event time within 1e-6 s. `pytest` also makes the runs again and compares them with the saved files, so old files are noticed.
+- **Tools.** `node --test` (Node.js 22, no packages) for the browser engine, `pytest` and `pytest-cov` (test dependencies), `check_docs.py` for file formats, a serial monitor for the ESP32 log, the laptop clock for timing.
 - **Firmware.** The allocation code is tested first on the PC through `LoopbackTransport`, then on the board in HIL mode with the same scenarios.
 
 ### Environment and Test Data
 
 **Environment**
 - Development laptop, Python 3.13, packages from the project's requirements file only (NFR-08).
+- Node.js 22 or newer for the browser engine tests; without it `pytest` skips them.
 - ESP32 development board with the project firmware, reachable from the laptop over WiFi (S11 decision: the board's own access point, [firmware/README.md](../firmware/README.md)).
 
 **Test data**
@@ -150,6 +160,7 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `B20` building | 20 floors, 4 cars, the evaluation building of [07-allocation-method.md](07-allocation-method.md) | System, performance and HIL tests |
 | Invalid files | Simulation JSON with a missing field, a wrong type and an unknown field; run file with an unknown method; request CSVs with a wrong header, a floor outside the building, `src = dst`, a duplicate ID | Error-path tests |
 | Evaluation scenarios | The scenarios, loads and paired seeds of the evaluation plan in [07-allocation-method.md](07-allocation-method.md) | TC-019, TC-040, TC-045 |
+| Parity cases | 18 Python runs in `web/test/parity/` ([08-data-formats.md](08-data-formats.md), Parity Case Files) | TC-053 |
 | 1,000-request scenario | Up-peak on `B20` | TC-046 |
 
 The small buildings and invalid files live under `tests/fixtures/`. Generated request lists of the evaluation scenarios are written to `data/requests/` and their outputs to `results/`, so `check_docs.py` checks their headers.
@@ -162,7 +173,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 - HIL tests: the integration tests with `LoopbackTransport` pass; the firmware is flashed and answers `hello` with `ready`.
 
 **Exit criteria (testing is done when)**
-- Every test case TC-001..TC-048 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
+- Every test case TC-001..TC-054 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
 - Every `REQ` and `NFR` of [03-SRS.md](03-SRS.md) is verified by at least one passing test case (no Gap in the traceability matrix).
 - All Must requirements pass. A failing Should or Could requirement is allowed only when it is recorded with its reason.
 - Line coverage of the PC package is at least 80% (`pytest-cov`). The 3D rendering layer (drawing code under `View3D`) is excluded from the measurement (`omit` in `.coveragerc`) and is verified by TC-037 and TC-038 instead.
@@ -181,6 +192,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 | S11 | Link tests on the PC (TC-039, TC-041..TC-044) |
 | S11b | Firmware tests on the board (TC-040, TC-044, TC-045) |
 | S12 | 3D view tests during the demo preparation (TC-037, TC-038) |
+| S21 | Browser engine tests (TC-053, TC-054) |
 | S13 | Results and any failed or skipped tests reported in the conclusion |
 
 **Roles**
@@ -582,3 +594,18 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Steps:** 1. Run 60 requests with each preset. 2. Check the events with the output oracle and the load at every step.
 - **Input data:** 60 random requests, one every 3 s on average (seed 3).
 - **Expected result:** every passenger arrives, in the car first allocated; the load reaches 2 and never exceeds it; there are 0 retries, because the method only uses positions at which the new passenger has room for the whole ride.
+
+### TC-053: The browser engine repeats Python runs
+- **Verifies:** NFR-10, REQ-09, REQ-29, UC-07
+- **Preconditions:** Node.js 22; the parity cases in `web/test/parity/`.
+- **Steps:** 1. Make every case again with the Python simulator and compare it with the saved file. 2. Repeat every case with the JavaScript engine: same building, requests, boarding draws, method and settings. 3. Compare allocations, events and retries in order, and the event times.
+- **Input data:** 18 runs: the 4 presets on `B20` with mixed traffic (10 calls per minute) and up-peak (20 calls per minute); the 3 other methods on down-peak; all 4 methods with 3 persons per car (full cars); one run whose preset changes from Balanced to Smooth ride at 450 s; the classmate building (basements, cars that skip floors) with 2 presets.
+- **Expected result:** step 1: no difference. Steps 2 and 3: the same elevator for 100 % of the requests, the same events in the same order, the same retries (more than 0 in total), and every event time within 1e-6 s.
+- **Result (S21):** passed; 6,274 allocations and 1,979 retries, largest time difference 0 s. A wider sweep, not stored in the repository, also passed: 212 runs on both buildings, 78,358 allocations, 14,956 retries, largest time difference 0 s.
+
+### TC-054: Live traffic and changes during a browser run
+- **Verifies:** REQ-29, REQ-09, UC-07
+- **Preconditions:** Node.js 22; the JavaScript engine on `B20`.
+- **Steps:** 1. Take one hour of calls at once and in steps of 0.1 s with the same seed. 2. Count the call types and the rate of each profile over 20,000 s. 3. Set the rate to 0 and then to 60 calls per minute with another profile. 4. Run 20 minutes of live traffic twice, once with a change from Balanced to Smooth ride at 600 s. 5. Search the engine files for page access and for imports from outside the folder.
+- **Input data:** seeds 2 to 6; 6 to 60 calls per minute.
+- **Expected result:** step 1: the same calls. Step 2: rate within 4 %, lobby shares within 0.02 of the traffic model. Step 3: no calls at rate 0, then only calls of the new profile. Step 4: events before the change are equal, planned stops do not change at the switch, and every passenger arrives in the car first allocated. Step 5: none.

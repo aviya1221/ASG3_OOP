@@ -265,7 +265,7 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Traceability Matrix
 
-Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md). REQ-26 and REQ-27 were built and tested in Python in S20. REQ-09, REQ-28, REQ-29 and NFR-10 were added in S19 and are not built yet: "Not yet tested" names the card that builds and tests them.
+Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md). REQ-26 and REQ-27 were built and tested in Python in S20. The browser engine was built and tested in S21 (NFR-10, and the engine part of REQ-09 and REQ-29); "Not yet tested" and "not built yet" name the card that builds the rest.
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
@@ -277,7 +277,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
 | REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Passed (S11b, on the board) |
 | REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
-| REQ-09 | UC-07 | Planned (S21, S22) | — | Not yet tested (S21, S22) |
+| REQ-09 | UC-07 | SDD §2.10 | TC-053, TC-054 | Engine passed (S21); web page not built yet (S22) |
 | REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
 | REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
 | REQ-12 | UC-01 | SDD §2.2 | TC-009 | Passed (S10) |
@@ -296,7 +296,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-26 | UC-02, UC-07 | SDD §2.4 | TC-049, TC-050 | Passed (S20) in Python; browser in S23 |
 | REQ-27 | UC-01, UC-02, UC-07 | SDD §2.4 | TC-051, TC-052 | Passed (S20) in Python; browser in S23 |
 | REQ-28 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
-| REQ-29 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
+| REQ-29 | UC-07 | SDD §2.10 | TC-053, TC-054 | Engine passed (S21); control panel not built yet (S23) |
 | REQ-30 | UC-02 | SDD §2.3 | TC-020 | Passed (S10) |
 | REQ-31 | UC-02 | SDD §2.3 | TC-021, TC-048 | Passed (S10) |
 | REQ-32 | UC-01 | SDD §2.3 | TC-022, TC-048 | Passed (S10) |
@@ -343,4 +343,4 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
 | NFR-08 | UC-02 | SDD §2.1 | TC-047 | Passed (S10) |
 | NFR-09 | UC-04 | SDD §2.4 | TC-019 | Passed (S10) |
-| NFR-10 | UC-07 | Planned (S21) | — | Not yet tested (S21) |
+| NFR-10 | UC-07 | SDD §2.10 | TC-053 | Passed (S21) |
