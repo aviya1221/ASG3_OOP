@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevator City</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js",
+               "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js" } }
+</script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="view" aria-label="3D view of the buildings and their elevators"></main>
+<section id="status" class="card">
+  <h1 id="place">Whole street</h1>
+  <p id="about"></p>
+  <dl>
+    <div><dt>Waiting</dt><dd id="waiting">0</dd></div>
+    <div><dt>In the cars</dt><dd id="riding">0</dd></div>
+    <div><dt>Arrived</dt><dd id="arrived">0</dd></div>
+  </dl>
+</section>
+<nav id="buildings" aria-label="Choose a building"></nav>
+<label id="time" class="card">
+  <span>Time of day</span> <output id="clock">08:00</output>
+  <input id="hour" type="range" min="0" max="23.95" step="0.05" value="8">
+</label>
+<p id="fps"></p>
+<p id="problem" class="card" role="alert" hidden></p>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
