@@ -25,7 +25,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from .allocation import REGISTRY, AllocationGateway, Allocator
+from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway, Allocator
 from .batch import LOADS, PROFILES
 from .config import ConfigLoader, LinkConfig
 from .engine import SimulationEngine
@@ -181,7 +181,7 @@ def main(argv=None) -> int:
                     help="replace the run file's transport")
     ap.add_argument("--cmd", help="process transport: program to run (default: host build)")
     ap.add_argument("--seeds", default="1-10", help="scenarios: seed range, e.g. 1-3")
-    ap.add_argument("--methods", default=",".join(REGISTRY.names()))
+    ap.add_argument("--methods", default=",".join(BOARD_METHODS))
     ap.add_argument("--out", help="also write the report to this Markdown file")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")

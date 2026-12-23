@@ -16,13 +16,14 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from .allocation import REGISTRY, AllocationGateway
+from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway
 from .config import Building, RunConfig
 from .engine import SimulationEngine
 from .output import MetricsCollector
 from .requests import RequestGenerator, boarding_draws
 
 PROFILES = ("up_peak", "mixed", "down_peak", "inter_floor")     # doc 07 scenario order
+METHODS = BOARD_METHODS      # doc 07 comparison; `weighted` is measured by weighted_eval.py
 LOADS = (10.0, 20.0)                                            # calls per minute
 METRICS = ("total_s", "mean_total_s", "max_total_s", "p95_total_s", "mean_wait_s",
            "mean_ride_s", "stops", "floors_travelled", "retries")
@@ -34,8 +35,9 @@ def run_one(building: Building, rc: RunConfig, method: str, seed: int, profile: 
     b = replace(building, seed=seed)
     gen = RequestGenerator(b, replace(rc.generator, profile=profile, arrivals_per_minute=rate))
     requests = gen.requests()
-    gateway = AllocationGateway(REGISTRY.get(method, b, rc.passenger_weight_kg), b)
-    engine = SimulationEngine(b, replace(rc, method=method), gateway, boarding_draws(requests, seed))
+    allocator = REGISTRY.get(method, b, rc.passenger_weight_kg, rc.weighted)
+    engine = SimulationEngine(b, replace(rc, method=method), AllocationGateway(allocator, b),
+                              boarding_draws(requests, seed), getattr(allocator, "planner", None))
     metrics = MetricsCollector()
     engine.add_listener(metrics)
     t0 = time.perf_counter()
@@ -53,7 +55,7 @@ def run_one(building: Building, rc: RunConfig, method: str, seed: int, profile: 
 
 def run_batch(building: Building, rc: RunConfig, profiles=PROFILES, loads=LOADS,
               seeds=range(1, 11), methods=None, progress=None) -> list[dict]:
-    methods = list(methods or REGISTRY.names())
+    methods = list(methods or METHODS)
     runs = []
     for profile in profiles:
         for rate in loads:
@@ -122,11 +124,12 @@ def main(argv=None) -> int:
     p.add_argument("--seeds", default="1-10", help="e.g. 1-10")
     p.add_argument("--profiles", nargs="+", default=list(PROFILES))
     p.add_argument("--loads", nargs="+", type=float, default=list(LOADS))
+    p.add_argument("--methods", nargs="+", default=list(METHODS), choices=REGISTRY.names())
     p.add_argument("--out", default="results/evaluation")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
     building, rc = RunController().load(args.run_file)
-    methods = REGISTRY.names()
+    methods = args.methods
     t0 = time.perf_counter()
 
     def progress(r):

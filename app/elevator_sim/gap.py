@@ -20,7 +20,7 @@ from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
 
-from .allocation import REGISTRY, AllocationGateway, Allocator
+from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway, Allocator
 from .config import Building, RunConfig
 from .engine import SimulationEngine
 from .requests import Request, RequestGenerator, boarding_draws
@@ -50,6 +50,7 @@ class Recording(Allocator):
 
     def __init__(self, inner: Allocator):
         self.inner, self.NAME, self.chosen = inner, inner.NAME, {}
+        self.planner = getattr(inner, "planner", None)
 
     def allocate(self, request, state):
         car = self.inner.allocate(request, state)
@@ -69,7 +70,8 @@ def case(building: Building, rc: RunConfig, seed: int, n: int):
 def total_wait(b: Building, rc: RunConfig, requests: list[Request], draws,
                allocator: Allocator) -> float | None:
     """W of one run; None if a passenger never arrives."""
-    engine = SimulationEngine(b, rc, AllocationGateway(allocator, b), draws)
+    engine = SimulationEngine(b, rc, AllocationGateway(allocator, b), draws,
+                              getattr(allocator, "planner", None))
     result = engine.run(requests)
     done = [p for p in result.passengers if p.arrival_s is not None]
     if len(done) < len(requests):
@@ -92,12 +94,13 @@ def _eval(combo: tuple[str, ...]):
     return w, combo
 
 
-def gap_for_seed(building: Building, rc: RunConfig, seed: int, n: int, pool_size=None) -> dict:
+def gap_for_seed(building: Building, rc: RunConfig, seed: int, n: int, pool_size=None,
+                 names=BOARD_METHODS) -> dict:
     b, requests, draws = case(building, rc, seed, n)
     cars = [e.id for e in b.elevators]
     methods = {}
-    for name in REGISTRY.names():
-        rec = Recording(REGISTRY.get(name, b, rc.passenger_weight_kg))
+    for name in names:
+        rec = Recording(REGISTRY.get(name, b, rc.passenger_weight_kg, rc.weighted))
         w = total_wait(b, replace(rc, method=name), requests, draws, rec)
         methods[name] = {"W": w, "assignment": [rec.chosen.get(r.request_id) for r in requests]}
     t0 = time.perf_counter()
@@ -164,13 +167,14 @@ def main(argv=None) -> int:
     p.add_argument("run_file")
     p.add_argument("--seeds", default="1-10")
     p.add_argument("--n", type=int, default=10, help="requests per case")
+    p.add_argument("--methods", nargs="+", default=list(BOARD_METHODS), choices=REGISTRY.names())
     p.add_argument("--out", default="results/evaluation")
     args = p.parse_args(argv)
     building, rc = RunController().load(args.run_file)
     results = []
     t0 = time.perf_counter()
     for seed in _seeds(args.seeds):
-        r = gap_for_seed(building, rc, seed, args.n)
+        r = gap_for_seed(building, rc, seed, args.n, names=args.methods)
         results.append(r)
         print(f"seed {seed:2}: W* {r['W_star']:8.1f}  " + "  ".join(
             f"{m} {v['W']:8.1f} ({v['gap_pct']:+.1f} %)" for m, v in r["methods"].items())
