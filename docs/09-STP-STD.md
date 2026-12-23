@@ -68,6 +68,7 @@ This document answers two questions: how the smart elevator allocation system is
 | 3D view | Car positions, allocation display, frame rate, closing the window | SDD §2.8 |
 | ESP32 firmware | Allocation on the board, same answer as the PC, memory, no reset | SDD §2.9 |
 | Browser engine | Same allocations and event times as Python, live traffic, changes during a run | SDD §2.10 |
+| Browser city view | Pace, smooth poses, places, light, focus by click, frame rate | SDD §2.11 |
 | Data files | `data/requests/**/*.csv`, `results/**/*.csv`, `config/*.json` | [08-data-formats.md](08-data-formats.md) |
 
 **Not under test**
@@ -79,9 +80,9 @@ This document answers two questions: how the smart elevator allocation system is
 
 | Level | What it covers | How it runs | Test cases |
 |-------|----------------|-------------|------------|
-| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054 |
+| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054, TC-055 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
-| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053 |
+| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053, TC-056 |
 | Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
 
 The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
@@ -132,6 +133,9 @@ The browser engine has its own unit tests in `web/test/engine.test.js`; the clas
 |-------|------------------|------------|
 | `WebSimulationEngine` (`SimulationEngine` in `web/engine/engine.js`) | `setAllocator` changes only later requests and no planned stop; every passenger arrives in the allocated car; capacity; a retry keeps the first call time | TC-053, TC-054 |
 | `LiveTraffic` | Same calls for the same seed at any step size; rate, shares and draws of every profile; `set` during a run; wrong settings refused | TC-054 |
+| `World` | Pause; a long gap counts as 0.1 s; the picture rate does not change the events | TC-055 |
+| `BuildingSim` | Poses without jumps; doors between closed and open; counters add up; late work is dropped | TC-055 |
+| `CityScene`, `Tower`, `Street` | Need a browser: checked in TC-056. Their places and light (`web/scene/layout.js`) are tested in `web/test/scene.test.js` | TC-055, TC-056 |
 
 ### Approach and Tools
 
@@ -609,3 +613,19 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Steps:** 1. Take one hour of calls at once and in steps of 0.1 s with the same seed. 2. Count the call types and the rate of each profile over 20,000 s. 3. Set the rate to 0 and then to 60 calls per minute with another profile. 4. Run 20 minutes of live traffic twice, once with a change from Balanced to Smooth ride at 600 s. 5. Search the engine files for page access and for imports from outside the folder.
 - **Input data:** seeds 2 to 6; 6 to 60 calls per minute.
 - **Expected result:** step 1: the same calls. Step 2: rate within 4 %, lobby shares within 0.02 of the traffic model. Step 3: no calls at rate 0, then only calls of the new profile. Step 4: events before the change are equal, planned stops do not change at the switch, and every passenger arrives in the car first allocated. Step 5: none.
+
+### TC-055: The city view follows the engine
+- **Verifies:** REQ-09, UC-07
+- **Preconditions:** Node.js 22; no browser.
+- **Steps:** 1. Run the same building at 60 and at 23 pictures per second and compare the events. 2. Read the pose of every car 20,000 times in steps of 0.03 s. 3. Pause; then report a gap of 60 s; then give a building no time left. 4. Compute the places of the buildings and of 100 passengers per car. 5. Compute the light for every 0.01 hour of a day.
+- **Input data:** 12 floors, 3 cars, 10 to 20 calls per minute, seeds 1 to 3.
+- **Expected result:** step 1: the same events. Step 2: no car moves faster than 1 floor/s between two poses, and doors stay between closed and open. Step 3: no time passes; the gap counts as 0.1 s; the missed time is dropped. Step 4: buildings do not overlap, and passengers stand on the landing or inside the car. Step 5: no jump in the light.
+- **Result (S22):** passed (`web/test/scene.test.js`).
+
+### TC-056: The city page in a browser
+- **Verifies:** REQ-09, UC-07
+- **Preconditions:** `web/` served by a local web server; Chrome with WebGL 2; the PC application is not running.
+- **Steps:** 1. Open the page with 4 buildings of 20 floors and 4 cars, 10 calls per minute each. 2. Measure the frame rate for 8 s, by day, at night and with the camera on one building. 3. Click a building, then press Esc. 4. Replace one building 12 times. 5. Open the page at the size of a phone screen (390 × 844).
+- **Input data:** `?buildings=4&floors=20&cars=4&rate=10&hour=10` and `hour=21`.
+- **Expected result:** no error in the browser console; at least 30 frames per second in every measurement; the camera goes to the clicked building and back to the street; the other buildings go on and graphics memory does not grow; no control covers another on the small screen.
+- **Result (S22):** passed; 60.0 frames per second in all three measurements, slowest frame 20.9 ms ([web/README.md](../web/README.md)). A real phone was not tested.

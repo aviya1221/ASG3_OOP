@@ -277,7 +277,7 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-06 | UC-02 | SDD §2.5 | TC-005 | Passed (S10) |
 | REQ-07 | UC-05 | SDD §2.5 | TC-006, TC-040 | Passed (S11b, on the board) |
 | REQ-08 | UC-02, UC-04 | SDD §2.1 | TC-004, TC-018 | Passed (S10) |
-| REQ-09 | UC-07 | SDD §2.10 | TC-053, TC-054 | Engine passed (S21); web page not built yet (S22) |
+| REQ-09 | UC-07 | SDD §2.10, SDD §2.11 | TC-053, TC-054, TC-055, TC-056 | Passed (S22) from a local web server; public page planned (S24) |
 | REQ-10 | UC-01 | SDD §2.2 | TC-007 | Passed (S10) |
 | REQ-11 | UC-01 | SDD §2.2 | TC-008 | Passed (S10) |
 | REQ-12 | UC-01 | SDD §2.2 | TC-009 | Passed (S10) |
