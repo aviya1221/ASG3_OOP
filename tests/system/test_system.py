@@ -11,7 +11,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.elevator_sim.allocation import REGISTRY
+from app.elevator_sim.batch import METHODS
 from app.elevator_sim.config import GeneratorConfig
 from app.elevator_sim.requests import RequestGenerator
 from tests.helpers import B20_PATH, REPO, load, simulate
@@ -41,7 +41,7 @@ def test_tc019_batch_is_complete_and_paired():
     assert not any(r["stopped_early"] for r in runs)
     for (profile, rate, seed) in {(r["profile"], r["calls_per_min"], r["seed"]) for r in runs}:
         same = [r for r in runs if (r["profile"], r["calls_per_min"], r["seed"]) == (profile, rate, seed)]
-        assert sorted(r["allocator"] for r in same) == sorted(REGISTRY.names())
+        assert sorted(r["allocator"] for r in same) == sorted(METHODS)
         assert len({r["passengers"] for r in same}) == 1        # same passengers for every method
 
 
@@ -69,7 +69,7 @@ def test_tc036_comparison_table_matches_the_run_summaries():
         row = re.search(rf"^\| {profile} \| {rate:g} \|(.*)$", table, re.M)
         assert row, (profile, rate)
         cells = [c.strip().replace(",", "") for c in row.group(1).split("|") if c.strip()]
-        assert float(cells[REGISTRY.names().index(method)]) == round(w)
+        assert float(cells[METHODS.index(method)]) == round(w)
 
 
 @pytest.mark.slow
