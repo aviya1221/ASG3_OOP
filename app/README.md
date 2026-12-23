@@ -37,7 +37,7 @@ A run reads the run file and the contract config it names, generates the request
 
 ```bash
 py -3.13 -m venv .venv && .venv/Scripts/python -m pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest                       # all tests (TC-001..TC-048 of docs/09-STP-STD.md)
+.venv/Scripts/python -m pytest                       # all tests (TC-001..TC-052 of docs/09-STP-STD.md)
 .venv/Scripts/python -m pytest -m "not slow" --cov   # quick run with line coverage (3D view omitted)
 .venv/Scripts/python -m app.elevator_sim.batch config/run.json   # evaluation plan of docs/07: 240 runs, about 5 min
 ```
@@ -56,6 +56,8 @@ Package `app/elevator_sim/`, one module per component of [docs/06-design.md](../
 | `state.py` | allocator input (`alloc` message content) | `BuildingState`, `ElevatorState` |
 | `engine.py` | §2.3 Simulation Engine | `SimulationEngine`, `ElevatorCar`, `Leg`, `Passenger`, `Event` |
 | `allocation.py` | §2.4 Allocator, §2.5 Gateway | `NearestCarAllocator`, `EtaAllocator`, `BestInsertionAllocator`, `AllocatorRegistry`, `AllocationGateway` |
+| `weighted.py` | §2.4 Allocator: the method `weighted` (doc 07 ADR-7) | `WeightedAllocator`, `PRESETS` |
+| `weighted_eval.py` | evaluation of `weighted` (PC only) | writes `results/evaluation/weighted.md` |
 | `output.py` | §2.7 Output and Metrics | `OutputWriter`, `MetricsCollector` |
 | `view3d.py` | §2.8 3D View | `View3D` |
 | `run.py`, `__main__.py` | §2.1 Run Controller | `RunController`, command line |
