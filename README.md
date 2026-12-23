@@ -144,11 +144,13 @@ Every field is described in [docs/08-data-formats.md](docs/08-data-formats.md). 
 .venv/Scripts/python -m pytest
 ```
 
-On a fresh clone, expect 129 passed and 20 skipped, in about 1 to 2 minutes. The skipped tests need something a clone does not have:
+On a fresh clone, expect 195 passed and 20 skipped, in about 2 to 4 minutes. The skipped tests need something a clone does not have:
 
 - 15 need the firmware's allocation code built for the PC ([how to build it](firmware/README.md#check-the-port-on-the-pc-no-board)).
 - 3 need the ESP32 board.
 - 2 need a person to watch the 3D window.
+
+Without [Node.js](https://nodejs.org/) 22 or newer, one more test is skipped: the one that compares the browser engine with Python.
 
 The tests cover every class and every requirement; the test plan is in [docs/09-STP-STD.md](docs/09-STP-STD.md).
 
@@ -157,6 +159,7 @@ The tests cover every class and every requirement; the test plan is in [docs/09-
 ```
 app/         PC side: request generator, simulator, allocation methods, 3D view
 firmware/    ESP32 allocation firmware and the WiFi link
+web/         browser simulator: the simulation engine in JavaScript and its tests (3D page planned)
 config/      simulation parameters and run files (JSON)
 schemas/     JSON schemas for the files in config/
 data/        request lists (CSV)

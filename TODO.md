@@ -55,7 +55,7 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 Plan: [PLAN-S19-S25.md](.claude/sessions/PLAN-S19-S25.md); one ROADMAP card per item.
 - [x] S19: weights and optional direction rule in the problem definition, requirements and ADR-7
 - [x] S20: `weighted` method in Python, tuned and measured against `best_insertion`
-- [ ] S21: JavaScript engine that gives the same results as Python
+- [x] S21: JavaScript engine that gives the same results as Python
 - [ ] S22: 3D city scene in the browser
 - [ ] S23: live control panel, presets and compare mode
 - [ ] S24: publish the simulator on GitHub Pages
