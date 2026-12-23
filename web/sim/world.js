@@ -1,6 +1,7 @@
 // The running city without any drawing: one engine and one traffic source per building,
 // and the pace from real time to simulated time.
 import { Building, createAllocator, LiveTraffic, Phase, PRESETS, SimulationEngine } from '../engine/index.js';
+import { LiveMetrics, OverloadDetector } from './metrics.js';
 
 /** A building in the class schema, with the car parameters of config/simulation.json. */
 export function buildingConfig({ name = 'Tower', floors = 20, cars = 4 } = {}) {
@@ -26,18 +27,50 @@ export function doorOpening(car, t) {
   return 0;
 }
 
+/** One traffic source for several copies of a building: every copy gets the same calls. */
+export class SharedTraffic {
+  constructor(source, copies) {
+    this.source = source;
+    this._queues = Array.from({ length: copies }, () => []);
+  }
+
+  /** What copy k uses as its traffic. */
+  reader(k) {
+    const queue = this._queues[k];
+    return {
+      until: (t) => {
+        for (const call of this.source.until(t)) for (const q of this._queues) q.push(call);
+        let n = 0;
+        while (n < queue.length && queue[n].request.timeS <= t) n++;
+        return queue.splice(0, n);
+      },
+    };
+  }
+}
+
 export class BuildingSim {
-  /** @param config simulation JSON of the class schema, parsed */
+  /** @param config simulation JSON of the class schema, parsed
+   *  @param traffic a shared source (SharedTraffic.reader) instead of an own one
+   *  @param title short name drawn above the building */
   constructor(config, { method = 'weighted', settings = PRESETS.balanced, seed = 1,
-                        arrivalsPerMinute = 10, profile = 'mixed' } = {}) {
+                        arrivalsPerMinute = 10, profile = 'mixed', traffic, title = '' } = {}) {
+    this.method = method;
+    this.title = title;
     this.building = new Building(config);
     this.engine = new SimulationEngine(this.building, createAllocator(method, this.building, { settings }));
-    this.traffic = new LiveTraffic(this.building, { seed, arrivalsPerMinute, profile });
+    this.traffic = traffic ?? new LiveTraffic(this.building, { seed, arrivalsPerMinute, profile });
+    this.metrics = new LiveMetrics(this.engine);
+    this.overload = new OverloadDetector();
     this.arrived = 0;
     this.engine.onEvent((e) => { if (e.kind === 'DROPOFF') this.arrived++; });
     this._owed = 0;                          // simulated seconds not run yet, below one step
     this._now = this._poses();
     this._before = this._now;
+  }
+
+  /** New weights or detour switch, for the calls from now on (REQ-29). */
+  setSettings(settings) {
+    this.engine.setAllocator(createAllocator(this.method, this.building, { settings }));
   }
 
   _poses() {
@@ -48,19 +81,18 @@ export class BuildingSim {
   /** Run `simS` more seconds. Past `deadline` (performance.now) the rest is dropped:
    *  the building then runs slower instead of freezing the page. */
   advance(simS, deadline = Infinity) {
-    const { engine } = this, dt = engine.dtS;
-    this._owed += simS;
-    while (this._owed >= dt) {
-      if (performance.now() > deadline) {
-        this._owed %= dt;
-        break;
-      }
-      for (const { request, draws } of this.traffic.until(engine.clockS)) engine.addRequest(request, draws);
-      engine.step();
-      this._owed -= dt;
-      this._before = this._now;
-      this._now = this._poses();
-    }
+    advanceTogether([this], simS, deadline);
+  }
+
+  _step() {
+    const { engine } = this;
+    for (const { request, draws } of this.traffic.until(engine.clockS)) engine.addRequest(request, draws);
+    engine.step();
+    this.metrics.step();
+    this.overload.step(engine.clockS, engine.openPassengers, engine.cars.length);
+    this._owed -= engine.dtS;
+    this._before = this._now;
+    this._now = this._poses();
   }
 
   /** Car position (floors) and door opening between the last two steps, for smooth drawing. */
@@ -77,6 +109,19 @@ export class BuildingSim {
   }
 }
 
+/** Advance buildings step by step together. Late work is dropped for all of them alike,
+ *  so copies that started together keep the same clock. */
+function advanceTogether(sims, simS, deadline) {
+  for (const sim of sims) sim._owed += simS;
+  while (sims[0]._owed >= sims[0].engine.dtS) {
+    if (performance.now() > deadline) {
+      for (const sim of sims) sim._owed %= sim.engine.dtS;
+      return;
+    }
+    for (const sim of sims) sim._step();
+  }
+}
+
 /** All buildings at one pace. */
 export class World {
   /** @param speed simulated seconds per real second */
@@ -84,6 +129,7 @@ export class World {
     this.sims = sims;
     this.speed = speed;
     this.paused = false;
+    this.linked = false;                     // true: the buildings keep one common clock
     this.frameBudgetMs = frameBudgetMs;
   }
 
@@ -92,7 +138,8 @@ export class World {
     if (this.paused) return 0;
     const simS = Math.min(wallS, 0.1) * this.speed;       // a hidden tab does not catch up
     const start = performance.now();
-    this.sims.forEach((sim, i) => {
+    if (this.linked) advanceTogether(this.sims, simS, start + this.frameBudgetMs);
+    else this.sims.forEach((sim, i) => {
       sim.advance(simS, start + this.frameBudgetMs * (i + 1) / this.sims.length);
     });
     return simS;

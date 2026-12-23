@@ -47,7 +47,7 @@ export class Tower {
     this.figures.count = 0;
     this.group.add(this.figures);
 
-    sim.engine.onEvent((e) => {
+    this._unsubscribe = sim.engine.onEvent((e) => {
       if (e.kind !== 'DROPOFF') return;
       const f = this.people.get(rootId(e.request));
       if (f) Object.assign(f, { left: 0, y: this.floorY(e.floor) });
@@ -154,6 +154,20 @@ export class Tower {
     });
     ids.position.set(0, this.height + 1.3, CAR.d / 2 + 0.2);
     this.group.add(numbers, ids);
+    if (!this.sim.title) return;
+    const title = label(128, 128, 7, 7, (g) => {           // the letter of a copy in compare mode
+      g.fillStyle = 'rgba(14, 22, 42, .85)';
+      g.beginPath();
+      g.arc(64, 64, 60, 0, 2 * Math.PI);
+      g.fill();
+      g.font = font(84);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff';
+      g.fillText(this.sim.title, 64, 70);
+    });
+    title.position.set(0, this.height + 6.6, CAR.d / 2 + 0.2);
+    this.group.add(title);
   }
 
   /** Redraw for the current state. simS: simulated seconds since the last frame. */
@@ -247,6 +261,7 @@ export class Tower {
   }
 
   dispose() {
+    this._unsubscribe();
     disposeAll(this.group);
     this.group.removeFromParent();
   }

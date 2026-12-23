@@ -249,9 +249,11 @@ export class SimulationEngine {
     return this.stepIndex * this.dtS;
   }
 
-  /** @param listener function(event), event = { timeS, kind, request, elevatorId, floor } */
+  /** @param listener function(event), event = { timeS, kind, request, elevatorId, floor }
+   *  @returns a function that removes the listener */
   onEvent(listener) {
     this._listeners.push(listener);
+    return () => { this._listeners = this._listeners.filter((l) => l !== listener); };
   }
 
   /** Use another method or other settings from the next request on. Planned stops and
