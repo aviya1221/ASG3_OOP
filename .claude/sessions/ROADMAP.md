@@ -280,7 +280,7 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   Measured: 60 frames / s (screen limit) with 4 x 20 x 4 and also with 6 x 60 x 8, about 3 ms of work per frame, on Intel UHD in headless Chrome. A real phone was not measured.
   For S23: to change one building, put a new `BuildingSim` in `world.sims` and call `scene.setBuildings(world.sims)` (the others keep running; the camera goes back to the street). Live changes: `sim.traffic.set(...)`, `sim.engine.setAllocator(...)`, `world.speed`, `world.paused`. For compare mode, give `BuildingSim` a shared traffic source: today each one makes its own.
   The page already has a time-of-day slider (light only, 60 x faster than the simulation) and building buttons; the texts are English only and live in `index.html` and `main.js`.
-- **Open:** the user's opinion on the look.
+- **Decided (user):** the look is approved; people were made larger (`PERSON` in `layout.js`).
 
 ### S23: Live control panel, presets and compare mode ⬜ (needs S22)
 - **Goal:** everything can be changed during the run. City: 1..6 buildings, 5..60 floors, 1..8 cars (a structure change restarts only that building). Traffic: requests per minute; morning, noon, evening, inter-floor, or a full day. Algorithm: the two sliders (default 0.5 / 0.5), the four presets with a real-life explanation, and the switch "🚀 כולם מגיעים מהר יותר" (detours allowed). Compare mode: the same building and passengers side by side with different presets and live W, mean, floor wait, ride, max and wrong-way count.
