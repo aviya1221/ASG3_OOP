@@ -249,7 +249,7 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
 - **Decided (user):** switching detours off during a run keeps the planned stops; the direction rule applies to new requests only (UC-07, 3a). The M4 hours stay as a rough estimate.
 - **Open:** doc 11 still describes the direction rule and D-1..D-7 as the final state (S24).
 
-### S20: The `weighted` method in Python, tuning and results ⏸ (needs S19; work done, waiting for the gate decision of the user)
+### S20: The `weighted` method in Python, tuning and results ✅ (needs S19)
 - **Goal:** `app/elevator_sim/weighted.py`: minimize P_floor x (pickup - call) + P_cabin x (arrival - pickup) plus the S18 route-time price mu, over every insertion position; `allow_detour` decides whether a rider may be carried away from the target. Weights are normalized to sum to 2, each between 0.1 and 1. Per stop the score needs only the on / off counts, so the `alloc` message already has the data.
 - **Read:** the plan file, the S19 Handoff, `reorder.py` (`candidate_insertions`, `route_ok`), `load_aware.py` (`route_end`), `allocation.py` (`stop_times`, `REGISTRY`), `engine.py` (`planner`, `assign`), `run.py`, `batch.py`, `gap.py`, `schemas/run-config.schema.json`, `results/evaluation/load-aware.md`.
 - **Done:** run-file fields `floor_weight`, `cabin_weight`, `allow_detour`, `load_price`; the four presets of the plan with final values; tuning on seeds 11..15 only, including a mu that depends on the load (light up-peak is the weak spot of S18); then the 80-run plan and the classmate building against `best_insertion` and `load_m0.5` in `results/evaluation/weighted.md`, always with the unweighted W and the wrong-way count; tests: equal weights with mu 0 and no detours score a route like Delta W, 0.5 / 0.5 and 1 / 1 give identical runs, no detours means 0 wrong-way riders, every passenger arrives, no change of car; docs 07, 08, 09 updated; full pytest and `check_docs.py` at 0 errors.
@@ -258,7 +258,8 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   Load price: mu = `load_price` (0.25) x people on board or waiting / cars, so it needs all cars of the snapshot. Final presets: 0.5 / 0.5, 1 / 0.6, 0.6 / 1, 0.5 / 0.5 (0.4 cost too much W).
   Result against `best_insertion`: Balanced -5.3 % (10/min) and -7.2 % (20/min), so the measured gate condition is met; Classic (no detours) -4.0 % and -6.2 %. Weak spots: light up-peak +1.3 %, classmate building only -0.6 %.
   For S21: `weighted` never sends a passenger to a full car (0 retries), so the full-car scenario needs `best_insertion` or `eta` to show a retry. For S25: a route can exceed 2N stops (longest measured: 22); the firmware, the loopback transport and `parity.py` still have three methods (`BOARD_METHODS`).
-- **Open (user):** make `weighted` / Balanced the official method or not. If yes: the default in `config/run.json`, the 240-run batch, the gap and docs 07 and 11 must follow, and the board stays on `best_insertion` until S25.
+- **Decided (user, 2026-12-23):** `weighted` / Balanced is the official method. `config/run.json` uses it; the batch now has 4 methods (320 runs, `--jobs`), the gap has it too (4.7 % against 7.7 %; `--reuse-optimum` skips the search); docs 03 and 06 to 11 and the READMEs follow. The board and `config/run-hil.json` stay on `best_insertion` until S25.
+- **Open:** the demo must be rehearsed again with the new default (doc 10).
 
 ### S21: JavaScript engine that matches Python ⬜ (needs S20)
 - **Goal:** `web/engine/`: `route.py`, `engine.py` and the methods as ES modules without any display code, plus a live request generator. GitHub Pages cannot run Python.
