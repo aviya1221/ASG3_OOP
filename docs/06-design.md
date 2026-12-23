@@ -72,7 +72,7 @@ flowchart LR
 
 ## Decomposition
 
-The PC application has eight components (§2.1..§2.8); the ESP32 firmware is the ninth (§2.9); the browser simulation engine is the tenth (§2.10). Part B details each one in the `EDD-<Name>` block named in the last column.
+The PC application has eight components (§2.1..§2.8); the ESP32 firmware is the ninth (§2.9); the browser simulation engine is the tenth (§2.10) and the browser city view is the eleventh (§2.11). Part B details each one in the `EDD-<Name>` block named in the last column.
 
 | SDD § | Component | Device | Detailed in |
 |-------|-----------|--------|-------------|
@@ -86,6 +86,7 @@ The PC application has eight components (§2.1..§2.8); the ESP32 firmware is th
 | 2.8 | 3D View | PC | EDD-GUI |
 | 2.9 | ESP32 Allocation Firmware | ESP32 | EDD-Firmware |
 | 2.10 | Browser Simulation Engine | Web browser | EDD-Web |
+| 2.11 | Browser City View | Web browser | EDD-WebView |
 
 ### 2.1 Run Controller
 
@@ -125,7 +126,11 @@ Runs on the ESP32. Receives a request message, runs the allocation method on the
 
 ### 2.10 Browser Simulation Engine
 
-Runs the simulation inside a web page, without the PC application (`web/engine/`). It is a JavaScript port of the parts of §2.3 and §2.4 that decide the result: the building model, the route model, the cars, the engine loop and the four allocation methods. It adds a live request generator whose rate and profile can change during a run, and it accepts a new method or new settings during a run. It has no display code: the page reads the cars and the events from it, as the 3D View (§2.8) does on the PC. It must give the same allocations and event times as the Python simulator (NFR-10). The 3D scene and the control panel of the page are not built yet (S22, S23).
+Runs the simulation inside a web page, without the PC application (`web/engine/`). It is a JavaScript port of the parts of §2.3 and §2.4 that decide the result: the building model, the route model, the cars, the engine loop and the four allocation methods. It adds a live request generator whose rate and profile can change during a run, and it accepts a new method or new settings during a run. It has no display code: the page reads the cars and the events from it, as the 3D View (§2.8) does on the PC. It must give the same allocations and event times as the Python simulator (NFR-10).
+
+### 2.11 Browser City View
+
+The web page around the engine (`web/`). It runs one engine and one live request generator per building, turns real time into simulated time, and draws the buildings as a street in 3D: transparent floors, every car at its position with its doors, waiting passengers in the colour of the car allocated to them, riders, and light that follows the hour of the day. The user turns and zooms the camera and clicks a building to focus on it. It only reads the state of §2.10; the drawing speed never changes an allocation or an event time. The control panel of the page is not built yet (S23).
 
 ## Interfaces
 
@@ -140,8 +145,8 @@ Runs the simulation inside a web page, without the PC application (`web/engine/`
 | §2.3 → §2.7 | Events | `ASSIGN`, `PICKUP`, `DROPOFF`, reject, retry (with `retry_of`) |
 | §2.3 → §2.8 | Snapshot per step | Car positions, doors, waiting passengers and their cars |
 | §2.7 → Researcher | Files | Output CSV, run summary JSON, comparison table |
-| Web page → §2.10 | Function calls | Building (class schema, as an object), method and settings, requests, time steps; a new method or settings during the run |
-| §2.10 → Web page | Events and snapshots | `ASSIGN`, `PICKUP`, `DROPOFF`; car positions, doors, stops, passengers |
+| §2.11 → §2.10 | Function calls | Building (class schema, as an object), method and settings, requests, time steps; a new method or settings during the run |
+| §2.10 → §2.11 | Events and state | `ASSIGN`, `PICKUP`, `DROPOFF`; car positions, doors, stops, passengers |
 | §2.3 → §2.10 (tests only) | Parity case files | Inputs and expected events of Python runs ([08-data-formats.md](08-data-formats.md), Parity Case Files) |
 
 **PC ↔ ESP32 messages.** One message per line, JSON text, the same over BLE (one GATT characteristic for writes, notifications for replies) or WiFi (TCP socket); the Link Client hides which one.
@@ -211,6 +216,9 @@ flowchart TB
     LC <-->|"alloc / result messages"| FW
     subgraph WEB["Web page (JavaScript)"]
         WE["2.10 Browser Simulation Engine"]
+        WV["2.11 Browser City View"]
+        WV -->|"requests, time steps"| WE
+        WE -->|"events, car state"| WV
     end
     SE -.->|"parity cases (tests)"| WE
 ```
@@ -232,7 +240,7 @@ flowchart LR
     P1 <-->|"WiFi TCP (the board's access point)"| F1
 ```
 
-In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes. The browser engine is static JavaScript that runs on the visitor's device; it never talks to the PC application or to the ESP32.
+In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes. The browser simulator (2.10 and 2.11) is static files, including the 3D library, that run on the visitor's device; it never talks to the PC application or to the ESP32.
 
 ## Rationale
 
@@ -256,7 +264,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | REQ-06 | §2.5 Allocation Gateway |
 | REQ-07 | §2.5 Allocation Gateway |
 | REQ-08 | §2.1 Run Controller |
-| REQ-09 | §2.10 Browser Simulation Engine |
+| REQ-09 | §2.10 Browser Simulation Engine, §2.11 Browser City View |
 | REQ-10 | §2.2 Request Source |
 | REQ-11 | §2.2 Request Source |
 | REQ-12 | §2.2 Request Source |
@@ -632,6 +640,49 @@ classDiagram
     WebSimulationEngine "1" *-- "1..*" ElevatorCar
 ```
 
+Browser city view (EDD-WebView):
+
+```mermaid
+classDiagram
+    direction LR
+    class World {
+        +speed: float
+        +paused: bool
+        +World(sims: list~BuildingSim~, options: speed, frameBudgetMs)
+        +advance(wallS: float) float
+    }
+    class BuildingSim {
+        +engine: WebSimulationEngine
+        +traffic: LiveTraffic
+        +BuildingSim(config: SimulationJson, options: method, settings, seed, arrivalsPerMinute, profile)
+        +advance(simS: float, deadline: float) None
+        +pose(i: int) CarPose
+        +counts() Counts
+    }
+    class CityScene {
+        +CityScene(container: Element, options: onFocus)
+        +setBuildings(sims: list~BuildingSim~) None
+        +focus(i: int, options: fly) None
+        +render(frame: wallS, simS, hour) None
+    }
+    class Tower {
+        +Tower(sim: BuildingSim, x: float)
+        +update(simS: float, night: float) None
+        +dispose() None
+    }
+    class Street {
+        +Street(scene: Scene, length: float)
+        +update(hour: float, simS: float, camera: Camera) float
+        +dispose() None
+    }
+    World "1" o-- "1..6" BuildingSim
+    BuildingSim "1" *-- "1" WebSimulationEngine
+    BuildingSim "1" *-- "1" LiveTraffic
+    CityScene "1" *-- "1..6" Tower
+    CityScene "1" *-- "1" Street
+    Tower ..> BuildingSim : reads
+```
+
 ### EDD-Simulator
 
 Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metrics.
@@ -708,6 +759,18 @@ Covers §2.10 Browser Simulation Engine. ES modules in `web/engine/`, without a 
 - **`SimulationEngine.addRequest(request, draws)`**: works before the run and during it. `draws` are the two standard-normal values of the passenger's boarding and leaving times.
 - **`LiveTraffic.until(t)`** returns the calls since the last `until`. The calls are the same whatever the step size. The returned objects are frozen, so several engines can get the same passengers (comparison in UC-07). `set` changes the rate, the profile or the lobby share from the current time on.
 - Not ported: the CSV reader, the output files, the link and the experiments of S15 to S18.
+
+### EDD-WebView
+
+Covers §2.11 Browser City View. `web/main.js` makes the objects and runs one loop per picture: `World.advance`, then `CityScene.render`.
+
+- **`World.advance(wallS)`** gives every building `wallS × speed` simulated seconds and returns that amount. A gap longer than 0.1 s counts as 0.1 s, so a hidden tab does not catch up in a burst. All buildings together get 12 ms per picture; what does not fit is dropped, so an overloaded building runs slower and the page stays usable.
+- **`BuildingSim.advance(simS)`** runs whole engine steps and keeps the rest for the next picture, so the picture rate changes no result. Each building has its own clock, so one building can be replaced while the others go on.
+- **`BuildingSim.pose(i)`** gives position and door opening between the last two steps. Without it a car would jump, because steps (0.1 s) and pictures do not line up. The picture is at most one step late.
+- **`CityScene.setBuildings(sims)`** keeps the tower of every `BuildingSim` it already shows and frees the graphics memory of the others. `focus(i)` flies to building `i`, or to the whole street for -1; dragging stops the flight.
+- **`Tower`** draws the floors, cars, doors and people of one building with `InstancedMesh`, one draw call per kind of part. Waiting passengers come from the `board` lists of the stops of each car and riders from its `passengers`. A figure belongs to the first request of a retry chain, so a passenger who presses again stays the same figure. Walking is decoration; pickup and arrival times come from the engine. At most 800 people per building are drawn; the counters include everyone.
+- **`Street`** draws everything else. `daylight(hour)` in `layout.js` gives the sky colours, the sun and how much night it is. The hour runs 60 times faster than the simulation and does not change the traffic.
+- Library: three.js 0.188 (MIT License), stored in `web/vendor/three/` and loaded through an import map; nothing comes from a CDN.
 
 ## Algorithms and Data Structures
 
@@ -869,6 +932,7 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 | PC run time, PC-only, 3D view off | ≤ 60 s for 1,000 requests (NFR-06) | Steps = run length / Δt, each O(E); allocations are 1,000 × < 1 ms |
 | Allocation decision in the browser engine (`weighted`) | ≤ 33 ms (one picture at 30 per second) | O(E · S³): every pair of positions, each scored over the route. **Measured** (Node.js 22, laptop also running other work): mean 0.8 to 1.1 ms at 20 calls per minute in the 20-floor tower (at most 11 stops per car), slowest single call 36 ms, a little above the budget. In the classmate building at overload (65 stops per car): mean 6.4 ms, slowest 46 ms |
 | HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP. **Measured:** 627 requests in 9.5 to 12.2 s over WiFi |
+| Browser city view | ≥ 30 pictures per second with 4 buildings of 20 floors and 4 cars (D-8) | About 80 draw calls, because equal parts share one call. **Measured:** 60 per second, about 3 ms of work per picture, on integrated graphics ([web/README.md](../web/README.md)) |
 | 3D redraw | ≥ 20 per second (NFR-07) | The view draws from the latest snapshot in its own loop and does not wait for engine steps |
 
 The simulation clock does not advance during a link call, so link latency changes only the wall time of a HIL run, never the waiting times.
@@ -883,6 +947,7 @@ The simulation clock does not advance during a link call, so link latency change
 | Message encoding | JSON lines, or a binary layout (struct, CBOR) | JSON lines | Readable in logs and tests, and the same parser on both sides. Binary would be about 3 to 4 times smaller; it would be needed only if BLE chunking makes the round trip too slow |
 | Allocation on the ESP32 | Same code as the PC (MicroPython), or a C++ port | C++ port (S11) | Same code gives parity for free; a port is faster and uses less memory but must be tested against the PC on every request (NFR-03) |
 | Simulation in the browser | JavaScript port, Python in the browser (Pyodide), or playing recorded runs | JavaScript port (S21) | Recorded runs cannot change during the run (REQ-29). Pyodide gives parity for free, but downloads several MB before the first picture and runs slower. The port is small and is checked by replaying Python runs |
+| 3D drawing in the browser | three.js, plain WebGL, or a 2D canvas as in the PC view | three.js, stored in the repository (S22) | Plain WebGL needs much more code for the same picture; a 2D canvas is too slow for several transparent buildings. The cost is about 2 MB of library files. A stored copy works offline and cannot change by itself, as a CDN copy could |
 | Car state for the allocator | Floor only, or position + direction + load + stops | Position, direction, load, stops | REQ-62; the cost function needs where the car will stop next, not only where it is |
 
 ## Testing and Rollout Plan
@@ -893,6 +958,7 @@ The simulation clock does not advance during a link call, so link latency change
 - Integration: a small building and a short hand-made request list with the expected output CSV row by row.
 - Simulation system: the evaluation scenarios (up-peak, down-peak, inter-floor) for every method, with total waiting time in the comparison table.
 - Browser engine: runs exported from Python are repeated in JavaScript and compared event by event (NFR-10).
+- Browser city view: pace, poses, places and light are tested without a browser; the drawing and the frame rate are checked in a browser.
 - Hardware in the loop: the same scenario in PC-only and HIL mode; the two output CSVs must be equal (NFR-03), with timeout and retry counts logged.
 
 **Rollout.**
