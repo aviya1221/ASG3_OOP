@@ -51,5 +51,15 @@ Track progress across the 12 assignment To Do items. Tick each checkbox in the *
 ## Demo: 3D simulation (team decision, not an assignment To Do)
 - [x] Write the demo script, demo data, rehearsals and backup plan in `docs/10-demo-plan.md`
 
+## Weighted allocation and browser simulator (after the lecturer's clarification, not an assignment To Do)
+Plan: [PLAN-S19-S25.md](.claude/sessions/PLAN-S19-S25.md); one ROADMAP card per item.
+- [ ] S19: weights and optional direction rule in the problem definition, requirements and ADR-7
+- [ ] S20: `weighted` method in Python, tuned and measured against `best_insertion`
+- [ ] S21: JavaScript engine that gives the same results as Python
+- [ ] S22: 3D city scene in the browser
+- [ ] S23: live control panel, presets and compare mode
+- [ ] S24: publish the simulator on GitHub Pages
+- [ ] S25: `weighted` method on the ESP32, with 100 % parity
+
 ## To Do 12: Conclusion
 - [x] Summarize results, Plan vs. Actual against `docs/02-SoW.md`, retrospective and future work in `docs/11-conclusion.md`

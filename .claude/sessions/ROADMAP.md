@@ -191,7 +191,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **(2) done (user decision, 2026-12-21: algorithm and simulator):** `Aviya_Cohen/` pushed to the class repo at `3207d4b`: `app/elevator_sim/` unchanged, `config/`, `schemas/`, `data/`, `results/`, its own README and `example.py`; no docs, tests or firmware. It is a copy: after a change to `app/elevator_sim/`, update it there too.
 - **Split:** (3) and (4) → S14b.
 
-### S14b: Demo day preparation ⬜ (needs S12, S11b; needs the user, the board and the demo network)
+### S14b: Demo day preparation ⬜ (last card: after S24, and S25 if it is done; needs S12, S11b; needs the user, the board and the demo network)
 - **Goal:** record the 3D backup video (`python -m app.elevator_sim config/run.json --view --speed 60`); flash the board for the demo network (access point mode, never run on the board, or station mode); full rehearsal 2.
 - **Read:** `docs/10-demo-plan.md`, `firmware/README.md`, the S11b and S12 Handoffs.
 - **Done:** rehearsal 2 logged in doc 10 with the board on the demo network; the video plays on a second device; both items removed from "Open before submission" in doc 11.
@@ -236,7 +236,56 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
   Classmate building: about 0 % with the ranges (139 of 251 requests can only use E1); the "Known so far" numbers are reproduced exactly; without ranges `load_m1` W 19,362. 0 wrong-way riders, no change of car. ADR-6 and doc 11 updated. 191 passed, 5 skipped; check_docs 0 errors.
 - **Open (user decision):** keep `best_insertion`, or adopt the load-aware cost (new ADR, REGISTRY, firmware and parity run; the `alloc` message already has the data).
 
+Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23). Each one starts only when the user asks for it.
+
+### S19: Weighted objective and browser simulator: problem, requirements, ADR-7 (docs only) ⬜ (needs S18)
+- **Goal:** put the lecturer's clarification into the documents: the official goal is minimal W, also at the expense of the passenger in the cabin. Doc 05: W stays the objective; add the weights P_floor (floor wait) and P_cabin (time in the car) as an operating preference, show that only their ratio matters (so 0.5 / 0.5 equals 1 / 1), and make constraint 7 (direction rule) an option. Doc 07: ADR-7 (weights, detours allowed) supersedes the decision of ADR-6; keep the history of the experiments. Docs 02, 03, 04 and README: the browser simulator is in scope.
+- **Read:** `.claude/sessions/PLAN-S19-S25.md`, the S18 Handoff, docs 02, 03, 04 (use-case list), 05, doc 07 "Cost function" and ADR-3 / ADR-6, README "Scope".
+- **Done:** new requirements use the free IDs only (REQ-09, REQ-26..29, NFR-10; no feature F7); every new ID is in the traceability matrix as not yet tested; allocations stay final (REQ-21); `check_docs.py` at 0 errors.
+- **Needs the user:** reads and approves the wording.
+- **Handoff:**
+
+### S20: The `weighted` method in Python, tuning and results ⬜ (needs S19)
+- **Goal:** `app/elevator_sim/weighted.py`: minimize P_floor x (pickup - call) + P_cabin x (arrival - pickup) plus the S18 route-time price mu, over every insertion position; `allow_detour` decides whether a rider may be carried away from the target. Weights are normalized to sum to 2, each between 0.1 and 1. Per stop the score needs only the on / off counts, so the `alloc` message already has the data.
+- **Read:** the plan file, the S19 Handoff, `reorder.py` (`candidate_insertions`, `route_ok`), `load_aware.py` (`route_end`), `allocation.py` (`stop_times`, `REGISTRY`), `engine.py` (`planner`, `assign`), `run.py`, `batch.py`, `gap.py`, `schemas/run-config.schema.json`, `results/evaluation/load-aware.md`.
+- **Done:** run-file fields `floor_weight`, `cabin_weight`, `allow_detour`, `load_price`; the four presets of the plan with final values; tuning on seeds 11..15 only, including a mu that depends on the load (light up-peak is the weak spot of S18); then the 80-run plan and the classmate building against `best_insertion` and `load_m0.5` in `results/evaluation/weighted.md`, always with the unweighted W and the wrong-way count; tests: equal weights with mu 0 and no detours score a route like Delta W, 0.5 / 0.5 and 1 / 1 give identical runs, no detours means 0 wrong-way riders, every passenger arrives, no change of car; docs 07, 08, 09 updated; full pytest and `check_docs.py` at 0 errors.
+- **Gate (user decision):** the method becomes the official one only if its W is below `best_insertion` at both loads. If detours do not help, report it and try whole-route re-planning without the direction rule (`replan.py`) before deciding. S15 showed that dropping the rule alone raised W in most heavy-load scenarios.
+- **Handoff:**
+
+### S21: JavaScript engine that matches Python ⬜ (needs S20)
+- **Goal:** `web/engine/`: `route.py`, `engine.py` and the methods as ES modules without any display code, plus a live request generator. GitHub Pages cannot run Python.
+- **Read:** the plan file, the S20 Handoff, `route.py`, `engine.py`, `allocation.py`, `weighted.py`, `requests.py`, doc 06 "Algorithms and Data Structures", doc 08.
+- **Done:** a Python script exports requests, boarding draws and the expected events; `node --test` compares every allocation exactly and every event time within 1e-6 s, for all presets and at least one full-car scenario; docs 06, 08, 09 updated; `check_docs.py` at 0 errors.
+- **Handoff:**
+
+### S22: 3D city scene in the browser ⬜ (needs S21)
+- **Goal:** `web/`: a street with several buildings (transparent floors, glowing cars, opening doors, waiting passengers in the colour of their car, light that follows the hour of the day), with orbit, zoom and click to focus. three.js is stored in the repository with its license (no CDN); drawing uses `InstancedMesh`.
+- **Read:** the plan file, the S21 Handoff, `web/engine/`, `view3d.py` (what is shown), doc 06 §2.8.
+- **Done:** runs from a local web server; at least 30 frames / s with 4 buildings of 20 floors and 4 cars, measured and written down; `web/README.md` (local run, code structure, license); doc 06 updated; `check_docs.py` at 0 errors.
+- **Needs the user:** an opinion on the look.
+- **Handoff:**
+
+### S23: Live control panel, presets and compare mode ⬜ (needs S22)
+- **Goal:** everything can be changed during the run. City: 1..6 buildings, 5..60 floors, 1..8 cars (a structure change restarts only that building). Traffic: requests per minute; morning, noon, evening, inter-floor, or a full day. Algorithm: the two sliders (default 0.5 / 0.5), the four presets with a real-life explanation, and the switch "🚀 כולם מגיעים מהר יותר" (detours allowed). Compare mode: the same building and passengers side by side with different presets and live W, mean, floor wait, ride, max and wrong-way count.
+- **Read:** the plan file (method, presets, switch text), the S22 Handoff, `web/`, `results/evaluation/weighted.md`.
+- **Done:** traffic, weights, switch and presets change without a restart; pause, speed, an overload sign when the queue keeps growing, a link that keeps the settings, Hebrew and English; explanations agree with the measured results; user guide in `web/README.md`; doc 09 updated; engine tests and `check_docs.py` pass.
+- **Needs the user:** an opinion on the panel.
+- **Handoff:**
+
+### S24: Publish on GitHub Pages ⬜ (needs S23)
+- **Goal:** `.github/workflows/pages.yml` runs the tests and publishes `web/`; a link and a picture at the top of `README.md`; `app/README.md` and docs 06, 09, 10, 11 updated.
+- **Read:** the plan file, the S23 Handoff, `README.md`, docs 10 and 11, `web/README.md`.
+- **Done:** the public link works on a computer and on a phone; the demo script uses it; `check_docs.py` at 0 errors.
+- **Needs the user:** Settings → Pages → Source: GitHub Actions, and approval to push to `main` (the page will be public).
+- **Handoff:**
+
+### S25: The `weighted` method on the ESP32 ⬜ (needs S20; needs the board connected by USB)
+- **Goal:** `firmware/lib/alloc/` gets `weighted`; the weights, the switch and mu travel in `hello` (protocol version 3); `link.py` and `parity.py` follow. The board only chooses the car; the PC keeps the stop order. Until then the board stays on `best_insertion`.
+- **Read:** the plan file, the S20 Handoff, `weighted.py`, `firmware/lib/alloc/`, `link.py`, `parity.py`, `firmware/README.md`, doc 06 (protocol).
+- **Done:** 100 % parity with the PC on the host build and then on the board; docs 06, 09, 11 and `firmware/README.md` updated; `check_docs.py` at 0 errors. First card to drop if time is short.
+- **Handoff:**
+
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S14b, S15, S16, S17, S18
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S14b
