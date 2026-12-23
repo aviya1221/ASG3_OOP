@@ -261,11 +261,15 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
 - **Decided (user, 2026-12-23):** `weighted` / Balanced is the official method. `config/run.json` uses it; the batch now has 4 methods (320 runs, `--jobs`), the gap has it too (4.7 % against 7.7 %; `--reuse-optimum` skips the search); docs 03 and 06 to 11 and the READMEs follow. The board and `config/run-hil.json` stay on `best_insertion` until S25.
 - **Open:** the demo must be rehearsed again with the new default (doc 10).
 
-### S21: JavaScript engine that matches Python ⬜ (needs S20)
+### S21: JavaScript engine that matches Python ✅ (needs S20)
 - **Goal:** `web/engine/`: `route.py`, `engine.py` and the methods as ES modules without any display code, plus a live request generator. GitHub Pages cannot run Python.
 - **Read:** the plan file, the S20 Handoff, `route.py`, `engine.py`, `allocation.py`, `weighted.py`, `requests.py`, doc 06 "Algorithms and Data Structures", doc 08.
 - **Done:** a Python script exports requests, boarding draws and the expected events; `node --test` compares every allocation exactly and every event time within 1e-6 s, for all presets and at least one full-car scenario; docs 06, 08, 09 updated; `check_docs.py` at 0 errors.
-- **Handoff:**
+- **Handoff:** `web/engine/` (ES modules, no display code; import from `index.js`): `Building(config)`, `createAllocator(name, building, { settings: PRESETS.balanced })`, `SimulationEngine` (`addRequest`, `step`, `setAllocator`, `onEvent`, `snapshot`, `cars`), `LiveTraffic` (`until(t)`, `set`). Same class and event names as Python, camelCase fields.
+  Parity: 18 committed cases (`python -m app.elevator_sim.export_web`), 6,274 allocations, 1,979 retries, time difference 0 s; a wider sweep of 212 runs also gave 0 s. After any change in `engine.py`, `route.py` or a method: change the port and export again. Run: `node --test "web/test/*.test.js"`.
+  For S22: waiting passengers of a car are in `car.stops[].board`, riders in `car.passengers`; doors: `car.phase` and `car.phaseEnd`. `engine.passengers` keeps everyone who ever called, so an endless run grows slowly.
+  For S23: `setAllocator` applies new settings to later calls only; `LiveTraffic` calls are frozen, so give the same ones to each copy in compare mode. "Full day" and the live metrics (W, wrong-way count) are not built. At overload a decision can take up to about 46 ms (65 stops per car), so a frame can be late.
+- **Open:** REQ-28 stays a WARN in `check_docs.py` until S23.
 
 ### S22: 3D city scene in the browser ⬜ (needs S21)
 - **Goal:** `web/`: a street with several buildings (transparent floors, glowing cars, opening doors, waiting passengers in the colour of their car, light that follows the hour of the day), with orbit, zoom and click to focus. three.js is stored in the repository with its license (no CDN); drawing uses `InstancedMesh`.
