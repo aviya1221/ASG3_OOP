@@ -13,22 +13,91 @@
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<main id="view" aria-label="3D view of the buildings and their elevators"></main>
+<!-- the texts come from ui/texts.js: data-t names the text of an element -->
+<main id="view"></main>
 <section id="status" class="card">
-  <h1 id="place">Whole street</h1>
+  <h1 id="place"></h1>
   <p id="about"></p>
-  <dl>
-    <div><dt>Waiting</dt><dd id="waiting">0</dd></div>
-    <div><dt>In the cars</dt><dd id="riding">0</dd></div>
-    <div><dt>Arrived</dt><dd id="arrived">0</dd></div>
+  <p id="overload" role="status" hidden>⚠️ <span data-t="overload"></span></p>
+  <dl id="counts">
+    <div><dt data-t="waiting"></dt><dd id="waiting">0</dd></div>
+    <div><dt data-t="riding"></dt><dd id="riding">0</dd></div>
+    <div><dt data-t="arrived"></dt><dd id="arrived">0</dd></div>
   </dl>
+  <details id="figures" open>
+    <summary data-t="figures"></summary>
+    <table id="table"></table>
+    <p class="help" data-t="figuresNote"></p>
+  </details>
 </section>
-<nav id="buildings" aria-label="Choose a building"></nav>
-<label id="time" class="card">
-  <span>Time of day</span> <output id="clock">08:00</output>
-  <input id="hour" type="range" min="0" max="23.95" step="0.05" value="8">
-</label>
-<p id="fps"></p>
+<nav id="buildings" dir="ltr"></nav>
+<button id="open-panel" type="button" aria-controls="panel">⚙️ <span data-t="open"></span></button>
+<aside id="panel" class="card" aria-labelledby="panel-title" hidden>
+  <header>
+    <h2 id="panel-title" data-t="panel"></h2>
+    <button id="language" type="button"></button>
+    <button id="close-panel" type="button">✕</button>
+  </header>
+
+  <section>
+    <div class="buttons"><button id="pause" type="button"></button></div>
+    <label class="slider"><span data-t="speed"></span><output id="speed-out" dir="auto"></output>
+      <input id="speed" type="range" min="-2" max="5" step="1"></label>
+    <label class="slider"><span data-t="time"></span><output id="hour-out" dir="auto"></output>
+      <input id="hour" type="range" min="0" max="23.95" step="0.05"></label>
+  </section>
+
+  <section>
+    <h3 data-t="compareTitle"></h3>
+    <p class="help" data-t="compareAbout"></p>
+    <div class="buttons"><button id="compare" type="button"></button><button id="again" type="button" data-t="compareAgain"></button></div>
+    <div id="compare-more">
+      <label class="slider"><span data-t="copyCount"></span><output id="copies-out" dir="auto"></output>
+        <input id="copies" type="range" min="2" max="4" step="1"></label>
+      <p class="help" data-t="compareLong"></p>
+    </div>
+  </section>
+
+  <section>
+    <h3><span data-t="method"></span> <small id="scope-method"></small></h3>
+    <div id="pick-copy" class="buttons"></div>
+    <div id="presets" class="buttons two"></div>
+    <p id="preset-help" class="help"></p>
+    <label class="slider"><span data-t="floorWeight"></span><output id="floor-weight-out" dir="auto"></output>
+      <input id="floor-weight" type="range" min="0.1" max="1" step="0.05"></label>
+    <label class="slider"><span data-t="cabinWeight"></span><output id="cabin-weight-out" dir="auto"></output>
+      <input id="cabin-weight" type="range" min="0.1" max="1" step="0.05"></label>
+    <p class="help" data-t="weightHelp"></p>
+    <label class="switch"><input id="detour" type="checkbox" role="switch"><span data-t="detour"></span></label>
+    <p class="help" data-t="detourHelp"></p>
+    <p class="help" data-t="later"></p>
+  </section>
+
+  <section>
+    <h3><span data-t="trafficTitle"></span> <small id="scope-traffic"></small></h3>
+    <label class="slider"><span data-t="rate"></span><output id="rate-out" dir="auto"></output>
+      <input id="rate" type="range" min="0" max="60" step="0.5"></label>
+    <div id="traffic" class="buttons"></div>
+    <p id="traffic-help" class="help"></p>
+  </section>
+
+  <section>
+    <h3><span data-t="city"></span> <small id="scope-city"></small></h3>
+    <label class="slider" id="count-row"><span data-t="buildings"></span><output id="count-out" dir="auto"></output>
+      <input id="count" type="range" min="1" max="6" step="1"></label>
+    <label class="slider"><span data-t="floors"></span><output id="floors-out" dir="auto"></output>
+      <input id="floors" type="range" min="5" max="60" step="1"></label>
+    <label class="slider"><span data-t="cars"></span><output id="cars-out" dir="auto"></output>
+      <input id="cars" type="range" min="1" max="8" step="1"></label>
+    <p id="restart-help" class="help"></p>
+  </section>
+
+  <section>
+    <div class="buttons"><button id="link" type="button"></button></div>
+    <p id="link-done" class="help" role="status"></p>
+    <p id="fps" class="help"></p>
+  </section>
+</aside>
 <p id="problem" class="card" role="alert" hidden></p>
 <noscript>This page needs JavaScript.</noscript>
 </body>
