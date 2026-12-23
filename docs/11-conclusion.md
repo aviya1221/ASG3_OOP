@@ -99,13 +99,17 @@ The experiments below were made before `weighted`, and they led to it. "Our meth
 
 The round trips were measured through a home WiFi router. The board's own access point mode has not been tested on the board. Details: [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md) and [esp32-parity-board.md](../results/evaluation/esp32-parity-board.md).
 
+### Browser simulator
+
+A 3D page runs the same method in the browser, with live controls and a compare mode ([user guide](../web/README.md)). It repeats 18 exported Python runs with the same elevator for every request and event times equal within 1e-6 s (TC-053). It draws 60 frames per second with 4 buildings of 20 floors and 4 cars each on the development laptop; the target was 30.
+
 ### Tests
 
-208 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run.
+208 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run. The browser simulator has 42 more tests in JavaScript, and all pass.
 
 ## Plan vs. Actual
 
-All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria. Two steps before submission are still open; they are listed at the end of this section.
+The first seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria; D-8 was added on 2026-12-23. The steps before submission that are still open are listed at the end of this section.
 
 ### Deliverables
 
@@ -118,6 +122,7 @@ All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance c
 | D-5 | Simulator, 3D view, output log | Met | Nothing |
 | D-6 | ESP32 firmware and link | Met | WiFi only; BLE was not built, since the brief asks for one of the two |
 | D-7 | Tests, demo, conclusion | Met | The rehearsal ran the ESP32 step with the firmware's allocation code on the PC; the board passed the same step the next day |
+| D-8 | Browser simulator | Partly met: controls, equal results and drawing speed are checked; the public page is not yet checked on a phone | Not in the original plan: added after the client's clarification of the goal |
 
 Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires the proposed method to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
 
@@ -128,8 +133,9 @@ Two results were added to the plan: the comparison with the lowest possible tota
 | M1 Design | 2026-12-09 |
 | M2 Simulation | 2026-12-09 for the first full run, 2026-12-17 with the 3D view |
 | M3 ESP32, tests, demo, conclusion | 2026-12-21 |
+| M4 Weighted allocation and browser simulator | 2026-12-23 |
 
-The dates come from the commit history, which starts on 2026-12-08 and has commits on 6 days.
+The dates come from the commit history, which starts on 2026-12-08 and has commits on 8 days.
 
 ### Risks
 
@@ -142,11 +148,14 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 | R-5 | 3D view takes too long | Did not happen; the 2D fallback was not needed |
 | R-6 | No improvement on the baseline | Did not happen. With `best_insertion` the gain was only 4 to 5 % in inter-floor traffic; with `weighted` it is 12 to 13 % |
 | R-7 | Little time, no teammate | No work was committed between 2026-12-09 and 2026-12-17; all deliverables were still finished |
+| R-8 | Detours raise the total | Did not happen: allowing them lowers the total by about 1 percentage point |
+| R-9 | Browser and Python results differ | Did not happen; the exported runs are repeated in a test before every publication |
 
 ### Open before submission
 
 The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
 
+- The public page of the browser simulator has not been tried on a real phone.
 - The backup video of the 3D view is not recorded.
 - The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
 
