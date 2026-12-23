@@ -68,7 +68,7 @@ def test_tc003_negative_floor_count_rejected(tmp_path):
 
 def test_tc004_run_file_loaded_and_unknown_method_named(tmp_path):
     rc = ConfigLoader.load_run_config("config/run.json")
-    assert rc.method == "best_insertion" and rc.mode == "pc" and rc.generator.profile == "mixed"
+    assert rc.method == "weighted" and rc.mode == "pc" and rc.generator.profile == "mixed"
     b = load(B2_PATH)
     assert rc.validate(b, REGISTRY.names()) == []
     bad = run_config(method="round_robin")

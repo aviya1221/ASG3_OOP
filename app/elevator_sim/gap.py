@@ -8,6 +8,14 @@ methods; the lowest total waiting time is W*. The gap of a method is (W - W*) / 
 
     python -m app.elevator_sim.gap config/run.json                  # N = 10, seeds 1..10
     python -m app.elevator_sim.gap config/run.json --seeds 1 --n 6  # quick check
+    python -m app.elevator_sim.gap config/run.json --reuse-optimum  # methods only, W* from the last file
+
+The optimum does not depend on the methods. `--reuse-optimum` takes it from
+`optimality-gap.json` after checking that the case is the same and that its optimal
+assignment still gives W*.
+
+The fixed assignments use the direction rule for the stop order. `weighted` with detours
+also chooses the stop order, so its gap can be negative.
 """
 from __future__ import annotations
 
@@ -20,7 +28,8 @@ from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
 
-from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway, Allocator
+from .allocation import REGISTRY, AllocationGateway, Allocator
+from .batch import METHODS
 from .config import Building, RunConfig
 from .engine import SimulationEngine
 from .requests import Request, RequestGenerator, boarding_draws
@@ -95,7 +104,7 @@ def _eval(combo: tuple[str, ...]):
 
 
 def gap_for_seed(building: Building, rc: RunConfig, seed: int, n: int, pool_size=None,
-                 names=BOARD_METHODS) -> dict:
+                 names=METHODS, known: dict | None = None) -> dict:
     b, requests, draws = case(building, rc, seed, n)
     cars = [e.id for e in b.elevators]
     methods = {}
@@ -103,6 +112,16 @@ def gap_for_seed(building: Building, rc: RunConfig, seed: int, n: int, pool_size
         rec = Recording(REGISTRY.get(name, b, rc.passenger_weight_kg, rc.weighted))
         w = total_wait(b, replace(rc, method=name), requests, draws, rec)
         methods[name] = {"W": w, "assignment": [rec.chosen.get(r.request_id) for r in requests]}
+    listed = [[r.request_id, r.time_s, r.src, r.dst] for r in requests]
+    if known is not None:
+        w = total_wait(b, rc, requests, draws,
+                       FixedAllocator(dict(zip([r.request_id for r in requests], known["optimal_assignment"]))))
+        if known["requests"] != listed or known["cars"] != cars or w is None \
+                or abs(w - known["W_star"]) > 1e-6:
+            raise ValueError(f"seed {seed}: the stored optimum is not from this case; run without --reuse-optimum")
+        for m in methods.values():
+            m["gap_pct"] = (m["W"] - w) / w * 100 if m["W"] is not None else None
+        return {**known, "methods": methods}
     t0 = time.perf_counter()
     best_w, best, n_best, failed = float("inf"), None, 0, 0
     with Pool(pool_size, initializer=_init, initargs=(b, rc, requests, draws)) as pool:
@@ -117,7 +136,7 @@ def gap_for_seed(building: Building, rc: RunConfig, seed: int, n: int, pool_size
                 best = min(best, combo)          # deterministic among ties
     for m in methods.values():
         m["gap_pct"] = (m["W"] - best_w) / best_w * 100 if m["W"] is not None else None
-    return {"seed": seed, "requests": [[r.request_id, r.time_s, r.src, r.dst] for r in requests],
+    return {"seed": seed, "requests": listed,
             "cars": cars, "assignments": len(cars) ** n, "unfinished": failed,
             "W_star": best_w, "optimal_assignment": list(best), "optimal_count": n_best,
             "methods": methods, "search_s": round(time.perf_counter() - t0, 1)}
@@ -132,6 +151,8 @@ def report(results: list[dict], n: int, dt: float) -> str:
            f"over all {CARS}^{n} = {CARS ** n:,} assignments fixed in advance, simulated with the "
            "same engine, route model and boarding draws as the methods. "
            "Gap = (W - W*) / W*. Times in seconds.", "",
+           "The fixed assignments use the direction rule for the stop order. `weighted` with detours "
+           "also chooses the stop order, so W* is not a lower limit for it and its gap can be negative.", "",
            "| Seed | W* | " + " | ".join(f"`{m}` W | gap" for m in names) + " |",
            "|---|---|" + "---|---|" * len(names)]
     for r in results:
@@ -167,14 +188,22 @@ def main(argv=None) -> int:
     p.add_argument("run_file")
     p.add_argument("--seeds", default="1-10")
     p.add_argument("--n", type=int, default=10, help="requests per case")
-    p.add_argument("--methods", nargs="+", default=list(BOARD_METHODS), choices=REGISTRY.names())
+    p.add_argument("--methods", nargs="+", default=list(METHODS), choices=REGISTRY.names())
+    p.add_argument("--reuse-optimum", action="store_true", help="take W* from the last result file")
     p.add_argument("--out", default="results/evaluation")
     args = p.parse_args(argv)
     building, rc = RunController().load(args.run_file)
+    known = {}
+    if args.reuse_optimum:
+        old = json.loads((Path(args.out) / "optimality-gap.json").read_text(encoding="utf-8"))
+        known = {r["seed"]: r for r in old["results"]}
+        missing = [s for s in _seeds(args.seeds) if s not in known]
+        if old["n"] != args.n or missing:
+            p.error(f"no stored optimum for n = {args.n}, seeds {missing or args.seeds}")
     results = []
     t0 = time.perf_counter()
     for seed in _seeds(args.seeds):
-        r = gap_for_seed(building, rc, seed, args.n, names=args.methods)
+        r = gap_for_seed(building, rc, seed, args.n, names=args.methods, known=known.get(seed))
         results.append(r)
         print(f"seed {seed:2}: W* {r['W_star']:8.1f}  " + "  ".join(
             f"{m} {v['W']:8.1f} ({v['gap_pct']:+.1f} %)" for m, v in r["methods"].items())

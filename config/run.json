@@ -13,7 +13,11 @@
     "passenger_weight_kg": 75
   },
   "allocator": {
-    "method": "best_insertion"
+    "method": "weighted",
+    "floor_weight": 0.5,
+    "cabin_weight": 0.5,
+    "allow_detour": true,
+    "load_price": 0.25
   },
   "esp32": {
     "enabled": false,

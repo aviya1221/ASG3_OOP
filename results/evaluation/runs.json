@@ -8,7 +8,7 @@
    "allocator": "nearest_car",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 1.007,
+   "wall_s": 2.293,
    "metrics": {
     "total_s": 32296.05,
     "mean_total_s": 52.26,
@@ -28,7 +28,7 @@
    "allocator": "eta",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 0.89,
+   "wall_s": 5.587,
    "metrics": {
     "total_s": 28990.8,
     "mean_total_s": 46.91,
@@ -48,7 +48,7 @@
    "allocator": "best_insertion",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 0.898,
+   "wall_s": 5.872,
    "metrics": {
     "total_s": 23568.55,
     "mean_total_s": 38.14,
@@ -64,11 +64,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 618,
+   "stopped_early": false,
+   "wall_s": 3.246,
+   "metrics": {
+    "total_s": 24543.85,
+    "mean_total_s": 39.71,
+    "max_total_s": 89.72,
+    "p95_total_s": 68.63,
+    "mean_wait_s": 11.76,
+    "mean_ride_s": 27.95,
+    "stops": 807,
+    "floors_travelled": 4862.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.768,
+   "wall_s": 5.432,
    "metrics": {
     "total_s": 28469.04,
     "mean_total_s": 49.86,
@@ -88,7 +108,7 @@
    "allocator": "eta",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.641,
+   "wall_s": 5.078,
    "metrics": {
     "total_s": 24830.8,
     "mean_total_s": 43.49,
@@ -108,7 +128,7 @@
    "allocator": "best_insertion",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.716,
+   "wall_s": 2.239,
    "metrics": {
     "total_s": 20535.35,
     "mean_total_s": 35.96,
@@ -124,11 +144,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 571,
+   "stopped_early": false,
+   "wall_s": 2.571,
+   "metrics": {
+    "total_s": 21111.53,
+    "mean_total_s": 36.97,
+    "max_total_s": 83.92,
+    "p95_total_s": 60.61,
+    "mean_wait_s": 11.54,
+    "mean_ride_s": 25.43,
+    "stops": 781,
+    "floors_travelled": 4857.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 0.653,
+   "wall_s": 2.21,
    "metrics": {
     "total_s": 31330.14,
     "mean_total_s": 51.53,
@@ -148,7 +188,7 @@
    "allocator": "eta",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 0.661,
+   "wall_s": 4.933,
    "metrics": {
     "total_s": 28888.04,
     "mean_total_s": 47.51,
@@ -168,7 +208,7 @@
    "allocator": "best_insertion",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 0.684,
+   "wall_s": 2.268,
    "metrics": {
     "total_s": 23642.22,
     "mean_total_s": 38.89,
@@ -184,11 +224,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 608,
+   "stopped_early": false,
+   "wall_s": 6.23,
+   "metrics": {
+    "total_s": 23636.52,
+    "mean_total_s": 38.88,
+    "max_total_s": 112.88,
+    "p95_total_s": 65.06,
+    "mean_wait_s": 11.56,
+    "mean_ride_s": 27.32,
+    "stops": 800,
+    "floors_travelled": 4903.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 0.647,
+   "wall_s": 4.217,
    "metrics": {
     "total_s": 33872.92,
     "mean_total_s": 54.02,
@@ -208,7 +268,7 @@
    "allocator": "eta",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 0.629,
+   "wall_s": 2.264,
    "metrics": {
     "total_s": 29683.28,
     "mean_total_s": 47.34,
@@ -228,7 +288,7 @@
    "allocator": "best_insertion",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 0.69,
+   "wall_s": 2.318,
    "metrics": {
     "total_s": 24229.53,
     "mean_total_s": 38.64,
@@ -244,11 +304,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 627,
+   "stopped_early": false,
+   "wall_s": 2.699,
+   "metrics": {
+    "total_s": 24194.89,
+    "mean_total_s": 38.59,
+    "max_total_s": 89.58,
+    "p95_total_s": 64.83,
+    "mean_wait_s": 11.85,
+    "mean_ride_s": 26.74,
+    "stops": 824,
+    "floors_travelled": 5023.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 0.702,
+   "wall_s": 4.052,
    "metrics": {
     "total_s": 31574.32,
     "mean_total_s": 50.68,
@@ -268,7 +348,7 @@
    "allocator": "eta",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 0.638,
+   "wall_s": 3.796,
    "metrics": {
     "total_s": 28061.92,
     "mean_total_s": 45.04,
@@ -288,7 +368,7 @@
    "allocator": "best_insertion",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 0.846,
+   "wall_s": 2.264,
    "metrics": {
     "total_s": 23879.79,
     "mean_total_s": 38.33,
@@ -304,11 +384,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 623,
+   "stopped_early": false,
+   "wall_s": 6.419,
+   "metrics": {
+    "total_s": 23803.06,
+    "mean_total_s": 38.21,
+    "max_total_s": 92.51,
+    "p95_total_s": 65.22,
+    "mean_wait_s": 11.47,
+    "mean_ride_s": 26.73,
+    "stops": 838,
+    "floors_travelled": 5133.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.717,
+   "wall_s": 2.216,
    "metrics": {
     "total_s": 32976.26,
     "mean_total_s": 52.43,
@@ -328,7 +428,7 @@
    "allocator": "eta",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.671,
+   "wall_s": 5.017,
    "metrics": {
     "total_s": 29317.28,
     "mean_total_s": 46.61,
@@ -348,7 +448,7 @@
    "allocator": "best_insertion",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.696,
+   "wall_s": 2.295,
    "metrics": {
     "total_s": 24447.92,
     "mean_total_s": 38.87,
@@ -364,11 +464,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 629,
+   "stopped_early": false,
+   "wall_s": 3.395,
+   "metrics": {
+    "total_s": 24056.58,
+    "mean_total_s": 38.25,
+    "max_total_s": 87.96,
+    "p95_total_s": 63.47,
+    "mean_wait_s": 11.59,
+    "mean_ride_s": 26.66,
+    "stops": 831,
+    "floors_travelled": 5109.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 0.693,
+   "wall_s": 4.023,
    "metrics": {
     "total_s": 30416.92,
     "mean_total_s": 50.36,
@@ -388,7 +508,7 @@
    "allocator": "eta",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 0.701,
+   "wall_s": 2.184,
    "metrics": {
     "total_s": 26341.55,
     "mean_total_s": 43.61,
@@ -408,7 +528,7 @@
    "allocator": "best_insertion",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 0.742,
+   "wall_s": 2.246,
    "metrics": {
     "total_s": 21196.46,
     "mean_total_s": 35.09,
@@ -424,11 +544,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 604,
+   "stopped_early": false,
+   "wall_s": 2.623,
+   "metrics": {
+    "total_s": 21824.9,
+    "mean_total_s": 36.13,
+    "max_total_s": 85.77,
+    "p95_total_s": 62.03,
+    "mean_wait_s": 10.93,
+    "mean_ride_s": 25.21,
+    "stops": 816,
+    "floors_travelled": 4938.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 0.626,
+   "wall_s": 4.137,
    "metrics": {
     "total_s": 30286.79,
     "mean_total_s": 50.39,
@@ -448,7 +588,7 @@
    "allocator": "eta",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 0.624,
+   "wall_s": 5.061,
    "metrics": {
     "total_s": 26925.32,
     "mean_total_s": 44.8,
@@ -468,7 +608,7 @@
    "allocator": "best_insertion",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 0.635,
+   "wall_s": 5.326,
    "metrics": {
     "total_s": 22672.57,
     "mean_total_s": 37.72,
@@ -484,11 +624,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 601,
+   "stopped_early": false,
+   "wall_s": 2.771,
+   "metrics": {
+    "total_s": 22647.98,
+    "mean_total_s": 37.68,
+    "max_total_s": 92.51,
+    "p95_total_s": 64.74,
+    "mean_wait_s": 11.26,
+    "mean_ride_s": 26.43,
+    "stops": 817,
+    "floors_travelled": 4895.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 0.661,
+   "wall_s": 4.891,
    "metrics": {
     "total_s": 27838.25,
     "mean_total_s": 51.65,
@@ -508,7 +668,7 @@
    "allocator": "eta",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 0.657,
+   "wall_s": 2.164,
    "metrics": {
     "total_s": 23692.49,
     "mean_total_s": 43.96,
@@ -528,7 +688,7 @@
    "allocator": "best_insertion",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 0.628,
+   "wall_s": 2.109,
    "metrics": {
     "total_s": 19127.96,
     "mean_total_s": 35.49,
@@ -544,11 +704,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 10.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 539,
+   "stopped_early": false,
+   "wall_s": 2.459,
+   "metrics": {
+    "total_s": 20004.55,
+    "mean_total_s": 37.11,
+    "max_total_s": 80.83,
+    "p95_total_s": 61.8,
+    "mean_wait_s": 11.73,
+    "mean_ride_s": 25.39,
+    "stops": 763,
+    "floors_travelled": 4730.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 10.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 0.746,
+   "wall_s": 4.923,
    "metrics": {
     "total_s": 32284.9,
     "mean_total_s": 51.08,
@@ -568,7 +748,7 @@
    "allocator": "eta",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 0.935,
+   "wall_s": 2.913,
    "metrics": {
     "total_s": 29166.01,
     "mean_total_s": 46.15,
@@ -588,7 +768,7 @@
    "allocator": "best_insertion",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 0.701,
+   "wall_s": 2.337,
    "metrics": {
     "total_s": 24614.44,
     "mean_total_s": 38.95,
@@ -603,12 +783,32 @@
   },
   {
    "profile": "up_peak",
+   "calls_per_min": 10.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 632,
+   "stopped_early": false,
+   "wall_s": 6.365,
+   "metrics": {
+    "total_s": 24975.26,
+    "mean_total_s": 39.52,
+    "max_total_s": 81.39,
+    "p95_total_s": 66.05,
+    "mean_wait_s": 12.19,
+    "mean_ride_s": 27.32,
+    "stops": 849,
+    "floors_travelled": 5105.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
    "calls_per_min": 20.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 0.932,
+   "wall_s": 3.465,
    "metrics": {
     "total_s": 99771.55,
     "mean_total_s": 82.52,
@@ -628,7 +828,7 @@
    "allocator": "eta",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 0.901,
+   "wall_s": 3.026,
    "metrics": {
     "total_s": 98018.27,
     "mean_total_s": 81.07,
@@ -648,7 +848,7 @@
    "allocator": "best_insertion",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 0.944,
+   "wall_s": 3.043,
    "metrics": {
     "total_s": 80196.27,
     "mean_total_s": 66.33,
@@ -664,11 +864,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 1209,
+   "stopped_early": false,
+   "wall_s": 9.707,
+   "metrics": {
+    "total_s": 76718.42,
+    "mean_total_s": 63.46,
+    "max_total_s": 149.36,
+    "p95_total_s": 107.93,
+    "mean_wait_s": 21.25,
+    "mean_ride_s": 42.21,
+    "stops": 1117,
+    "floors_travelled": 4457.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 0.891,
+   "wall_s": 6.549,
    "metrics": {
     "total_s": 96721.78,
     "mean_total_s": 80.74,
@@ -688,7 +908,7 @@
    "allocator": "eta",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 0.942,
+   "wall_s": 3.068,
    "metrics": {
     "total_s": 95043.65,
     "mean_total_s": 79.34,
@@ -708,7 +928,7 @@
    "allocator": "best_insertion",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 0.887,
+   "wall_s": 3.0,
    "metrics": {
     "total_s": 78821.93,
     "mean_total_s": 65.79,
@@ -724,11 +944,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 1198,
+   "stopped_early": false,
+   "wall_s": 14.574,
+   "metrics": {
+    "total_s": 75182.6,
+    "mean_total_s": 62.76,
+    "max_total_s": 148.35,
+    "p95_total_s": 106.3,
+    "mean_wait_s": 21.48,
+    "mean_ride_s": 41.28,
+    "stops": 1111,
+    "floors_travelled": 4469.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 0.916,
+   "wall_s": 4.784,
    "metrics": {
     "total_s": 101274.26,
     "mean_total_s": 82.61,
@@ -748,7 +988,7 @@
    "allocator": "eta",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 0.901,
+   "wall_s": 2.963,
    "metrics": {
     "total_s": 99094.39,
     "mean_total_s": 80.83,
@@ -768,7 +1008,7 @@
    "allocator": "best_insertion",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 0.883,
+   "wall_s": 3.15,
    "metrics": {
     "total_s": 81877.41,
     "mean_total_s": 66.78,
@@ -784,11 +1024,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 1226,
+   "stopped_early": false,
+   "wall_s": 7.677,
+   "metrics": {
+    "total_s": 80254.5,
+    "mean_total_s": 65.46,
+    "max_total_s": 158.55,
+    "p95_total_s": 117.16,
+    "mean_wait_s": 22.75,
+    "mean_ride_s": 42.71,
+    "stops": 1110,
+    "floors_travelled": 4413.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 0.856,
+   "wall_s": 5.781,
    "metrics": {
     "total_s": 99741.73,
     "mean_total_s": 81.02,
@@ -808,7 +1068,7 @@
    "allocator": "eta",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 0.862,
+   "wall_s": 6.741,
    "metrics": {
     "total_s": 95468.99,
     "mean_total_s": 77.55,
@@ -828,7 +1088,7 @@
    "allocator": "best_insertion",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 0.866,
+   "wall_s": 2.863,
    "metrics": {
     "total_s": 81533.81,
     "mean_total_s": 66.23,
@@ -844,11 +1104,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 1231,
+   "stopped_early": false,
+   "wall_s": 11.747,
+   "metrics": {
+    "total_s": 77523.63,
+    "mean_total_s": 62.98,
+    "max_total_s": 156.14,
+    "p95_total_s": 107.01,
+    "mean_wait_s": 20.67,
+    "mean_ride_s": 42.3,
+    "stops": 1121,
+    "floors_travelled": 4304.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 0.834,
+   "wall_s": 2.794,
    "metrics": {
     "total_s": 94189.61,
     "mean_total_s": 78.17,
@@ -868,7 +1148,7 @@
    "allocator": "eta",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 0.873,
+   "wall_s": 2.926,
    "metrics": {
     "total_s": 92434.97,
     "mean_total_s": 76.71,
@@ -888,7 +1168,7 @@
    "allocator": "best_insertion",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 0.887,
+   "wall_s": 6.625,
    "metrics": {
     "total_s": 78875.59,
     "mean_total_s": 65.46,
@@ -904,11 +1184,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 1205,
+   "stopped_early": false,
+   "wall_s": 8.953,
+   "metrics": {
+    "total_s": 75089.1,
+    "mean_total_s": 62.31,
+    "max_total_s": 153.47,
+    "p95_total_s": 106.37,
+    "mean_wait_s": 20.48,
+    "mean_ride_s": 41.83,
+    "stops": 1099,
+    "floors_travelled": 4470.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 0.816,
+   "wall_s": 4.842,
    "metrics": {
     "total_s": 92564.05,
     "mean_total_s": 77.72,
@@ -928,7 +1228,7 @@
    "allocator": "eta",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 0.855,
+   "wall_s": 2.809,
    "metrics": {
     "total_s": 90080.26,
     "mean_total_s": 75.63,
@@ -948,7 +1248,7 @@
    "allocator": "best_insertion",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 0.858,
+   "wall_s": 6.662,
    "metrics": {
     "total_s": 76339.53,
     "mean_total_s": 64.1,
@@ -964,11 +1264,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 1191,
+   "stopped_early": false,
+   "wall_s": 11.492,
+   "metrics": {
+    "total_s": 72755.76,
+    "mean_total_s": 61.09,
+    "max_total_s": 142.38,
+    "p95_total_s": 103.71,
+    "mean_wait_s": 19.95,
+    "mean_ride_s": 41.14,
+    "stops": 1100,
+    "floors_travelled": 4482.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 0.953,
+   "wall_s": 6.517,
    "metrics": {
     "total_s": 112862.53,
     "mean_total_s": 90.65,
@@ -988,7 +1308,7 @@
    "allocator": "eta",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 0.997,
+   "wall_s": 6.29,
    "metrics": {
     "total_s": 102320.28,
     "mean_total_s": 82.18,
@@ -1008,7 +1328,7 @@
    "allocator": "best_insertion",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 0.881,
+   "wall_s": 2.867,
    "metrics": {
     "total_s": 82239.29,
     "mean_total_s": 66.06,
@@ -1024,11 +1344,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 1245,
+   "stopped_early": false,
+   "wall_s": 9.495,
+   "metrics": {
+    "total_s": 78966.28,
+    "mean_total_s": 63.43,
+    "max_total_s": 156.02,
+    "p95_total_s": 110.25,
+    "mean_wait_s": 20.49,
+    "mean_ride_s": 42.93,
+    "stops": 1114,
+    "floors_travelled": 4370.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 0.807,
+   "wall_s": 6.436,
    "metrics": {
     "total_s": 92932.97,
     "mean_total_s": 76.74,
@@ -1048,7 +1388,7 @@
    "allocator": "eta",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 0.834,
+   "wall_s": 2.855,
    "metrics": {
     "total_s": 93340.8,
     "mean_total_s": 77.08,
@@ -1068,7 +1408,7 @@
    "allocator": "best_insertion",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 0.847,
+   "wall_s": 4.131,
    "metrics": {
     "total_s": 78802.75,
     "mean_total_s": 65.07,
@@ -1084,11 +1424,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 1211,
+   "stopped_early": false,
+   "wall_s": 9.387,
+   "metrics": {
+    "total_s": 73690.47,
+    "mean_total_s": 60.85,
+    "max_total_s": 140.12,
+    "p95_total_s": 104.59,
+    "mean_wait_s": 19.98,
+    "mean_ride_s": 40.87,
+    "stops": 1109,
+    "floors_travelled": 4552.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 0.857,
+   "wall_s": 2.71,
    "metrics": {
     "total_s": 86612.67,
     "mean_total_s": 75.64,
@@ -1108,7 +1468,7 @@
    "allocator": "eta",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 0.879,
+   "wall_s": 2.867,
    "metrics": {
     "total_s": 86130.18,
     "mean_total_s": 75.22,
@@ -1128,7 +1488,7 @@
    "allocator": "best_insertion",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 1.018,
+   "wall_s": 5.068,
    "metrics": {
     "total_s": 73052.76,
     "mean_total_s": 63.8,
@@ -1144,11 +1504,31 @@
   {
    "profile": "up_peak",
    "calls_per_min": 20.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 1145,
+   "stopped_early": false,
+   "wall_s": 6.262,
+   "metrics": {
+    "total_s": 68654.56,
+    "mean_total_s": 59.96,
+    "max_total_s": 156.12,
+    "p95_total_s": 104.71,
+    "mean_wait_s": 19.95,
+    "mean_ride_s": 40.01,
+    "stops": 1119,
+    "floors_travelled": 4573.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.125,
+   "wall_s": 6.706,
    "metrics": {
     "total_s": 109327.74,
     "mean_total_s": 85.15,
@@ -1168,7 +1548,7 @@
    "allocator": "eta",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.174,
+   "wall_s": 3.216,
    "metrics": {
     "total_s": 113936.47,
     "mean_total_s": 88.74,
@@ -1188,7 +1568,7 @@
    "allocator": "best_insertion",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.129,
+   "wall_s": 3.068,
    "metrics": {
     "total_s": 88786.25,
     "mean_total_s": 69.15,
@@ -1202,13 +1582,33 @@
    }
   },
   {
+   "profile": "up_peak",
+   "calls_per_min": 20.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 1284,
+   "stopped_early": false,
+   "wall_s": 15.544,
+   "metrics": {
+    "total_s": 85807.31,
+    "mean_total_s": 66.83,
+    "max_total_s": 167.16,
+    "p95_total_s": 111.76,
+    "mean_wait_s": 22.63,
+    "mean_ride_s": 44.2,
+    "stops": 1120,
+    "floors_travelled": 4258.0,
+    "retries": 0
+   }
+  },
+  {
    "profile": "mixed",
    "calls_per_min": 10.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.875,
+   "wall_s": 2.293,
    "metrics": {
     "total_s": 25843.82,
     "mean_total_s": 41.09,
@@ -1228,7 +1628,7 @@
    "allocator": "eta",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.838,
+   "wall_s": 2.293,
    "metrics": {
     "total_s": 23786.5,
     "mean_total_s": 37.82,
@@ -1248,7 +1648,7 @@
    "allocator": "best_insertion",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 0.824,
+   "wall_s": 2.407,
    "metrics": {
     "total_s": 24172.34,
     "mean_total_s": 38.43,
@@ -1264,11 +1664,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 629,
+   "stopped_early": false,
+   "wall_s": 2.889,
+   "metrics": {
+    "total_s": 21948.62,
+    "mean_total_s": 34.89,
+    "max_total_s": 114.02,
+    "p95_total_s": 61.1,
+    "mean_wait_s": 12.98,
+    "mean_ride_s": 21.91,
+    "stops": 992,
+    "floors_travelled": 5360.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 576,
    "stopped_early": false,
-   "wall_s": 0.822,
+   "wall_s": 4.689,
    "metrics": {
     "total_s": 22716.09,
     "mean_total_s": 39.44,
@@ -1288,7 +1708,7 @@
    "allocator": "eta",
    "passengers": 576,
    "stopped_early": false,
-   "wall_s": 0.813,
+   "wall_s": 2.26,
    "metrics": {
     "total_s": 21128.44,
     "mean_total_s": 36.68,
@@ -1308,7 +1728,7 @@
    "allocator": "best_insertion",
    "passengers": 576,
    "stopped_early": false,
-   "wall_s": 0.848,
+   "wall_s": 2.358,
    "metrics": {
     "total_s": 20262.06,
     "mean_total_s": 35.18,
@@ -1324,11 +1744,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 576,
+   "stopped_early": false,
+   "wall_s": 2.687,
+   "metrics": {
+    "total_s": 18931.96,
+    "mean_total_s": 32.87,
+    "max_total_s": 87.16,
+    "p95_total_s": 58.06,
+    "mean_wait_s": 11.81,
+    "mean_ride_s": 21.06,
+    "stops": 947,
+    "floors_travelled": 5170.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 613,
    "stopped_early": false,
-   "wall_s": 1.011,
+   "wall_s": 2.301,
    "metrics": {
     "total_s": 24727.65,
     "mean_total_s": 40.34,
@@ -1348,7 +1788,7 @@
    "allocator": "eta",
    "passengers": 613,
    "stopped_early": false,
-   "wall_s": 0.893,
+   "wall_s": 2.266,
    "metrics": {
     "total_s": 24935.09,
     "mean_total_s": 40.68,
@@ -1368,7 +1808,7 @@
    "allocator": "best_insertion",
    "passengers": 613,
    "stopped_early": false,
-   "wall_s": 0.843,
+   "wall_s": 2.403,
    "metrics": {
     "total_s": 23333.96,
     "mean_total_s": 38.07,
@@ -1384,11 +1824,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 613,
+   "stopped_early": false,
+   "wall_s": 2.896,
+   "metrics": {
+    "total_s": 21391.69,
+    "mean_total_s": 34.9,
+    "max_total_s": 106.46,
+    "p95_total_s": 66.57,
+    "mean_wait_s": 12.66,
+    "mean_ride_s": 22.24,
+    "stops": 947,
+    "floors_travelled": 5053.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 586,
    "stopped_early": false,
-   "wall_s": 0.844,
+   "wall_s": 2.279,
    "metrics": {
     "total_s": 22397.52,
     "mean_total_s": 38.22,
@@ -1408,7 +1868,7 @@
    "allocator": "eta",
    "passengers": 586,
    "stopped_early": false,
-   "wall_s": 0.846,
+   "wall_s": 4.903,
    "metrics": {
     "total_s": 21300.62,
     "mean_total_s": 36.35,
@@ -1428,7 +1888,7 @@
    "allocator": "best_insertion",
    "passengers": 586,
    "stopped_early": false,
-   "wall_s": 0.853,
+   "wall_s": 3.03,
    "metrics": {
     "total_s": 20074.65,
     "mean_total_s": 34.26,
@@ -1444,11 +1904,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 586,
+   "stopped_early": false,
+   "wall_s": 2.731,
+   "metrics": {
+    "total_s": 19405.5,
+    "mean_total_s": 33.12,
+    "max_total_s": 86.19,
+    "p95_total_s": 56.44,
+    "mean_wait_s": 12.28,
+    "mean_ride_s": 20.84,
+    "stops": 960,
+    "floors_travelled": 5460.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 615,
    "stopped_early": false,
-   "wall_s": 1.274,
+   "wall_s": 2.206,
    "metrics": {
     "total_s": 23089.79,
     "mean_total_s": 37.54,
@@ -1468,7 +1948,7 @@
    "allocator": "eta",
    "passengers": 615,
    "stopped_early": false,
-   "wall_s": 1.248,
+   "wall_s": 2.249,
    "metrics": {
     "total_s": 24062.06,
     "mean_total_s": 39.13,
@@ -1488,7 +1968,7 @@
    "allocator": "best_insertion",
    "passengers": 615,
    "stopped_early": false,
-   "wall_s": 1.19,
+   "wall_s": 5.066,
    "metrics": {
     "total_s": 22159.2,
     "mean_total_s": 36.03,
@@ -1504,11 +1984,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 615,
+   "stopped_early": false,
+   "wall_s": 2.721,
+   "metrics": {
+    "total_s": 20386.42,
+    "mean_total_s": 33.15,
+    "max_total_s": 96.62,
+    "p95_total_s": 57.42,
+    "mean_wait_s": 11.39,
+    "mean_ride_s": 21.76,
+    "stops": 994,
+    "floors_travelled": 5318.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 635,
    "stopped_early": false,
-   "wall_s": 0.899,
+   "wall_s": 2.203,
    "metrics": {
     "total_s": 25568.76,
     "mean_total_s": 40.27,
@@ -1528,7 +2028,7 @@
    "allocator": "eta",
    "passengers": 635,
    "stopped_early": false,
-   "wall_s": 0.914,
+   "wall_s": 2.205,
    "metrics": {
     "total_s": 24227.38,
     "mean_total_s": 38.15,
@@ -1548,7 +2048,7 @@
    "allocator": "best_insertion",
    "passengers": 635,
    "stopped_early": false,
-   "wall_s": 1.019,
+   "wall_s": 4.99,
    "metrics": {
     "total_s": 24362.01,
     "mean_total_s": 38.37,
@@ -1564,11 +2064,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 635,
+   "stopped_early": false,
+   "wall_s": 2.842,
+   "metrics": {
+    "total_s": 22425.99,
+    "mean_total_s": 35.32,
+    "max_total_s": 97.22,
+    "p95_total_s": 61.36,
+    "mean_wait_s": 12.88,
+    "mean_ride_s": 22.44,
+    "stops": 986,
+    "floors_travelled": 5200.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 595,
    "stopped_early": false,
-   "wall_s": 0.855,
+   "wall_s": 2.166,
    "metrics": {
     "total_s": 22019.58,
     "mean_total_s": 37.01,
@@ -1588,7 +2108,7 @@
    "allocator": "eta",
    "passengers": 595,
    "stopped_early": false,
-   "wall_s": 0.823,
+   "wall_s": 2.217,
    "metrics": {
     "total_s": 20181.86,
     "mean_total_s": 33.92,
@@ -1608,7 +2128,7 @@
    "allocator": "best_insertion",
    "passengers": 595,
    "stopped_early": false,
-   "wall_s": 0.929,
+   "wall_s": 2.317,
    "metrics": {
     "total_s": 20664.84,
     "mean_total_s": 34.73,
@@ -1624,11 +2144,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 595,
+   "stopped_early": false,
+   "wall_s": 2.751,
+   "metrics": {
+    "total_s": 19711.3,
+    "mean_total_s": 33.13,
+    "max_total_s": 88.17,
+    "p95_total_s": 58.21,
+    "mean_wait_s": 11.88,
+    "mean_ride_s": 21.25,
+    "stops": 951,
+    "floors_travelled": 5211.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 610,
    "stopped_early": false,
-   "wall_s": 0.879,
+   "wall_s": 3.138,
    "metrics": {
     "total_s": 22884.47,
     "mean_total_s": 37.52,
@@ -1648,7 +2188,7 @@
    "allocator": "eta",
    "passengers": 610,
    "stopped_early": false,
-   "wall_s": 0.876,
+   "wall_s": 3.531,
    "metrics": {
     "total_s": 21844.04,
     "mean_total_s": 35.81,
@@ -1668,7 +2208,7 @@
    "allocator": "best_insertion",
    "passengers": 610,
    "stopped_early": false,
-   "wall_s": 0.874,
+   "wall_s": 2.411,
    "metrics": {
     "total_s": 21215.32,
     "mean_total_s": 34.78,
@@ -1684,11 +2224,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 610,
+   "stopped_early": false,
+   "wall_s": 5.976,
+   "metrics": {
+    "total_s": 20138.59,
+    "mean_total_s": 33.01,
+    "max_total_s": 73.58,
+    "p95_total_s": 56.91,
+    "mean_wait_s": 11.32,
+    "mean_ride_s": 21.7,
+    "stops": 961,
+    "floors_travelled": 5379.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 538,
    "stopped_early": false,
-   "wall_s": 0.788,
+   "wall_s": 2.17,
    "metrics": {
     "total_s": 19089.7,
     "mean_total_s": 35.48,
@@ -1708,7 +2268,7 @@
    "allocator": "eta",
    "passengers": 538,
    "stopped_early": false,
-   "wall_s": 0.817,
+   "wall_s": 2.242,
    "metrics": {
     "total_s": 17712.92,
     "mean_total_s": 32.92,
@@ -1728,7 +2288,7 @@
    "allocator": "best_insertion",
    "passengers": 538,
    "stopped_early": false,
-   "wall_s": 0.987,
+   "wall_s": 2.25,
    "metrics": {
     "total_s": 17560.74,
     "mean_total_s": 32.64,
@@ -1744,11 +2304,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 10.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 538,
+   "stopped_early": false,
+   "wall_s": 5.37,
+   "metrics": {
+    "total_s": 16913.4,
+    "mean_total_s": 31.44,
+    "max_total_s": 75.5,
+    "p95_total_s": 54.04,
+    "mean_wait_s": 10.99,
+    "mean_ride_s": 20.45,
+    "stops": 908,
+    "floors_travelled": 5078.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 10.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 617,
    "stopped_early": false,
-   "wall_s": 0.854,
+   "wall_s": 4.71,
    "metrics": {
     "total_s": 22949.98,
     "mean_total_s": 37.2,
@@ -1768,7 +2348,7 @@
    "allocator": "eta",
    "passengers": 617,
    "stopped_early": false,
-   "wall_s": 0.877,
+   "wall_s": 2.284,
    "metrics": {
     "total_s": 22542.75,
     "mean_total_s": 36.54,
@@ -1788,7 +2368,7 @@
    "allocator": "best_insertion",
    "passengers": 617,
    "stopped_early": false,
-   "wall_s": 1.19,
+   "wall_s": 2.435,
    "metrics": {
     "total_s": 23289.21,
     "mean_total_s": 37.75,
@@ -1803,12 +2383,32 @@
   },
   {
    "profile": "mixed",
+   "calls_per_min": 10.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 617,
+   "stopped_early": false,
+   "wall_s": 2.975,
+   "metrics": {
+    "total_s": 21213.35,
+    "mean_total_s": 34.38,
+    "max_total_s": 85.82,
+    "p95_total_s": 60.62,
+    "mean_wait_s": 12.27,
+    "mean_ride_s": 22.11,
+    "stops": 985,
+    "floors_travelled": 5314.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
    "calls_per_min": 20.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 1234,
    "stopped_early": false,
-   "wall_s": 1.09,
+   "wall_s": 3.586,
    "metrics": {
     "total_s": 96194.31,
     "mean_total_s": 77.95,
@@ -1828,7 +2428,7 @@
    "allocator": "eta",
    "passengers": 1234,
    "stopped_early": false,
-   "wall_s": 0.964,
+   "wall_s": 3.603,
    "metrics": {
     "total_s": 97574.08,
     "mean_total_s": 79.07,
@@ -1848,7 +2448,7 @@
    "allocator": "best_insertion",
    "passengers": 1234,
    "stopped_early": false,
-   "wall_s": 1.374,
+   "wall_s": 3.634,
    "metrics": {
     "total_s": 86641.17,
     "mean_total_s": 70.21,
@@ -1864,11 +2464,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 1234,
+   "stopped_early": false,
+   "wall_s": 9.647,
+   "metrics": {
+    "total_s": 76714.27,
+    "mean_total_s": 62.17,
+    "max_total_s": 178.7,
+    "p95_total_s": 105.98,
+    "mean_wait_s": 27.78,
+    "mean_ride_s": 34.38,
+    "stops": 1260,
+    "floors_travelled": 3845.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 1204,
    "stopped_early": false,
-   "wall_s": 0.867,
+   "wall_s": 6.071,
    "metrics": {
     "total_s": 88925.99,
     "mean_total_s": 73.86,
@@ -1888,7 +2508,7 @@
    "allocator": "eta",
    "passengers": 1204,
    "stopped_early": false,
-   "wall_s": 1.17,
+   "wall_s": 6.463,
    "metrics": {
     "total_s": 98946.51,
     "mean_total_s": 82.18,
@@ -1908,7 +2528,7 @@
    "allocator": "best_insertion",
    "passengers": 1204,
    "stopped_early": false,
-   "wall_s": 1.181,
+   "wall_s": 3.074,
    "metrics": {
     "total_s": 82937.32,
     "mean_total_s": 68.88,
@@ -1924,11 +2544,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 1204,
+   "stopped_early": false,
+   "wall_s": 6.836,
+   "metrics": {
+    "total_s": 76819.88,
+    "mean_total_s": 63.8,
+    "max_total_s": 166.11,
+    "p95_total_s": 113.04,
+    "mean_wait_s": 28.62,
+    "mean_ride_s": 35.18,
+    "stops": 1269,
+    "floors_travelled": 3878.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 1247,
    "stopped_early": false,
-   "wall_s": 1.094,
+   "wall_s": 2.899,
    "metrics": {
     "total_s": 95066.49,
     "mean_total_s": 76.24,
@@ -1948,7 +2588,7 @@
    "allocator": "eta",
    "passengers": 1247,
    "stopped_early": false,
-   "wall_s": 1.177,
+   "wall_s": 2.954,
    "metrics": {
     "total_s": 99159.22,
     "mean_total_s": 79.52,
@@ -1968,7 +2608,7 @@
    "allocator": "best_insertion",
    "passengers": 1247,
    "stopped_early": false,
-   "wall_s": 1.264,
+   "wall_s": 2.967,
    "metrics": {
     "total_s": 86633.66,
     "mean_total_s": 69.47,
@@ -1984,11 +2624,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 1247,
+   "stopped_early": false,
+   "wall_s": 16.097,
+   "metrics": {
+    "total_s": 80180.16,
+    "mean_total_s": 64.3,
+    "max_total_s": 180.17,
+    "p95_total_s": 112.84,
+    "mean_wait_s": 29.26,
+    "mean_ride_s": 35.04,
+    "stops": 1259,
+    "floors_travelled": 3855.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 1200,
    "stopped_early": false,
-   "wall_s": 1.08,
+   "wall_s": 6.261,
    "metrics": {
     "total_s": 93436.23,
     "mean_total_s": 77.86,
@@ -2008,7 +2668,7 @@
    "allocator": "eta",
    "passengers": 1200,
    "stopped_early": false,
-   "wall_s": 1.213,
+   "wall_s": 2.931,
    "metrics": {
     "total_s": 95512.42,
     "mean_total_s": 79.59,
@@ -2028,7 +2688,7 @@
    "allocator": "best_insertion",
    "passengers": 1200,
    "stopped_early": false,
-   "wall_s": 1.298,
+   "wall_s": 2.944,
    "metrics": {
     "total_s": 80497.18,
     "mean_total_s": 67.08,
@@ -2044,11 +2704,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 1200,
+   "stopped_early": false,
+   "wall_s": 6.535,
+   "metrics": {
+    "total_s": 73341.22,
+    "mean_total_s": 61.12,
+    "max_total_s": 188.84,
+    "p95_total_s": 106.23,
+    "mean_wait_s": 27.62,
+    "mean_ride_s": 33.49,
+    "stops": 1253,
+    "floors_travelled": 3918.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.393,
+   "wall_s": 6.371,
    "metrics": {
     "total_s": 90950.39,
     "mean_total_s": 76.36,
@@ -2068,7 +2748,7 @@
    "allocator": "eta",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.48,
+   "wall_s": 2.907,
    "metrics": {
     "total_s": 92156.28,
     "mean_total_s": 77.38,
@@ -2088,7 +2768,7 @@
    "allocator": "best_insertion",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.451,
+   "wall_s": 2.911,
    "metrics": {
     "total_s": 78419.63,
     "mean_total_s": 65.84,
@@ -2104,11 +2784,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 1191,
+   "stopped_early": false,
+   "wall_s": 14.445,
+   "metrics": {
+    "total_s": 72423.5,
+    "mean_total_s": 60.81,
+    "max_total_s": 167.65,
+    "p95_total_s": 105.76,
+    "mean_wait_s": 26.73,
+    "mean_ride_s": 34.08,
+    "stops": 1249,
+    "floors_travelled": 3972.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 1216,
    "stopped_early": false,
-   "wall_s": 1.469,
+   "wall_s": 2.76,
    "metrics": {
     "total_s": 95924.12,
     "mean_total_s": 78.88,
@@ -2128,7 +2828,7 @@
    "allocator": "eta",
    "passengers": 1216,
    "stopped_early": false,
-   "wall_s": 1.216,
+   "wall_s": 2.961,
    "metrics": {
     "total_s": 95800.38,
     "mean_total_s": 78.78,
@@ -2148,7 +2848,7 @@
    "allocator": "best_insertion",
    "passengers": 1216,
    "stopped_early": false,
-   "wall_s": 1.186,
+   "wall_s": 3.435,
    "metrics": {
     "total_s": 80921.32,
     "mean_total_s": 66.55,
@@ -2164,11 +2864,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 1216,
+   "stopped_early": false,
+   "wall_s": 8.26,
+   "metrics": {
+    "total_s": 77995.31,
+    "mean_total_s": 64.14,
+    "max_total_s": 180.95,
+    "p95_total_s": 109.33,
+    "mean_wait_s": 29.17,
+    "mean_ride_s": 34.97,
+    "stops": 1253,
+    "floors_travelled": 3852.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 1217,
    "stopped_early": false,
-   "wall_s": 1.18,
+   "wall_s": 2.827,
    "metrics": {
     "total_s": 94752.99,
     "mean_total_s": 77.86,
@@ -2188,7 +2908,7 @@
    "allocator": "eta",
    "passengers": 1217,
    "stopped_early": false,
-   "wall_s": 1.089,
+   "wall_s": 2.882,
    "metrics": {
     "total_s": 91404.44,
     "mean_total_s": 75.11,
@@ -2208,7 +2928,7 @@
    "allocator": "best_insertion",
    "passengers": 1217,
    "stopped_early": false,
-   "wall_s": 1.137,
+   "wall_s": 6.947,
    "metrics": {
     "total_s": 81947.71,
     "mean_total_s": 67.34,
@@ -2224,11 +2944,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 1217,
+   "stopped_early": false,
+   "wall_s": 12.313,
+   "metrics": {
+    "total_s": 78015.56,
+    "mean_total_s": 64.1,
+    "max_total_s": 192.43,
+    "p95_total_s": 110.89,
+    "mean_wait_s": 29.26,
+    "mean_ride_s": 34.85,
+    "stops": 1249,
+    "floors_travelled": 4022.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 1269,
    "stopped_early": false,
-   "wall_s": 1.167,
+   "wall_s": 4.785,
    "metrics": {
     "total_s": 99035.98,
     "mean_total_s": 78.04,
@@ -2248,7 +2988,7 @@
    "allocator": "eta",
    "passengers": 1269,
    "stopped_early": false,
-   "wall_s": 1.164,
+   "wall_s": 4.21,
    "metrics": {
     "total_s": 108269.11,
     "mean_total_s": 85.32,
@@ -2268,7 +3008,7 @@
    "allocator": "best_insertion",
    "passengers": 1269,
    "stopped_early": false,
-   "wall_s": 1.18,
+   "wall_s": 4.55,
    "metrics": {
     "total_s": 88537.96,
     "mean_total_s": 69.77,
@@ -2284,11 +3024,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 1269,
+   "stopped_early": false,
+   "wall_s": 16.447,
+   "metrics": {
+    "total_s": 82668.35,
+    "mean_total_s": 65.14,
+    "max_total_s": 188.01,
+    "p95_total_s": 111.69,
+    "mean_wait_s": 29.69,
+    "mean_ride_s": 35.45,
+    "stops": 1228,
+    "floors_travelled": 3999.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 1152,
    "stopped_early": false,
-   "wall_s": 1.089,
+   "wall_s": 6.272,
    "metrics": {
     "total_s": 82636.57,
     "mean_total_s": 71.73,
@@ -2308,7 +3068,7 @@
    "allocator": "eta",
    "passengers": 1152,
    "stopped_early": false,
-   "wall_s": 1.133,
+   "wall_s": 2.782,
    "metrics": {
     "total_s": 81900.1,
     "mean_total_s": 71.09,
@@ -2328,7 +3088,7 @@
    "allocator": "best_insertion",
    "passengers": 1152,
    "stopped_early": false,
-   "wall_s": 1.12,
+   "wall_s": 3.367,
    "metrics": {
     "total_s": 75339.97,
     "mean_total_s": 65.4,
@@ -2344,11 +3104,31 @@
   {
    "profile": "mixed",
    "calls_per_min": 20.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 1152,
+   "stopped_early": false,
+   "wall_s": 6.326,
+   "metrics": {
+    "total_s": 69864.75,
+    "mean_total_s": 60.65,
+    "max_total_s": 142.16,
+    "p95_total_s": 108.35,
+    "mean_wait_s": 27.4,
+    "mean_ride_s": 33.25,
+    "stops": 1252,
+    "floors_travelled": 4127.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 1276,
    "stopped_early": false,
-   "wall_s": 1.129,
+   "wall_s": 2.909,
    "metrics": {
     "total_s": 97119.91,
     "mean_total_s": 76.11,
@@ -2368,7 +3148,7 @@
    "allocator": "eta",
    "passengers": 1276,
    "stopped_early": false,
-   "wall_s": 1.184,
+   "wall_s": 3.163,
    "metrics": {
     "total_s": 107153.89,
     "mean_total_s": 83.98,
@@ -2388,7 +3168,7 @@
    "allocator": "best_insertion",
    "passengers": 1276,
    "stopped_early": false,
-   "wall_s": 1.158,
+   "wall_s": 4.635,
    "metrics": {
     "total_s": 90586.24,
     "mean_total_s": 70.99,
@@ -2402,13 +3182,33 @@
    }
   },
   {
+   "profile": "mixed",
+   "calls_per_min": 20.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 1276,
+   "stopped_early": false,
+   "wall_s": 14.774,
+   "metrics": {
+    "total_s": 85308.07,
+    "mean_total_s": 66.86,
+    "max_total_s": 212.29,
+    "p95_total_s": 112.84,
+    "mean_wait_s": 30.5,
+    "mean_ride_s": 36.36,
+    "stops": 1270,
+    "floors_travelled": 3814.0,
+    "retries": 0
+   }
+  },
+  {
    "profile": "down_peak",
    "calls_per_min": 10.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 1.031,
+   "wall_s": 2.412,
    "metrics": {
     "total_s": 28347.95,
     "mean_total_s": 45.87,
@@ -2428,7 +3228,7 @@
    "allocator": "eta",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 0.97,
+   "wall_s": 2.304,
    "metrics": {
     "total_s": 25730.36,
     "mean_total_s": 41.63,
@@ -2448,7 +3248,7 @@
    "allocator": "best_insertion",
    "passengers": 618,
    "stopped_early": false,
-   "wall_s": 1.185,
+   "wall_s": 2.291,
    "metrics": {
     "total_s": 23823.22,
     "mean_total_s": 38.55,
@@ -2464,11 +3264,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 618,
+   "stopped_early": false,
+   "wall_s": 2.611,
+   "metrics": {
+    "total_s": 22909.53,
+    "mean_total_s": 37.07,
+    "max_total_s": 110.95,
+    "p95_total_s": 67.4,
+    "mean_wait_s": 15.11,
+    "mean_ride_s": 21.96,
+    "stops": 905,
+    "floors_travelled": 5856.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.927,
+   "wall_s": 2.106,
    "metrics": {
     "total_s": 24432.9,
     "mean_total_s": 42.79,
@@ -2488,7 +3308,7 @@
    "allocator": "eta",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.909,
+   "wall_s": 4.779,
    "metrics": {
     "total_s": 22752.84,
     "mean_total_s": 39.85,
@@ -2508,7 +3328,7 @@
    "allocator": "best_insertion",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.887,
+   "wall_s": 2.231,
    "metrics": {
     "total_s": 21572.8,
     "mean_total_s": 37.78,
@@ -2524,11 +3344,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 571,
+   "stopped_early": false,
+   "wall_s": 2.56,
+   "metrics": {
+    "total_s": 20550.44,
+    "mean_total_s": 35.99,
+    "max_total_s": 90.14,
+    "p95_total_s": 66.69,
+    "mean_wait_s": 14.67,
+    "mean_ride_s": 21.32,
+    "stops": 877,
+    "floors_travelled": 5758.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 1.068,
+   "wall_s": 2.152,
    "metrics": {
     "total_s": 25914.06,
     "mean_total_s": 42.62,
@@ -2548,7 +3388,7 @@
    "allocator": "eta",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 1.217,
+   "wall_s": 2.211,
    "metrics": {
     "total_s": 26193.42,
     "mean_total_s": 43.08,
@@ -2568,7 +3408,7 @@
    "allocator": "best_insertion",
    "passengers": 608,
    "stopped_early": false,
-   "wall_s": 1.106,
+   "wall_s": 2.868,
    "metrics": {
     "total_s": 24213.32,
     "mean_total_s": 39.82,
@@ -2584,11 +3424,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 608,
+   "stopped_early": false,
+   "wall_s": 4.345,
+   "metrics": {
+    "total_s": 22754.44,
+    "mean_total_s": 37.43,
+    "max_total_s": 110.72,
+    "p95_total_s": 66.09,
+    "mean_wait_s": 15.13,
+    "mean_ride_s": 22.3,
+    "stops": 887,
+    "floors_travelled": 5634.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 1.07,
+   "wall_s": 2.44,
    "metrics": {
     "total_s": 27093.85,
     "mean_total_s": 43.21,
@@ -2608,7 +3468,7 @@
    "allocator": "eta",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 1.085,
+   "wall_s": 2.171,
    "metrics": {
     "total_s": 25837.95,
     "mean_total_s": 41.21,
@@ -2628,7 +3488,7 @@
    "allocator": "best_insertion",
    "passengers": 627,
    "stopped_early": false,
-   "wall_s": 1.382,
+   "wall_s": 3.516,
    "metrics": {
     "total_s": 24550.19,
     "mean_total_s": 39.16,
@@ -2644,11 +3504,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 627,
+   "stopped_early": false,
+   "wall_s": 5.84,
+   "metrics": {
+    "total_s": 23070.56,
+    "mean_total_s": 36.8,
+    "max_total_s": 89.83,
+    "p95_total_s": 67.06,
+    "mean_wait_s": 14.72,
+    "mean_ride_s": 22.07,
+    "stops": 929,
+    "floors_travelled": 5800.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 1.22,
+   "wall_s": 2.174,
    "metrics": {
     "total_s": 26612.37,
     "mean_total_s": 42.72,
@@ -2668,7 +3548,7 @@
    "allocator": "eta",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 1.168,
+   "wall_s": 2.221,
    "metrics": {
     "total_s": 25105.39,
     "mean_total_s": 40.3,
@@ -2688,7 +3568,7 @@
    "allocator": "best_insertion",
    "passengers": 623,
    "stopped_early": false,
-   "wall_s": 1.123,
+   "wall_s": 4.027,
    "metrics": {
     "total_s": 24741.95,
     "mean_total_s": 39.71,
@@ -2704,11 +3584,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 623,
+   "stopped_early": false,
+   "wall_s": 2.639,
+   "metrics": {
+    "total_s": 22704.88,
+    "mean_total_s": 36.44,
+    "max_total_s": 84.37,
+    "p95_total_s": 64.48,
+    "mean_wait_s": 14.15,
+    "mean_ride_s": 22.3,
+    "stops": 935,
+    "floors_travelled": 5982.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 1.034,
+   "wall_s": 2.323,
    "metrics": {
     "total_s": 27897.31,
     "mean_total_s": 44.35,
@@ -2728,7 +3628,7 @@
    "allocator": "eta",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 1.059,
+   "wall_s": 2.26,
    "metrics": {
     "total_s": 27035.0,
     "mean_total_s": 42.98,
@@ -2748,7 +3648,7 @@
    "allocator": "best_insertion",
    "passengers": 629,
    "stopped_early": false,
-   "wall_s": 1.071,
+   "wall_s": 2.383,
    "metrics": {
     "total_s": 25713.24,
     "mean_total_s": 40.88,
@@ -2764,11 +3664,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 629,
+   "stopped_early": false,
+   "wall_s": 2.797,
+   "metrics": {
+    "total_s": 23490.23,
+    "mean_total_s": 37.35,
+    "max_total_s": 104.11,
+    "p95_total_s": 70.87,
+    "mean_wait_s": 15.27,
+    "mean_ride_s": 22.08,
+    "stops": 911,
+    "floors_travelled": 5628.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 1.003,
+   "wall_s": 4.669,
    "metrics": {
     "total_s": 25380.45,
     "mean_total_s": 42.02,
@@ -2788,7 +3708,7 @@
    "allocator": "eta",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 1.054,
+   "wall_s": 2.252,
    "metrics": {
     "total_s": 23508.73,
     "mean_total_s": 38.92,
@@ -2808,7 +3728,7 @@
    "allocator": "best_insertion",
    "passengers": 604,
    "stopped_early": false,
-   "wall_s": 1.271,
+   "wall_s": 4.974,
    "metrics": {
     "total_s": 21766.59,
     "mean_total_s": 36.04,
@@ -2824,11 +3744,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 604,
+   "stopped_early": false,
+   "wall_s": 2.665,
+   "metrics": {
+    "total_s": 20320.5,
+    "mean_total_s": 33.64,
+    "max_total_s": 92.19,
+    "p95_total_s": 61.71,
+    "mean_wait_s": 12.72,
+    "mean_ride_s": 20.93,
+    "stops": 897,
+    "floors_travelled": 5478.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 1.038,
+   "wall_s": 2.264,
    "metrics": {
     "total_s": 25761.64,
     "mean_total_s": 42.86,
@@ -2848,7 +3788,7 @@
    "allocator": "eta",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 1.078,
+   "wall_s": 2.235,
    "metrics": {
     "total_s": 25185.68,
     "mean_total_s": 41.91,
@@ -2868,7 +3808,7 @@
    "allocator": "best_insertion",
    "passengers": 601,
    "stopped_early": false,
-   "wall_s": 1.084,
+   "wall_s": 2.295,
    "metrics": {
     "total_s": 23797.68,
     "mean_total_s": 39.6,
@@ -2884,11 +3824,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 601,
+   "stopped_early": false,
+   "wall_s": 2.655,
+   "metrics": {
+    "total_s": 21712.56,
+    "mean_total_s": 36.13,
+    "max_total_s": 96.64,
+    "p95_total_s": 64.71,
+    "mean_wait_s": 14.36,
+    "mean_ride_s": 21.77,
+    "stops": 885,
+    "floors_travelled": 5826.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 1.006,
+   "wall_s": 2.133,
    "metrics": {
     "total_s": 21160.76,
     "mean_total_s": 39.26,
@@ -2908,7 +3868,7 @@
    "allocator": "eta",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 1.015,
+   "wall_s": 2.182,
    "metrics": {
     "total_s": 21131.2,
     "mean_total_s": 39.2,
@@ -2928,7 +3888,7 @@
    "allocator": "best_insertion",
    "passengers": 539,
    "stopped_early": false,
-   "wall_s": 1.041,
+   "wall_s": 2.279,
    "metrics": {
     "total_s": 19817.05,
     "mean_total_s": 36.77,
@@ -2944,11 +3904,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 10.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 539,
+   "stopped_early": false,
+   "wall_s": 5.487,
+   "metrics": {
+    "total_s": 18597.13,
+    "mean_total_s": 34.5,
+    "max_total_s": 98.96,
+    "p95_total_s": 59.68,
+    "mean_wait_s": 13.68,
+    "mean_ride_s": 20.82,
+    "stops": 856,
+    "floors_travelled": 5688.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 10.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 1.106,
+   "wall_s": 4.824,
    "metrics": {
     "total_s": 28923.99,
     "mean_total_s": 45.77,
@@ -2968,7 +3948,7 @@
    "allocator": "eta",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 1.156,
+   "wall_s": 2.302,
    "metrics": {
     "total_s": 27270.16,
     "mean_total_s": 43.15,
@@ -2988,7 +3968,7 @@
    "allocator": "best_insertion",
    "passengers": 632,
    "stopped_early": false,
-   "wall_s": 1.159,
+   "wall_s": 2.461,
    "metrics": {
     "total_s": 26394.88,
     "mean_total_s": 41.76,
@@ -3003,12 +3983,32 @@
   },
   {
    "profile": "down_peak",
+   "calls_per_min": 10.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 632,
+   "stopped_early": false,
+   "wall_s": 2.783,
+   "metrics": {
+    "total_s": 23883.31,
+    "mean_total_s": 37.79,
+    "max_total_s": 95.61,
+    "p95_total_s": 67.39,
+    "mean_wait_s": 15.4,
+    "mean_ride_s": 22.39,
+    "stops": 921,
+    "floors_travelled": 5936.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
    "calls_per_min": 20.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 1.367,
+   "wall_s": 2.732,
    "metrics": {
     "total_s": 88762.03,
     "mean_total_s": 73.42,
@@ -3028,7 +4028,7 @@
    "allocator": "eta",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 1.278,
+   "wall_s": 2.815,
    "metrics": {
     "total_s": 91017.62,
     "mean_total_s": 75.28,
@@ -3048,7 +4048,7 @@
    "allocator": "best_insertion",
    "passengers": 1209,
    "stopped_early": false,
-   "wall_s": 1.401,
+   "wall_s": 2.795,
    "metrics": {
     "total_s": 77360.76,
     "mean_total_s": 63.99,
@@ -3064,11 +4064,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 1209,
+   "stopped_early": false,
+   "wall_s": 6.753,
+   "metrics": {
+    "total_s": 72324.68,
+    "mean_total_s": 59.82,
+    "max_total_s": 153.13,
+    "p95_total_s": 107.52,
+    "mean_wait_s": 28.82,
+    "mean_ride_s": 31.01,
+    "stops": 1151,
+    "floors_travelled": 4428.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.295,
+   "wall_s": 2.64,
    "metrics": {
     "total_s": 88393.88,
     "mean_total_s": 73.78,
@@ -3088,7 +4108,7 @@
    "allocator": "eta",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.536,
+   "wall_s": 4.051,
    "metrics": {
     "total_s": 92392.08,
     "mean_total_s": 77.12,
@@ -3108,7 +4128,7 @@
    "allocator": "best_insertion",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.669,
+   "wall_s": 4.983,
    "metrics": {
     "total_s": 77983.19,
     "mean_total_s": 65.09,
@@ -3124,11 +4144,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 1198,
+   "stopped_early": false,
+   "wall_s": 6.712,
+   "metrics": {
+    "total_s": 70118.85,
+    "mean_total_s": 58.53,
+    "max_total_s": 151.91,
+    "p95_total_s": 106.59,
+    "mean_wait_s": 28.04,
+    "mean_ride_s": 30.49,
+    "stops": 1144,
+    "floors_travelled": 4458.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 1.329,
+   "wall_s": 5.934,
    "metrics": {
     "total_s": 92462.6,
     "mean_total_s": 75.42,
@@ -3148,7 +4188,7 @@
    "allocator": "eta",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 1.409,
+   "wall_s": 2.781,
    "metrics": {
     "total_s": 100610.06,
     "mean_total_s": 82.06,
@@ -3168,7 +4208,7 @@
    "allocator": "best_insertion",
    "passengers": 1226,
    "stopped_early": false,
-   "wall_s": 1.356,
+   "wall_s": 6.374,
    "metrics": {
     "total_s": 78529.63,
     "mean_total_s": 64.05,
@@ -3184,11 +4224,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 1226,
+   "stopped_early": false,
+   "wall_s": 4.973,
+   "metrics": {
+    "total_s": 73401.89,
+    "mean_total_s": 59.87,
+    "max_total_s": 165.81,
+    "p95_total_s": 109.66,
+    "mean_wait_s": 28.62,
+    "mean_ride_s": 31.25,
+    "stops": 1156,
+    "floors_travelled": 4379.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 1.332,
+   "wall_s": 2.663,
    "metrics": {
     "total_s": 93846.54,
     "mean_total_s": 76.24,
@@ -3208,7 +4268,7 @@
    "allocator": "eta",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 1.406,
+   "wall_s": 2.834,
    "metrics": {
     "total_s": 101889.92,
     "mean_total_s": 82.77,
@@ -3228,7 +4288,7 @@
    "allocator": "best_insertion",
    "passengers": 1231,
    "stopped_early": false,
-   "wall_s": 1.347,
+   "wall_s": 5.691,
    "metrics": {
     "total_s": 83069.54,
     "mean_total_s": 67.48,
@@ -3244,11 +4304,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 1231,
+   "stopped_early": false,
+   "wall_s": 7.742,
+   "metrics": {
+    "total_s": 74227.6,
+    "mean_total_s": 60.3,
+    "max_total_s": 172.76,
+    "p95_total_s": 110.22,
+    "mean_wait_s": 28.45,
+    "mean_ride_s": 31.85,
+    "stops": 1172,
+    "floors_travelled": 4344.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 1.264,
+   "wall_s": 2.637,
    "metrics": {
     "total_s": 88742.43,
     "mean_total_s": 73.65,
@@ -3268,7 +4348,7 @@
    "allocator": "eta",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 1.353,
+   "wall_s": 4.66,
    "metrics": {
     "total_s": 94104.27,
     "mean_total_s": 78.09,
@@ -3288,7 +4368,7 @@
    "allocator": "best_insertion",
    "passengers": 1205,
    "stopped_early": false,
-   "wall_s": 1.439,
+   "wall_s": 2.797,
    "metrics": {
     "total_s": 79230.74,
     "mean_total_s": 65.75,
@@ -3304,11 +4384,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 1205,
+   "stopped_early": false,
+   "wall_s": 9.235,
+   "metrics": {
+    "total_s": 71974.18,
+    "mean_total_s": 59.73,
+    "max_total_s": 186.04,
+    "p95_total_s": 109.69,
+    "mean_wait_s": 29.18,
+    "mean_ride_s": 30.55,
+    "stops": 1143,
+    "floors_travelled": 4552.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.253,
+   "wall_s": 2.687,
    "metrics": {
     "total_s": 88033.04,
     "mean_total_s": 73.92,
@@ -3328,7 +4428,7 @@
    "allocator": "eta",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.329,
+   "wall_s": 2.819,
    "metrics": {
     "total_s": 92387.09,
     "mean_total_s": 77.57,
@@ -3348,7 +4448,7 @@
    "allocator": "best_insertion",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.321,
+   "wall_s": 2.798,
    "metrics": {
     "total_s": 76014.87,
     "mean_total_s": 63.82,
@@ -3364,11 +4464,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 1191,
+   "stopped_early": false,
+   "wall_s": 4.684,
+   "metrics": {
+    "total_s": 68871.2,
+    "mean_total_s": 57.83,
+    "max_total_s": 146.8,
+    "p95_total_s": 107.84,
+    "mean_wait_s": 27.15,
+    "mean_ride_s": 30.68,
+    "stops": 1133,
+    "floors_travelled": 4536.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 1.44,
+   "wall_s": 4.841,
    "metrics": {
     "total_s": 95296.18,
     "mean_total_s": 76.54,
@@ -3388,7 +4508,7 @@
    "allocator": "eta",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 1.317,
+   "wall_s": 5.809,
    "metrics": {
     "total_s": 104022.47,
     "mean_total_s": 83.55,
@@ -3408,7 +4528,7 @@
    "allocator": "best_insertion",
    "passengers": 1245,
    "stopped_early": false,
-   "wall_s": 1.381,
+   "wall_s": 5.724,
    "metrics": {
     "total_s": 80200.91,
     "mean_total_s": 64.42,
@@ -3424,11 +4544,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 1245,
+   "stopped_early": false,
+   "wall_s": 6.33,
+   "metrics": {
+    "total_s": 73742.69,
+    "mean_total_s": 59.23,
+    "max_total_s": 145.14,
+    "p95_total_s": 108.38,
+    "mean_wait_s": 28.72,
+    "mean_ride_s": 30.51,
+    "stops": 1162,
+    "floors_travelled": 4394.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 1.364,
+   "wall_s": 2.653,
    "metrics": {
     "total_s": 87341.84,
     "mean_total_s": 72.12,
@@ -3448,7 +4588,7 @@
    "allocator": "eta",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 1.31,
+   "wall_s": 2.735,
    "metrics": {
     "total_s": 89416.71,
     "mean_total_s": 73.84,
@@ -3468,7 +4608,7 @@
    "allocator": "best_insertion",
    "passengers": 1211,
    "stopped_early": false,
-   "wall_s": 1.37,
+   "wall_s": 6.175,
    "metrics": {
     "total_s": 78399.6,
     "mean_total_s": 64.74,
@@ -3484,11 +4624,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 1211,
+   "stopped_early": false,
+   "wall_s": 4.947,
+   "metrics": {
+    "total_s": 70904.58,
+    "mean_total_s": 58.55,
+    "max_total_s": 168.56,
+    "p95_total_s": 106.46,
+    "mean_wait_s": 28.15,
+    "mean_ride_s": 30.4,
+    "stops": 1163,
+    "floors_travelled": 4447.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 1.224,
+   "wall_s": 3.826,
    "metrics": {
     "total_s": 77802.27,
     "mean_total_s": 67.95,
@@ -3508,7 +4668,7 @@
    "allocator": "eta",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 1.283,
+   "wall_s": 3.365,
    "metrics": {
     "total_s": 86918.64,
     "mean_total_s": 75.91,
@@ -3528,7 +4688,7 @@
    "allocator": "best_insertion",
    "passengers": 1145,
    "stopped_early": false,
-   "wall_s": 1.262,
+   "wall_s": 3.789,
    "metrics": {
     "total_s": 71068.79,
     "mean_total_s": 62.07,
@@ -3544,11 +4704,31 @@
   {
    "profile": "down_peak",
    "calls_per_min": 20.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 1145,
+   "stopped_early": false,
+   "wall_s": 4.588,
+   "metrics": {
+    "total_s": 64489.16,
+    "mean_total_s": 56.32,
+    "max_total_s": 138.68,
+    "p95_total_s": 103.25,
+    "mean_wait_s": 26.41,
+    "mean_ride_s": 29.92,
+    "stops": 1155,
+    "floors_travelled": 4549.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.375,
+   "wall_s": 5.948,
    "metrics": {
     "total_s": 102204.79,
     "mean_total_s": 79.6,
@@ -3568,7 +4748,7 @@
    "allocator": "eta",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.41,
+   "wall_s": 2.888,
    "metrics": {
     "total_s": 104830.49,
     "mean_total_s": 81.64,
@@ -3588,7 +4768,7 @@
    "allocator": "best_insertion",
    "passengers": 1284,
    "stopped_early": false,
-   "wall_s": 1.321,
+   "wall_s": 2.965,
    "metrics": {
     "total_s": 88029.69,
     "mean_total_s": 68.56,
@@ -3602,13 +4782,33 @@
    }
   },
   {
+   "profile": "down_peak",
+   "calls_per_min": 20.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 1284,
+   "stopped_early": false,
+   "wall_s": 10.392,
+   "metrics": {
+    "total_s": 78742.83,
+    "mean_total_s": 61.33,
+    "max_total_s": 184.5,
+    "p95_total_s": 108.76,
+    "mean_wait_s": 28.92,
+    "mean_ride_s": 32.41,
+    "stops": 1147,
+    "floors_travelled": 4317.0,
+    "retries": 0
+   }
+  },
+  {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.052,
+   "wall_s": 3.05,
    "metrics": {
     "total_s": 26052.91,
     "mean_total_s": 42.57,
@@ -3628,7 +4828,7 @@
    "allocator": "eta",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.124,
+   "wall_s": 2.408,
    "metrics": {
     "total_s": 24512.81,
     "mean_total_s": 40.05,
@@ -3648,7 +4848,7 @@
    "allocator": "best_insertion",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.135,
+   "wall_s": 2.392,
    "metrics": {
     "total_s": 23250.71,
     "mean_total_s": 37.99,
@@ -3664,11 +4864,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 612,
+   "stopped_early": false,
+   "wall_s": 3.093,
+   "metrics": {
+    "total_s": 22267.64,
+    "mean_total_s": 36.39,
+    "max_total_s": 103.34,
+    "p95_total_s": 68.77,
+    "mean_wait_s": 17.96,
+    "mean_ride_s": 18.42,
+    "stops": 1097,
+    "floors_travelled": 5152.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 594,
    "stopped_early": false,
-   "wall_s": 1.038,
+   "wall_s": 2.256,
    "metrics": {
     "total_s": 24319.91,
     "mean_total_s": 40.94,
@@ -3688,7 +4908,7 @@
    "allocator": "eta",
    "passengers": 594,
    "stopped_early": false,
-   "wall_s": 1.033,
+   "wall_s": 2.33,
    "metrics": {
     "total_s": 24073.14,
     "mean_total_s": 40.53,
@@ -3708,7 +4928,7 @@
    "allocator": "best_insertion",
    "passengers": 594,
    "stopped_early": false,
-   "wall_s": 1.113,
+   "wall_s": 2.418,
    "metrics": {
     "total_s": 23930.73,
     "mean_total_s": 40.29,
@@ -3724,11 +4944,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 594,
+   "stopped_early": false,
+   "wall_s": 6.707,
+   "metrics": {
+    "total_s": 21622.4,
+    "mean_total_s": 36.4,
+    "max_total_s": 112.09,
+    "p95_total_s": 69.82,
+    "mean_wait_s": 18.04,
+    "mean_ride_s": 18.36,
+    "stops": 1067,
+    "floors_travelled": 5001.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.067,
+   "wall_s": 2.288,
    "metrics": {
     "total_s": 25238.88,
     "mean_total_s": 41.24,
@@ -3748,7 +4988,7 @@
    "allocator": "eta",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.08,
+   "wall_s": 4.41,
    "metrics": {
     "total_s": 26856.55,
     "mean_total_s": 43.88,
@@ -3768,7 +5008,7 @@
    "allocator": "best_insertion",
    "passengers": 612,
    "stopped_early": false,
-   "wall_s": 1.156,
+   "wall_s": 3.102,
    "metrics": {
     "total_s": 25209.27,
     "mean_total_s": 41.19,
@@ -3784,11 +5024,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 612,
+   "stopped_early": false,
+   "wall_s": 3.046,
+   "metrics": {
+    "total_s": 23062.16,
+    "mean_total_s": 37.68,
+    "max_total_s": 131.38,
+    "p95_total_s": 73.41,
+    "mean_wait_s": 19.73,
+    "mean_ride_s": 17.95,
+    "stops": 1102,
+    "floors_travelled": 4778.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 590,
    "stopped_early": false,
-   "wall_s": 1.042,
+   "wall_s": 2.305,
    "metrics": {
     "total_s": 24276.68,
     "mean_total_s": 41.15,
@@ -3808,7 +5068,7 @@
    "allocator": "eta",
    "passengers": 590,
    "stopped_early": false,
-   "wall_s": 1.093,
+   "wall_s": 2.283,
    "metrics": {
     "total_s": 23190.91,
     "mean_total_s": 39.31,
@@ -3828,7 +5088,7 @@
    "allocator": "best_insertion",
    "passengers": 590,
    "stopped_early": false,
-   "wall_s": 1.109,
+   "wall_s": 2.328,
    "metrics": {
     "total_s": 23012.59,
     "mean_total_s": 39.0,
@@ -3844,11 +5104,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 590,
+   "stopped_early": false,
+   "wall_s": 6.638,
+   "metrics": {
+    "total_s": 20574.06,
+    "mean_total_s": 34.87,
+    "max_total_s": 123.04,
+    "p95_total_s": 67.29,
+    "mean_wait_s": 17.22,
+    "mean_ride_s": 17.65,
+    "stops": 1072,
+    "floors_travelled": 4857.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 616,
    "stopped_early": false,
-   "wall_s": 1.048,
+   "wall_s": 2.337,
    "metrics": {
     "total_s": 26231.62,
     "mean_total_s": 42.58,
@@ -3868,7 +5148,7 @@
    "allocator": "eta",
    "passengers": 616,
    "stopped_early": false,
-   "wall_s": 1.077,
+   "wall_s": 5.268,
    "metrics": {
     "total_s": 26268.5,
     "mean_total_s": 42.64,
@@ -3888,7 +5168,7 @@
    "allocator": "best_insertion",
    "passengers": 616,
    "stopped_early": false,
-   "wall_s": 1.221,
+   "wall_s": 3.68,
    "metrics": {
     "total_s": 25185.35,
     "mean_total_s": 40.89,
@@ -3904,11 +5184,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 616,
+   "stopped_early": false,
+   "wall_s": 3.164,
+   "metrics": {
+    "total_s": 23043.08,
+    "mean_total_s": 37.41,
+    "max_total_s": 122.62,
+    "p95_total_s": 74.66,
+    "mean_wait_s": 19.12,
+    "mean_ride_s": 18.28,
+    "stops": 1088,
+    "floors_travelled": 5059.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 592,
    "stopped_early": false,
-   "wall_s": 1.359,
+   "wall_s": 2.279,
    "metrics": {
     "total_s": 24994.9,
     "mean_total_s": 42.22,
@@ -3928,7 +5228,7 @@
    "allocator": "eta",
    "passengers": 592,
    "stopped_early": false,
-   "wall_s": 1.197,
+   "wall_s": 2.359,
    "metrics": {
     "total_s": 24865.76,
     "mean_total_s": 42.0,
@@ -3948,7 +5248,7 @@
    "allocator": "best_insertion",
    "passengers": 592,
    "stopped_early": false,
-   "wall_s": 1.076,
+   "wall_s": 2.458,
    "metrics": {
     "total_s": 24416.78,
     "mean_total_s": 41.24,
@@ -3964,11 +5264,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 592,
+   "stopped_early": false,
+   "wall_s": 3.102,
+   "metrics": {
+    "total_s": 22319.2,
+    "mean_total_s": 37.7,
+    "max_total_s": 118.02,
+    "p95_total_s": 80.47,
+    "mean_wait_s": 18.63,
+    "mean_ride_s": 19.07,
+    "stops": 1058,
+    "floors_travelled": 4827.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 1.232,
+   "wall_s": 2.849,
    "metrics": {
     "total_s": 22008.89,
     "mean_total_s": 38.54,
@@ -3988,7 +5308,7 @@
    "allocator": "eta",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 0.908,
+   "wall_s": 5.296,
    "metrics": {
     "total_s": 21736.59,
     "mean_total_s": 38.07,
@@ -4008,7 +5328,7 @@
    "allocator": "best_insertion",
    "passengers": 571,
    "stopped_early": false,
-   "wall_s": 1.027,
+   "wall_s": 4.217,
    "metrics": {
     "total_s": 20992.03,
     "mean_total_s": 36.76,
@@ -4024,11 +5344,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 571,
+   "stopped_early": false,
+   "wall_s": 6.311,
+   "metrics": {
+    "total_s": 19574.21,
+    "mean_total_s": 34.28,
+    "max_total_s": 109.96,
+    "p95_total_s": 67.61,
+    "mean_wait_s": 16.81,
+    "mean_ride_s": 17.47,
+    "stops": 1038,
+    "floors_travelled": 4934.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 620,
    "stopped_early": false,
-   "wall_s": 0.885,
+   "wall_s": 2.246,
    "metrics": {
     "total_s": 26817.61,
     "mean_total_s": 43.25,
@@ -4048,7 +5388,7 @@
    "allocator": "eta",
    "passengers": 620,
    "stopped_early": false,
-   "wall_s": 0.86,
+   "wall_s": 4.051,
    "metrics": {
     "total_s": 25751.16,
     "mean_total_s": 41.53,
@@ -4068,7 +5408,7 @@
    "allocator": "best_insertion",
    "passengers": 620,
    "stopped_early": false,
-   "wall_s": 1.067,
+   "wall_s": 2.33,
    "metrics": {
     "total_s": 25072.82,
     "mean_total_s": 40.44,
@@ -4084,11 +5424,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 620,
+   "stopped_early": false,
+   "wall_s": 3.21,
+   "metrics": {
+    "total_s": 22669.72,
+    "mean_total_s": 36.56,
+    "max_total_s": 125.98,
+    "p95_total_s": 71.05,
+    "mean_wait_s": 17.88,
+    "mean_ride_s": 18.68,
+    "stops": 1114,
+    "floors_travelled": 5039.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 591,
    "stopped_early": false,
-   "wall_s": 0.904,
+   "wall_s": 3.059,
    "metrics": {
     "total_s": 23991.04,
     "mean_total_s": 40.59,
@@ -4108,7 +5468,7 @@
    "allocator": "eta",
    "passengers": 591,
    "stopped_early": false,
-   "wall_s": 0.907,
+   "wall_s": 4.802,
    "metrics": {
     "total_s": 22830.28,
     "mean_total_s": 38.63,
@@ -4128,7 +5488,7 @@
    "allocator": "best_insertion",
    "passengers": 591,
    "stopped_early": false,
-   "wall_s": 0.975,
+   "wall_s": 3.216,
    "metrics": {
     "total_s": 22490.52,
     "mean_total_s": 38.06,
@@ -4144,11 +5504,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 10.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 591,
+   "stopped_early": false,
+   "wall_s": 3.502,
+   "metrics": {
+    "total_s": 20673.64,
+    "mean_total_s": 34.98,
+    "max_total_s": 101.38,
+    "p95_total_s": 69.19,
+    "mean_wait_s": 16.99,
+    "mean_ride_s": 17.99,
+    "stops": 1067,
+    "floors_travelled": 5075.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 10.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 649,
    "stopped_early": false,
-   "wall_s": 0.927,
+   "wall_s": 4.245,
    "metrics": {
     "total_s": 29968.71,
     "mean_total_s": 46.18,
@@ -4168,7 +5548,7 @@
    "allocator": "eta",
    "passengers": 649,
    "stopped_early": false,
-   "wall_s": 0.997,
+   "wall_s": 3.71,
    "metrics": {
     "total_s": 28584.98,
     "mean_total_s": 44.04,
@@ -4188,7 +5568,7 @@
    "allocator": "best_insertion",
    "passengers": 649,
    "stopped_early": false,
-   "wall_s": 1.333,
+   "wall_s": 3.565,
    "metrics": {
     "total_s": 27454.18,
     "mean_total_s": 42.3,
@@ -4203,12 +5583,32 @@
   },
   {
    "profile": "inter_floor",
+   "calls_per_min": 10.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 649,
+   "stopped_early": false,
+   "wall_s": 3.179,
+   "metrics": {
+    "total_s": 24912.78,
+    "mean_total_s": 38.39,
+    "max_total_s": 112.04,
+    "p95_total_s": 72.38,
+    "mean_wait_s": 19.06,
+    "mean_ride_s": 19.33,
+    "stops": 1147,
+    "floors_travelled": 5026.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
    "calls_per_min": 20.0,
    "seed": 1,
    "allocator": "nearest_car",
    "passengers": 1167,
    "stopped_early": false,
-   "wall_s": 1.568,
+   "wall_s": 3.201,
    "metrics": {
     "total_s": 107447.23,
     "mean_total_s": 92.07,
@@ -4228,7 +5628,7 @@
    "allocator": "eta",
    "passengers": 1167,
    "stopped_early": false,
-   "wall_s": 1.551,
+   "wall_s": 3.809,
    "metrics": {
     "total_s": 139865.63,
     "mean_total_s": 119.85,
@@ -4248,7 +5648,7 @@
    "allocator": "best_insertion",
    "passengers": 1167,
    "stopped_early": false,
-   "wall_s": 1.373,
+   "wall_s": 7.904,
    "metrics": {
     "total_s": 102907.54,
     "mean_total_s": 88.18,
@@ -4264,11 +5664,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 1,
+   "allocator": "weighted",
+   "passengers": 1167,
+   "stopped_early": false,
+   "wall_s": 13.835,
+   "metrics": {
+    "total_s": 94093.7,
+    "mean_total_s": 80.63,
+    "max_total_s": 229.94,
+    "p95_total_s": 153.81,
+    "mean_wait_s": 45.3,
+    "mean_ride_s": 35.32,
+    "stops": 1404,
+    "floors_travelled": 3203.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 2,
    "allocator": "nearest_car",
    "passengers": 1164,
    "stopped_early": false,
-   "wall_s": 1.142,
+   "wall_s": 3.115,
    "metrics": {
     "total_s": 102977.98,
     "mean_total_s": 88.47,
@@ -4288,7 +5708,7 @@
    "allocator": "eta",
    "passengers": 1164,
    "stopped_early": false,
-   "wall_s": 1.37,
+   "wall_s": 8.781,
    "metrics": {
     "total_s": 140635.87,
     "mean_total_s": 120.82,
@@ -4308,7 +5728,7 @@
    "allocator": "best_insertion",
    "passengers": 1164,
    "stopped_early": false,
-   "wall_s": 1.008,
+   "wall_s": 3.602,
    "metrics": {
     "total_s": 100953.51,
     "mean_total_s": 86.73,
@@ -4324,11 +5744,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 2,
+   "allocator": "weighted",
+   "passengers": 1164,
+   "stopped_early": false,
+   "wall_s": 20.323,
+   "metrics": {
+    "total_s": 94777.17,
+    "mean_total_s": 81.42,
+    "max_total_s": 281.3,
+    "p95_total_s": 153.98,
+    "mean_wait_s": 45.47,
+    "mean_ride_s": 35.95,
+    "stops": 1415,
+    "floors_travelled": 3026.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 3,
    "allocator": "nearest_car",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 0.905,
+   "wall_s": 4.608,
    "metrics": {
     "total_s": 104757.09,
     "mean_total_s": 87.96,
@@ -4348,7 +5788,7 @@
    "allocator": "eta",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.278,
+   "wall_s": 3.804,
    "metrics": {
     "total_s": 144467.32,
     "mean_total_s": 121.3,
@@ -4368,7 +5808,7 @@
    "allocator": "best_insertion",
    "passengers": 1191,
    "stopped_early": false,
-   "wall_s": 1.133,
+   "wall_s": 4.065,
    "metrics": {
     "total_s": 104069.37,
     "mean_total_s": 87.38,
@@ -4384,11 +5824,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 3,
+   "allocator": "weighted",
+   "passengers": 1191,
+   "stopped_early": false,
+   "wall_s": 17.944,
+   "metrics": {
+    "total_s": 97642.01,
+    "mean_total_s": 81.98,
+    "max_total_s": 250.77,
+    "p95_total_s": 156.03,
+    "mean_wait_s": 46.62,
+    "mean_ride_s": 35.36,
+    "stops": 1411,
+    "floors_travelled": 3059.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 4,
    "allocator": "nearest_car",
    "passengers": 1208,
    "stopped_early": false,
-   "wall_s": 1.082,
+   "wall_s": 4.27,
    "metrics": {
     "total_s": 116391.95,
     "mean_total_s": 96.35,
@@ -4408,7 +5868,7 @@
    "allocator": "eta",
    "passengers": 1208,
    "stopped_early": false,
-   "wall_s": 1.345,
+   "wall_s": 3.785,
    "metrics": {
     "total_s": 152744.95,
     "mean_total_s": 126.44,
@@ -4428,7 +5888,7 @@
    "allocator": "best_insertion",
    "passengers": 1208,
    "stopped_early": false,
-   "wall_s": 1.271,
+   "wall_s": 3.365,
    "metrics": {
     "total_s": 106210.63,
     "mean_total_s": 87.92,
@@ -4444,11 +5904,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 4,
+   "allocator": "weighted",
+   "passengers": 1208,
+   "stopped_early": false,
+   "wall_s": 14.884,
+   "metrics": {
+    "total_s": 101390.45,
+    "mean_total_s": 83.93,
+    "max_total_s": 299.41,
+    "p95_total_s": 157.19,
+    "mean_wait_s": 48.25,
+    "mean_ride_s": 35.68,
+    "stops": 1406,
+    "floors_travelled": 3048.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 5,
    "allocator": "nearest_car",
    "passengers": 1202,
    "stopped_early": false,
-   "wall_s": 1.043,
+   "wall_s": 7.347,
    "metrics": {
     "total_s": 118460.98,
     "mean_total_s": 98.55,
@@ -4468,7 +5948,7 @@
    "allocator": "eta",
    "passengers": 1202,
    "stopped_early": false,
-   "wall_s": 1.099,
+   "wall_s": 3.709,
    "metrics": {
     "total_s": 142230.81,
     "mean_total_s": 118.33,
@@ -4488,7 +5968,7 @@
    "allocator": "best_insertion",
    "passengers": 1202,
    "stopped_early": false,
-   "wall_s": 1.07,
+   "wall_s": 3.557,
    "metrics": {
     "total_s": 107255.84,
     "mean_total_s": 89.23,
@@ -4504,11 +5984,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 5,
+   "allocator": "weighted",
+   "passengers": 1202,
+   "stopped_early": false,
+   "wall_s": 16.689,
+   "metrics": {
+    "total_s": 99911.0,
+    "mean_total_s": 83.12,
+    "max_total_s": 253.61,
+    "p95_total_s": 154.84,
+    "mean_wait_s": 46.38,
+    "mean_ride_s": 36.74,
+    "stops": 1405,
+    "floors_travelled": 3087.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 6,
    "allocator": "nearest_car",
    "passengers": 1175,
    "stopped_early": false,
-   "wall_s": 1.26,
+   "wall_s": 3.571,
    "metrics": {
     "total_s": 109370.78,
     "mean_total_s": 93.08,
@@ -4528,7 +6028,7 @@
    "allocator": "eta",
    "passengers": 1175,
    "stopped_early": false,
-   "wall_s": 1.588,
+   "wall_s": 8.233,
    "metrics": {
     "total_s": 144937.47,
     "mean_total_s": 123.35,
@@ -4548,7 +6048,7 @@
    "allocator": "best_insertion",
    "passengers": 1175,
    "stopped_early": false,
-   "wall_s": 1.245,
+   "wall_s": 3.615,
    "metrics": {
     "total_s": 106616.79,
     "mean_total_s": 90.74,
@@ -4564,11 +6064,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 6,
+   "allocator": "weighted",
+   "passengers": 1175,
+   "stopped_early": false,
+   "wall_s": 19.043,
+   "metrics": {
+    "total_s": 95610.69,
+    "mean_total_s": 81.37,
+    "max_total_s": 228.82,
+    "p95_total_s": 151.49,
+    "mean_wait_s": 45.88,
+    "mean_ride_s": 35.49,
+    "stops": 1401,
+    "floors_travelled": 3063.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 7,
    "allocator": "nearest_car",
    "passengers": 1155,
    "stopped_early": false,
-   "wall_s": 0.947,
+   "wall_s": 3.545,
    "metrics": {
     "total_s": 103763.14,
     "mean_total_s": 89.84,
@@ -4588,7 +6108,7 @@
    "allocator": "eta",
    "passengers": 1155,
    "stopped_early": false,
-   "wall_s": 1.096,
+   "wall_s": 4.025,
    "metrics": {
     "total_s": 125629.78,
     "mean_total_s": 108.77,
@@ -4608,7 +6128,7 @@
    "allocator": "best_insertion",
    "passengers": 1155,
    "stopped_early": false,
-   "wall_s": 1.022,
+   "wall_s": 5.659,
    "metrics": {
     "total_s": 98871.01,
     "mean_total_s": 85.6,
@@ -4624,11 +6144,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 7,
+   "allocator": "weighted",
+   "passengers": 1155,
+   "stopped_early": false,
+   "wall_s": 19.5,
+   "metrics": {
+    "total_s": 90039.08,
+    "mean_total_s": 77.96,
+    "max_total_s": 259.96,
+    "p95_total_s": 145.45,
+    "mean_wait_s": 43.86,
+    "mean_ride_s": 34.09,
+    "stops": 1413,
+    "floors_travelled": 3238.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 8,
    "allocator": "nearest_car",
    "passengers": 1229,
    "stopped_early": false,
-   "wall_s": 0.953,
+   "wall_s": 4.982,
    "metrics": {
     "total_s": 116037.47,
     "mean_total_s": 94.42,
@@ -4648,7 +6188,7 @@
    "allocator": "eta",
    "passengers": 1229,
    "stopped_early": false,
-   "wall_s": 1.134,
+   "wall_s": 4.174,
    "metrics": {
     "total_s": 158128.44,
     "mean_total_s": 128.66,
@@ -4668,7 +6208,7 @@
    "allocator": "best_insertion",
    "passengers": 1229,
    "stopped_early": false,
-   "wall_s": 1.029,
+   "wall_s": 3.773,
    "metrics": {
     "total_s": 110934.06,
     "mean_total_s": 90.26,
@@ -4684,11 +6224,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 8,
+   "allocator": "weighted",
+   "passengers": 1229,
+   "stopped_early": false,
+   "wall_s": 19.838,
+   "metrics": {
+    "total_s": 104668.25,
+    "mean_total_s": 85.17,
+    "max_total_s": 228.69,
+    "p95_total_s": 164.43,
+    "mean_wait_s": 47.64,
+    "mean_ride_s": 37.53,
+    "stops": 1426,
+    "floors_travelled": 2995.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 9,
    "allocator": "nearest_car",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.014,
+   "wall_s": 3.392,
    "metrics": {
     "total_s": 113066.05,
     "mean_total_s": 94.38,
@@ -4708,7 +6268,7 @@
    "allocator": "eta",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.125,
+   "wall_s": 8.963,
    "metrics": {
     "total_s": 141064.33,
     "mean_total_s": 117.75,
@@ -4728,7 +6288,7 @@
    "allocator": "best_insertion",
    "passengers": 1198,
    "stopped_early": false,
-   "wall_s": 1.058,
+   "wall_s": 4.99,
    "metrics": {
     "total_s": 107521.09,
     "mean_total_s": 89.75,
@@ -4744,11 +6304,31 @@
   {
    "profile": "inter_floor",
    "calls_per_min": 20.0,
+   "seed": 9,
+   "allocator": "weighted",
+   "passengers": 1198,
+   "stopped_early": false,
+   "wall_s": 16.67,
+   "metrics": {
+    "total_s": 99688.05,
+    "mean_total_s": 83.21,
+    "max_total_s": 230.53,
+    "p95_total_s": 155.32,
+    "mean_wait_s": 45.69,
+    "mean_ride_s": 37.52,
+    "stops": 1424,
+    "floors_travelled": 2994.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
    "seed": 10,
    "allocator": "nearest_car",
    "passengers": 1267,
    "stopped_early": false,
-   "wall_s": 0.967,
+   "wall_s": 3.251,
    "metrics": {
     "total_s": 126171.96,
     "mean_total_s": 99.58,
@@ -4768,7 +6348,7 @@
    "allocator": "eta",
    "passengers": 1267,
    "stopped_early": false,
-   "wall_s": 1.199,
+   "wall_s": 4.035,
    "metrics": {
     "total_s": 167458.18,
     "mean_total_s": 132.17,
@@ -4788,7 +6368,7 @@
    "allocator": "best_insertion",
    "passengers": 1267,
    "stopped_early": false,
-   "wall_s": 1.056,
+   "wall_s": 5.105,
    "metrics": {
     "total_s": 123696.32,
     "mean_total_s": 97.63,
@@ -4798,6 +6378,26 @@
     "mean_ride_s": 34.38,
     "stops": 1389,
     "floors_travelled": 2899.0,
+    "retries": 0
+   }
+  },
+  {
+   "profile": "inter_floor",
+   "calls_per_min": 20.0,
+   "seed": 10,
+   "allocator": "weighted",
+   "passengers": 1267,
+   "stopped_early": false,
+   "wall_s": 15.273,
+   "metrics": {
+    "total_s": 107137.66,
+    "mean_total_s": 84.56,
+    "max_total_s": 284.94,
+    "p95_total_s": 159.65,
+    "mean_wait_s": 47.4,
+    "mean_ride_s": 37.16,
+    "stops": 1411,
+    "floors_travelled": 2922.0,
     "retries": 0
    }
   }

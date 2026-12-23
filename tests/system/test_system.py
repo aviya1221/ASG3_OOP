@@ -11,7 +11,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.elevator_sim.batch import METHODS
+from app.elevator_sim.batch import METHODS, PROPOSED
 from app.elevator_sim.config import GeneratorConfig
 from app.elevator_sim.requests import RequestGenerator
 from tests.helpers import B20_PATH, REPO, load, simulate
@@ -37,7 +37,7 @@ def _means(runs):
 
 def test_tc019_batch_is_complete_and_paired():
     runs = _runs()
-    assert len(runs) == 4 * 2 * 10 * 3
+    assert len(runs) == 4 * 2 * 10 * 4
     assert not any(r["stopped_early"] for r in runs)
     for (profile, rate, seed) in {(r["profile"], r["calls_per_min"], r["seed"]) for r in runs}:
         same = [r for r in runs if (r["profile"], r["calls_per_min"], r["seed"]) == (profile, rate, seed)]
@@ -47,18 +47,28 @@ def test_tc019_batch_is_complete_and_paired():
 
 def test_tc019_proposed_beats_every_baseline_in_every_scenario():
     means = _means(_runs())
-    losses = [(p, rate, base, round(means[(p, rate, "best_insertion")]), round(means[(p, rate, base)]))
-              for (p, rate, m) in means if m == "best_insertion" for base in BASELINES
-              if means[(p, rate, "best_insertion")] >= means[(p, rate, base)]]
-    assert losses == [], f"best_insertion not lower than a baseline in: {losses}"
+    losses = [(p, rate, base, round(means[(p, rate, PROPOSED)]), round(means[(p, rate, base)]))
+              for (p, rate, m) in means if m == PROPOSED for base in BASELINES
+              if means[(p, rate, PROPOSED)] >= means[(p, rate, base)]]
+    assert losses == [], f"{PROPOSED} not lower than a baseline in: {losses}"
 
 
 def test_tc019_nfr09_proposed_at_least_4_percent_below_nearest_car():
     means = _means(_runs())
     gains = {(p, rate): (means[(p, rate, "nearest_car")] - means[(p, rate, m)]) / means[(p, rate, "nearest_car")]
-             for (p, rate, m) in means if m == "best_insertion"}
+             for (p, rate, m) in means if m == PROPOSED}
     short = {k: f"{g:.1%}" for k, g in gains.items() if g < 0.04}
     assert len(gains) == 8 and short == {}, f"NFR-09: gain below 4% in {short}"
+
+
+def test_tc019_official_method_below_best_insertion_at_both_loads():
+    """Adoption condition of ADR-7: lower total W over the four scenarios at each load."""
+    runs = _runs()
+    for rate in (10.0, 20.0):
+        w = {m: sum(r["metrics"]["total_s"] for r in runs
+                    if r["calls_per_min"] == rate and r["allocator"] == m)
+             for m in (PROPOSED, "best_insertion")}
+        assert 0 < w[PROPOSED] < w["best_insertion"], (rate, w)
 
 
 def test_tc036_comparison_table_matches_the_run_summaries():
@@ -81,7 +91,7 @@ def test_tc046_simulator_speed_1000_requests():
     walls = []
     for _ in range(3):
         t0 = time.perf_counter()
-        res, *_ = simulate(b, requests, method="best_insertion")
+        res, *_ = simulate(b, requests, method=PROPOSED)
         walls.append(time.perf_counter() - t0)
         assert not res.stopped_early
     print(f"TC-046: {len(requests)} requests, wall times {[round(w, 2) for w in walls]} s")
