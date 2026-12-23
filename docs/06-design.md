@@ -258,6 +258,8 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | REQ-23 | §2.4 Allocator |
 | REQ-24 | §2.4 Allocator |
 | REQ-25 | §2.4 Allocator |
+| REQ-26 | §2.4 Allocator |
+| REQ-27 | §2.4 Allocator |
 | REQ-30 | §2.3 Simulation Engine |
 | REQ-31 | §2.3 Simulation Engine |
 | REQ-32 | §2.3 Simulation Engine |
@@ -495,9 +497,15 @@ classDiagram
         +allocate(request: Request, state: BuildingState) ElevatorId
         +cost(request: Request, car: ElevatorState) float
     }
+    class WeightedAllocator {
+        +WeightedAllocator(building: Building, settings: WeightedConfig)
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+        +planner(car: ElevatorState, request: Request, state: BuildingState) Insertion
+    }
     class AllocatorRegistry {
         +register(allocator: Allocator) None
-        +get(name: str, building: Building) Allocator
+        +get(name: str, building: Building, settings: WeightedConfig) Allocator
         +names() list~str~
     }
     class BuildingState {
@@ -563,6 +571,7 @@ classDiagram
     }
     Allocator <|.. BaselineAllocator
     Allocator <|.. ProposedAllocator
+    Allocator <|.. WeightedAllocator
     Allocator <|.. LinkClient
     AllocatorRegistry "1" o-- "1..*" Allocator
     AllocationGateway "1" --> "1" Allocator : target
@@ -595,8 +604,9 @@ Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metric
 Covers §2.4 Allocator and §2.5 Allocation Gateway.
 
 - **`Allocator.allocate(request, state) → ElevatorId`** is the shared interface. Contract: the result is the ID of a car that serves both `src` and `dst`. The method reads only `request` and `state`, plus the building parameters given to its constructor. It keeps nothing between calls and uses no randomness, so the same input always gives the same ID (needed for NFR-03 and for safe resends).
-- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
-- **`AllocatorRegistry.get(name, building)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
+- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`, `weighted`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
+- **`WeightedAllocator`** (`weighted`, ADR-7): searches every insertion position of every car with the weights, the detour switch and the load price of the run file (`WeightedConfig`). Because it also chooses the stop order, the engine asks its `planner(car, request, state)` where to put the two stops in the chosen car. Both calls get the same snapshot, so the car drives exactly the route that was scored. The other methods have no planner: their cars follow the direction rule of the route model. PC only so far.
+- **`AllocatorRegistry.get(name, building, settings)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
 - **`AllocationGateway.allocate`** calls its target, checks that the returned ID exists and serves both floors, and returns it. The engine then calls `ElevatorCar.assign`.
 
 ### EDD-Generator
