@@ -1,0 +1,44 @@
+# Tests the browser simulator and publishes it: https://aviya1221.github.io/ASG3_OOP/
+# Needs Settings > Pages > Source: GitHub Actions.
+name: Browser simulator
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'results/evaluation/weighted.md', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test "web/test/*.test.js"
+      - name: Leave the tests out of the page
+        run: rm -r web/test
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
