@@ -271,12 +271,16 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   For S23: `setAllocator` applies new settings to later calls only; `LiveTraffic` calls are frozen, so give the same ones to each copy in compare mode. "Full day" and the live metrics (W, wrong-way count) are not built. At overload a decision can take up to about 46 ms (65 stops per car), so a frame can be late.
 - **Open:** REQ-28 stays a WARN in `check_docs.py` until S23.
 
-### S22: 3D city scene in the browser ⬜ (needs S21)
+### S22: 3D city scene in the browser ✅ (needs S21)
 - **Goal:** `web/`: a street with several buildings (transparent floors, glowing cars, opening doors, waiting passengers in the colour of their car, light that follows the hour of the day), with orbit, zoom and click to focus. three.js is stored in the repository with its license (no CDN); drawing uses `InstancedMesh`.
 - **Read:** the plan file, the S21 Handoff, `web/engine/`, `view3d.py` (what is shown), doc 06 §2.8.
 - **Done:** runs from a local web server; at least 30 frames / s with 4 buildings of 20 floors and 4 cars, measured and written down; `web/README.md` (local run, code structure, license); doc 06 updated; `check_docs.py` at 0 errors.
 - **Needs the user:** an opinion on the look.
-- **Handoff:**
+- **Handoff:** `web/index.html` + `main.js` (page), `sim/world.js` (`World`, `BuildingSim`, `buildingConfig`), `scene/` (`CityScene`, `Tower`, `Street`, `layout.js`), three.js 0.188 in `vendor/three/`. SDD 2.11, EDD-WebView, TC-055, TC-056. Local run and address options: `web/README.md`.
+  Measured: 60 frames / s (screen limit) with 4 x 20 x 4 and also with 6 x 60 x 8, about 3 ms of work per frame, on Intel UHD in headless Chrome. A real phone was not measured.
+  For S23: to change one building, put a new `BuildingSim` in `world.sims` and call `scene.setBuildings(world.sims)` (the others keep running; the camera goes back to the street). Live changes: `sim.traffic.set(...)`, `sim.engine.setAllocator(...)`, `world.speed`, `world.paused`. For compare mode, give `BuildingSim` a shared traffic source: today each one makes its own.
+  The page already has a time-of-day slider (light only, 60 x faster than the simulation) and building buttons; the texts are English only and live in `index.html` and `main.js`.
+- **Open:** the user's opinion on the look.
 
 ### S23: Live control panel, presets and compare mode ⬜ (needs S22)
 - **Goal:** everything can be changed during the run. City: 1..6 buildings, 5..60 floors, 1..8 cars (a structure change restarts only that building). Traffic: requests per minute; morning, noon, evening, inter-floor, or a full day. Algorithm: the two sliders (default 0.5 / 0.5), the four presets with a real-life explanation, and the switch "🚀 כולם מגיעים מהר יותר" (detours allowed). Compare mode: the same building and passengers side by side with different presets and live W, mean, floor wait, ride, max and wrong-way count.
