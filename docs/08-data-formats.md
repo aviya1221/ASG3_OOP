@@ -46,6 +46,7 @@ All data formats come from the class contract ([CONTRACT.md](CONTRACT.md), schem
 | Request / Response / ElevatorState (PC ↔ ESP32 messages) | JSON | class contract | `Request`, `Response`, `ElevatorState` | below |
 | Run file | JSON | project | `RunConfig` | [`config/run.json`](../config/run.json) |
 | Run summary | JSON | project | `RunSummary` | [`results/example-small.summary.json`](../results/example-small.summary.json) |
+| Parity case (tests of the browser engine) | JSON | project | — (see Parity Case Files) | [`web/test/parity/`](../web/test/parity/) |
 
 **General conventions (contract §2).** Time is seconds from the start of the run ($t = 0$), a decimal number, never wall-clock time. Floors are integers: 0 is the ground floor, negative floors are basements. Speed and acceleration are in floors per second and floors per second² (not metres). Weight is in kg. Keys are English `snake_case`. A key the schema does not define makes the file invalid.
 
@@ -202,6 +203,8 @@ Sources:
 
 **Seeding.** The generator uses its own random stream, `random.Random(seed)`, in this order for each call: gap, then call type, then floors. Same run file + same `seed` = byte-identical CSV (REQ-43, tested in S9). The simulator draws boarding times from a separate stream, `random.Random(seed + 1)`: two standard-normal values per request in `request_id` order (board, leave), so every allocation method sees the same passenger times and runs are comparable. The time is $\max(\text{min}, \text{mean}_e + \text{std}_e \cdot z)$ for the car $e$ that serves the request.
 
+**Live generator of the browser.** `LiveTraffic` (`web/engine/traffic.js`) uses the same call types, profiles and Poisson arrivals, but makes the calls while the run goes on, so `arrivals_per_minute`, `profile` and `lobby_share` can change at any moment. It has its own seeded random stream: the same seed gives the same calls again in the browser, but not the list that Python makes. Its call times are not rounded.
+
 **Output.** `data/requests/<run-file-name>.csv`, in the request list format above, sorted by call time (REQ-48).
 
 ## Simulator Output Format
@@ -255,6 +258,25 @@ The brief asks for "the same format as the time-based request list, just with an
 | `Response` | ESP32 → PC | `request_id`, `elevator_id` (final, REQ-21) |
 
 The framing of these messages on WiFi or BLE is part of the interface design in [06-design.md](06-design.md).
+
+### Parity Case Files
+
+One file per run in `web/test/parity/`. It holds all inputs of a Python run and its events, so the JavaScript engine can repeat the run (NFR-10). `python -m app.elevator_sim.export_web` writes the files; they are never edited by hand, and a test fails when they no longer match the Python simulator.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `format` | integer | Version of this format, 1 |
+| `name` | string | File name without `.json` |
+| `simulation_config` | object | The building, in the class schema (`SimulationConfig`), with the changes of the case (seed, `max_persons`) |
+| `time_step_s`, `passenger_weight_kg` | number | As in the run file |
+| `method` | string | `nearest_car`, `eta`, `best_insertion` or `weighted` |
+| `settings` | object or null | For `weighted`: `preset` (`balanced`, `clear_lobby`, `smooth_ride`, `classic`) and its `floor_weight`, `cabin_weight`, `allow_detour`, `load_price`; null for the other methods |
+| `change` | object or null | `time_s` and `settings`: the settings from that time on (REQ-29); null = no change |
+| `requests` | list | `[request_id, time_s, src, dst, z_board, z_leave]`; the last two are the passenger's standard-normal draws |
+| `events` | list | `[time_s, event, request_id, elevator_id, floor]` in the order the engine emits them |
+| `retries` | list | `[request_id, retry_of]` |
+
+Times are written with all their digits, not with the 2 decimals of the CSV files, because they are compared within 1e-6 s.
 
 ## Examples
 
