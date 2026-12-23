@@ -99,6 +99,22 @@ $$e(r) = \operatorname*{arg\,min}_{e \in E_r} \Delta W_e(r), \qquad E_r = \{e : 
 
 with $C^{eff}_e = \min\big(C_e, \lfloor W_e / w \rfloor\big)$ the capacity in persons and $\hat\ell'_{k^{on}_r}$ the predicted load after $r$ boards. If $E_r$ is empty, the minimum is taken over all cars that serve $s_r$ and $d_r$. Waiting and riding time have weight 1 each, as in doc 05; there is no fairness term (ADR-3). Different weights and routes with detours are decided in ADR-7; `best_insertion` as described here does not use them.
 
+### Score of the `weighted` method
+
+`weighted` (ADR-7) uses the same estimated stop times, but scores every insertion position instead of one, with the weights of doc 05. Let $\tilde P_{floor}$ and $\tilde P_{cabin}$ be the weights normalized to sum to 2. A passenger who is picked up at time $b$ and arrives at time $a$ adds $\tilde P_{floor}\,(b - t) + \tilde P_{cabin}\,(a - b)$. Summed over a route, the call times are constants, and what is left depends only on the boarding and leaving counts of each stop:
+
+$$J(\sigma) = \sum_{k} (\hat T_k - t_r)\,\Big[(\tilde P_{floor} - \tilde P_{cabin})\, n^{on}_k + \tilde P_{cabin}\, n^{off}_k\Big]$$
+
+The score of putting $r$ into car $e$ at position $i$ is
+
+$$\Delta J_{e,i}(r) = J(\sigma'_{e,i}) - J(\sigma_e) + \mu\,\big(R'_{e,i} - R_e\big), \qquad \mu = \kappa \cdot \frac{1}{M} \sum_{e' \in E} \Big(\ell_{e'} + \sum_{k} n^{on}_{e',k}\Big)$$
+
+- **$R$** is the car's remaining route time, until the doors close after its last stop (ADR-6, fourth experiment).
+- **$\mu$ grows with the traffic.** The sum counts everyone on board or waiting, and $M$ is the number of cars. A longer route delays later callers. In an almost empty building there are few of them, so the price is near 0; in a busy one it is high. $\kappa$ is the run-file field `load_price`, 0.25 by default.
+- **With equal weights** $\tilde P_{floor} = \tilde P_{cabin} = 1$, and for the same position $J(\sigma') - J(\sigma)$ is exactly $\Delta W_e(r)$ (TC-049).
+- **Allowed positions.** The pickup comes before the drop-off, planned stops keep their order, a moving car can still stop at its first floor, and a car standing at its first stop serves it first. With the detour switch off, the insertion may also not add any floor of riding away from a target floor. A detour planned before the switch was turned off stays (UC-07, 3a).
+- **Capacity.** The load must fit on every leg the new passenger rides. The end of the route always has room, so `weighted` does not send a passenger to a car that will be full.
+
 ## Pseudocode
 
 The same procedure runs in `ProposedAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by all three methods; the baselines replace only the score.
@@ -134,6 +150,25 @@ stop_times(e, S_e, stops, t):                 # estimated arrival time at every 
 
 `EPS` is $10^{-6}$ s and the strict `<` keeps the first car on ties (ADR-5). `insert` never removes or reorders existing stops (doc 05, insert-only $\sigma_e$). `pos_in_new(k)` is known from `insert`, because it shifts the old indexes by at most 2.
 
+`weighted` keeps the loop over the cars and the tie rule, and replaces the cost of one car by a search over positions:
+
+```text
+price(S):  return load_price * sum(load + sum(q.on for q in stops) for each car) / number of cars
+
+best_position(e, S_e, r, mu):
+    old, base = route(S_e), J(old) + mu * route_time(old)
+    best = none
+    for ins in [direction-rule position] + all pairs (i_on < i_off):
+        new = apply(old, ins)
+        if the car cannot drive new from where it is: continue
+        if not allow_detour and wrong_way_floors(new) > wrong_way_floors(old): continue
+        fits  = highest load while r is on board <= cap_e
+        score = J(new) + mu * route_time(new) - base
+        if best is none or (fits and not best.fits)
+           or (fits == best.fits and score < best.score - EPS):  best = (ins, score, fits)
+    return best                               # the car then drives exactly this order
+```
+
 ## Complexity and Real-Time Budget
 
 Let $N$ = floors, $M$ = cars and $K_e$ = planned stops of car $e$. A car has at most one stop per floor per direction, so $K_e \le 2N$.
@@ -146,7 +181,9 @@ Let $N$ = floors, $M$ = cars and $K_e$ = planned stops of car $e$. A car has at 
 
 The work does not grow with the length of the request list or with the time of day: the method keeps nothing between requests (EDD-Allocator). This satisfies the bound stated in doc 05 (work grows only with $M$ and the assigned stops).
 
-**Default building** (20 floors, 4 cars): at most $4 \cdot 40 = 160$ stops, so about 320 stop-time evaluations, each one square root and a few additions. That is a few thousand floating-point operations per request.
+**`weighted`** tries every pair of positions: $O(K_e^2)$ candidates of $O(K_e)$ work, so $O(\sum_e K_e^3)$ time per request and $O(K_e)$ memory. The bound $K_e \le 2N$ does not hold for it, because with free positions a car can visit the same floor and direction twice; $K_e$ is then at most two stops per passenger of the car. In the evaluation runs the longest route had 22 stops (17 for `best_insertion`). A decision took about 2 ms on average in Python on the laptop with 7 runs in parallel, against 0.2 ms for `best_insertion`, and 88 ms at most. The time on the ESP32 is not measured.
+
+**Default building** (20 floors, 4 cars; the numbers below are for `best_insertion`): at most $4 \cdot 40 = 160$ stops, so about 320 stop-time evaluations, each one square root and a few additions. That is a few thousand floating-point operations per request.
 
 - **PC:** microseconds per request. 1,000 requests add well under 1 s to a run, so the allocator does not threaten NFR-06; the simulation steps dominate.
 - **ESP32** (240 MHz; 64-bit floats are computed in software, roughly 1 µs per operation as an estimate): about 1–3 ms per request in the worst case, inside the < 10 ms decision estimate of the doc 06 performance budget. Parsing the JSON line takes the same order of time. These numbers are estimates, not requirements. Measured on the board (S11b): the slowest of 43,956 decisions took 2.95 ms, parsing included.
@@ -277,7 +314,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 ### ADR-7: Weights for the floor wait and the ride, and detours allowed as an option
 
-- **Status.** Accepted as the design of the next method, `weighted`; not built or measured yet. It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. `best_insertion` stays the official method until the condition under "Adoption" is met.
+- **Status.** Accepted; built on the PC and measured (S20). It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. The measured condition under "Adoption" is met. `best_insertion` stays the official method until the team decides.
 - **Context.** ADR-6 kept the direction rule as a comfort promise and accepted a higher $W$ for it. The client has since made clear that the official goal is the smallest $W$, also at the expense of the passenger in the car. The rule is our own addition, not part of the brief, so it can no longer be a fixed constraint. Buildings still differ in what they prefer: an office lobby in the morning needs short queues, a hospital needs calm rides.
 - **Decision.**
   - **Two weights,** $P_{floor}$ and $P_{cabin}$, each from 0.1 to 1, score the floor wait and the time in the car (doc 05, "Weights as an operating preference"). The default is 0.5 / 0.5, which is exactly the official goal $W$. They are normalized to sum to 2.
@@ -285,13 +322,13 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **A price for the car's remaining route time** ($\mu$, fourth experiment of ADR-6) is part of the score, because dropping the rule alone raised $W$ in most scenarios at the heavy load.
   - **Allocations stay final** (REQ-21): a passenger never changes car.
   - **$W$ is always reported without weights,** so runs with different settings can be compared.
-- **Presets.** Four named settings cover the usual cases. The values are a starting point; the tuning runs fix them.
+- **Presets.** Four named settings cover the usual cases. The two unequal presets started at 1 / 0.4 and 0.4 / 1. In the tuning runs both raised $W$ above `best_insertion` in total over the scenarios at 10 calls/min, and 0.4 / 1 also at 20. With 0.6 instead of 0.4, $W$ stays below `best_insertion` at both loads.
 
   | Preset | $P_{floor}$ | $P_{cabin}$ | Detours | In practice |
   |--------|---:|---:|---------|-------------|
   | Balanced (official, default) | 0.5 | 0.5 | allowed | Every second counts the same; aims at the lowest total for everyone |
-  | Clear the lobby | 1 | 0.4 | allowed | Morning in an office building: passengers are picked up sooner, rides get longer |
-  | Smooth ride | 0.4 | 1 | not allowed | Hotel or hospital: whoever is in the car travels straight toward the target floor |
+  | Clear the lobby | 1 | 0.6 | allowed | Morning in an office building: passengers are picked up sooner, rides get longer |
+  | Smooth ride | 0.6 | 1 | not allowed | Hotel or hospital: whoever is in the car travels straight toward the target floor |
   | Classic | 0.5 | 0.5 | not allowed | The familiar behaviour of an elevator, close to `best_insertion` |
 
 - **Alternatives.**
@@ -301,10 +338,38 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **Reassign waiting passengers:** the largest measured gain in ADR-6, but it breaks the promise that an allocation is final, so it stays rejected.
 - **Consequences.**
   - **Comfort:** with detours on, some passengers ride the wrong way for a while. Their number and the maximum waiting time are reported next to $W$.
-  - **No gain is promised:** in the first experiment of ADR-6, free insertion positions lowered $W$ by 1 to 2.5 % at 10 calls/min but raised it in most scenarios at 20 calls/min. Whether the price $\mu$ changes this is an open question for the measurements.
+  - **Detours need the price:** in the first experiment of ADR-6, free insertion positions raised $W$ in most scenarios at 20 calls/min. The measurements below confirm this without a price and show a gain with it.
   - **Data:** the weighted score needs only the numbers of passengers who board and leave at each stop, which the `alloc` message already carries (ADR-4).
-  - **More work per request:** the search covers insertion positions, not only cars. The bound is checked when the method is built and again before it goes to the ESP32, which stays on `best_insertion` until then.
-- **Adoption.** `weighted` with the Balanced preset becomes the official method only if its $W$ is below that of `best_insertion` at both loads of the evaluation plan, with $\mu$ tuned on seeds other than 1 to 10. If detours do not help, the result is reported, whole-route re-planning without the direction rule is tried, and the team decides again.
+  - **More work per request:** the search covers insertion positions, not only cars. The bound is in Complexity and Real-Time Budget; it is checked again before the method goes to the ESP32, which stays on `best_insertion` until then.
+- **Tuning of the load price** (seeds 11 to 15 only, Balanced weights, 40 runs per row; change of $W$ against `best_insertion`).
+
+  | Price $\mu$ | 10 calls/min | 20 calls/min | Up-peak, 10 calls/min |
+  |---|---:|---:|---:|
+  | 0 (no price) | -2.0 % | +2.8 % | -1.5 % |
+  | fixed 0.5 | -4.8 % | -3.8 % | +1.7 % |
+  | fixed 1 | -2.5 % | -7.0 % | +10.8 % |
+  | 0.2 × people per car | -5.3 % | -6.4 % | -1.6 % |
+  | **0.25 × people per car** | **-5.4 %** | **-7.5 %** | **-1.0 %** |
+  | 0.3 × people per car | -5.1 % | -7.9 % | +0.9 % |
+
+  No fixed price is good at both loads. A price that grows with the number of people per car in the building is, with one parameter. 0.25 was chosen because it lowered $W$ in all 8 scenario × load cells of the tuning seeds.
+- **Results** on the 80 evaluation runs (seeds 1 to 10) and the classmate building ([weighted.md](../results/evaluation/weighted.md)). $W$ is without weights, summed over the 40 runs of each load. Floor wait, ride and passengers carried away are means per run at 20 calls/min (about 1,211 passengers).
+
+  | Method | $W$, 10/min | $W$, 20/min | Better runs of 80 | Floor wait | Ride | Carried away | Classmate building |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | `best_insertion` | 0 | 0 | — | 39.0 s | 33.1 s | 0 | 25,473 s |
+  | `load_m0.5` (ADR-6) | -3.6 % | -3.9 % | 68 | 35.8 s | 33.4 s | 0 | 0.0 % |
+  | Balanced | -5.3 % | -7.2 % | 75 | 31.0 s | 35.9 s | 127 | -0.6 % |
+  | Clear the lobby | -3.5 % | -5.5 % | 65 | 24.3 s | 43.8 s | 288 | +11.2 % |
+  | Smooth ride | -2.1 % | -1.2 % | 63 | 39.6 s | 31.6 s | 0 | +9.1 % |
+  | Classic | -4.0 % | -6.2 % | 72 | 32.8 s | 34.8 s | 0 | +1.8 % |
+
+  - **Balanced lowers $W$ at both loads,** in all 40 runs at 20 calls/min and 35 of 40 at 10 calls/min. The mean of the maximum waiting time goes down in all 8 scenario × load cells, by 5 to 14 %.
+  - **Most of the gain does not come from detours.** Classic, the same method without detours, already gives -4.0 % and -6.2 %. Detours add 1.3 and 1.0 percentage points, and carry 4 % (10 calls/min) and 11 % (20 calls/min) of the passengers away from their target floor for a while.
+  - **Light up-peak stays the weak spot:** Balanced is 1.3 % above `best_insertion` there and better in only 5 of 10 runs. The 1.0 % gain of the tuning seeds did not repeat.
+  - **The presets do what they promise, at a price in $W$ against Balanced:** Clear the lobby cuts the floor wait by 38 % against `best_insertion` at 20 calls/min, and Smooth ride has the shortest rides. Both are above `best_insertion` in some scenarios: Clear the lobby in up-peak (+7.5 % and +0.2 %), Smooth ride in light up-peak (+0.8 %) and in heavy inter-floor traffic (+1.8 %).
+  - **On the classmate building** (one run, 2 cars, 139 of 251 requests can use only one car) Balanced gains 0.6 % and its maximum time is 6.4 % higher. The two unequal presets are worse there, with maximum times of 593 s and 542 s against 290 s.
+- **Adoption.** `weighted` with the Balanced preset becomes the official method only if its $W$ is below that of `best_insertion` at both loads of the evaluation plan, with $\mu$ tuned on seeds other than 1 to 10. If detours do not help, the result is reported, whole-route re-planning without the direction rule is tried, and the team decides again. **Measured: the condition is met** (-5.3 % and -7.2 %), so the re-planning fallback was not needed. The decision to switch is open.
 
 ## Evaluation Plan
 
@@ -320,6 +385,8 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 Each scenario runs at two loads: the default 10 calls / min and a heavy 20 calls / min, because [HT08] found that destination-call methods gain most at high load and may lose at low load.
 
 **Runs.** Every scenario × load is run with seeds 1..10. For one seed all three methods see the same passengers and the same boarding times (doc 08 seeding rule), so the comparison is paired: 4 scenarios × 2 loads × 10 seeds × 3 methods = 240 runs, made by `RunController.run_batch` with the 3D view off.
+
+`weighted` is measured on the same scenarios, loads and seeds by `python -m app.elevator_sim.weighted_eval` (ADR-7): 4 presets, `best_insertion` and `load_m0.5`, 480 runs plus the classmate building.
 
 **Metrics.** All metrics of doc 05, read from `results/<run>.summary.json`: total and mean waiting time (the objective), maximum and 95th-percentile waiting time, mean time at the floor and mean travel time, number of stops, floors travelled and number of retries.
 
