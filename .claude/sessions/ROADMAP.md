@@ -282,12 +282,16 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   The page already has a time-of-day slider (light only, 60 x faster than the simulation) and building buttons; the texts are English only and live in `index.html` and `main.js`.
 - **Decided (user):** the look is approved; people were made larger (`PERSON` in `layout.js`).
 
-### S23: Live control panel, presets and compare mode ⬜ (needs S22)
+### S23: Live control panel, presets and compare mode ✅ (needs S22)
 - **Goal:** everything can be changed during the run. City: 1..6 buildings, 5..60 floors, 1..8 cars (a structure change restarts only that building). Traffic: requests per minute; morning, noon, evening, inter-floor, or a full day. Algorithm: the two sliders (default 0.5 / 0.5), the four presets with a real-life explanation, and the switch "🚀 כולם מגיעים מהר יותר" (detours allowed). Compare mode: the same building and passengers side by side with different presets and live W, mean, floor wait, ride, max and wrong-way count.
 - **Read:** the plan file (method, presets, switch text), the S22 Handoff, `web/`, `results/evaluation/weighted.md`.
 - **Done:** traffic, weights, switch and presets change without a restart; pause, speed, an overload sign when the queue keeps growing, a link that keeps the settings, Hebrew and English; explanations agree with the measured results; user guide in `web/README.md`; doc 09 updated; engine tests and `check_docs.py` pass.
 - **Needs the user:** an opinion on the panel.
-- **Handoff:**
+- **Handoff:** `web/ui/` (`panel.js`, `texts.js` in both languages), `web/sim/` (`city.js` applies the panel's choices, `settings.js` limits + full day + link, `metrics.js` live figures + overload sign). SDD 2.11, EDD-WebView, TC-057..TC-059, user guide in `web/README.md`. REQ-28 has a component and tests now.
+  Controls act on the building in view, or on all in the street view; in compare mode on the chosen copy. Live W counts passengers under way with their time so far, so copies compare fairly.
+  The percentages in the preset texts are checked against `weighted.md` by `panel.test.js`: if the results change, the texts must follow. The detour switch saves about 1 % on average; its help text says so.
+  For S24: link for a demo, for example `?b=20_4_noon_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=16&lang=he`. CI: `node --test "web/test/*.test.js"`; `panel.test.js` reads `results/evaluation/weighted.md`.
+- **Open:** the user's opinion on the panel; a real phone and the clipboard button in a normal browser were not tested.
 
 ### S24: Publish on GitHub Pages ⬜ (needs S23)
 - **Goal:** `.github/workflows/pages.yml` runs the tests and publishes `web/`; a link and a picture at the top of `README.md`; `app/README.md` and docs 06, 09, 10, 11 updated.
