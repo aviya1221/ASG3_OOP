@@ -33,6 +33,8 @@ main idea and its time/space complexity, results).
 
 This document gives the method that solves the problem of [05-optimization-problem.md](05-optimization-problem.md) and uses its notation. It fixes the method names used in the run file (`allocator.method`) and behind `Allocator.allocate(request, state) → ElevatorId` ([06-design.md](06-design.md), EDD-Allocator). It realizes REQ-20..25.
 
+**Official method.** `weighted` with the Balanced preset is the official method since 2026-12-23 (team decision, ADR-7). It extends Best Insertion, so `best_insertion` is described first. The ESP32 still runs `best_insertion`, until `weighted` is added to the firmware.
+
 ## Baseline Methods
 
 All three methods (two baselines, one proposed) answer one request at a time, read only the request $r = (t_r, s_r, d_r)$ and the state $S(t_r)$, and are deterministic: the same input gives the same car, ties go to the car listed first in `building.elevators` (REQ-23). They consider only cars with $s_r, d_r \in F_e$ (doc 05 constraint 9). All three use the same **route model** (next section), so a difference in results comes from the scoring rule alone.
@@ -314,7 +316,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 ### ADR-7: Weights for the floor wait and the ride, and detours allowed as an option
 
-- **Status.** Accepted; built on the PC and measured (S20). It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. The measured condition under "Adoption" is met. `best_insertion` stays the official method until the team decides.
+- **Status.** Accepted; built on the PC, measured (S20) and adopted as the official method (team decision, 2026-12-23). It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. The ESP32 keeps `best_insertion` until the firmware is extended (S25).
 - **Context.** ADR-6 kept the direction rule as a comfort promise and accepted a higher $W$ for it. The client has since made clear that the official goal is the smallest $W$, also at the expense of the passenger in the car. The rule is our own addition, not part of the brief, so it can no longer be a fixed constraint. Buildings still differ in what they prefer: an office lobby in the morning needs short queues, a hospital needs calm rides.
 - **Decision.**
   - **Two weights,** $P_{floor}$ and $P_{cabin}$, each from 0.1 to 1, score the floor wait and the time in the car (doc 05, "Weights as an operating preference"). The default is 0.5 / 0.5, which is exactly the official goal $W$. They are normalized to sum to 2.
@@ -369,7 +371,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **Light up-peak stays the weak spot:** Balanced is 1.3 % above `best_insertion` there and better in only 5 of 10 runs. The 1.0 % gain of the tuning seeds did not repeat.
   - **The presets do what they promise, at a price in $W$ against Balanced:** Clear the lobby cuts the floor wait by 38 % against `best_insertion` at 20 calls/min, and Smooth ride has the shortest rides. Both are above `best_insertion` in some scenarios: Clear the lobby in up-peak (+7.5 % and +0.2 %), Smooth ride in light up-peak (+0.8 %) and in heavy inter-floor traffic (+1.8 %).
   - **On the classmate building** (one run, 2 cars, 139 of 251 requests can use only one car) Balanced gains 0.6 % and its maximum time is 6.4 % higher. The two unequal presets are worse there, with maximum times of 593 s and 542 s against 290 s.
-- **Adoption.** `weighted` with the Balanced preset becomes the official method only if its $W$ is below that of `best_insertion` at both loads of the evaluation plan, with $\mu$ tuned on seeds other than 1 to 10. If detours do not help, the result is reported, whole-route re-planning without the direction rule is tried, and the team decides again. **Measured: the condition is met** (-5.3 % and -7.2 %), so the re-planning fallback was not needed. The decision to switch is open.
+- **Adoption.** `weighted` with the Balanced preset becomes the official method only if its $W$ is below that of `best_insertion` at both loads of the evaluation plan, with $\mu$ tuned on seeds other than 1 to 10. If detours do not help, the result is reported, whole-route re-planning without the direction rule is tried, and the team decides again. **Measured: the condition is met** (-5.3 % and -7.2 %), so the re-planning fallback was not needed. **Decision (team, 2026-12-23):** Balanced is adopted, because it has the lowest $W$ at both loads of the methods that keep an allocation final. Classic was the alternative without detours, with a higher $W$. The combination of reassignment and penalty of ADR-6 reached -8.9 % at 20 calls/min (-4.0 % at 10), but it moves passengers to another car and stays rejected.
 
 ## Evaluation Plan
 
@@ -384,19 +386,19 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 Each scenario runs at two loads: the default 10 calls / min and a heavy 20 calls / min, because [HT08] found that destination-call methods gain most at high load and may lose at low load.
 
-**Runs.** Every scenario × load is run with seeds 1..10. For one seed all three methods see the same passengers and the same boarding times (doc 08 seeding rule), so the comparison is paired: 4 scenarios × 2 loads × 10 seeds × 3 methods = 240 runs, made by `RunController.run_batch` with the 3D view off.
+**Runs.** Every scenario × load is run with seeds 1..10. For one seed all four methods see the same passengers and the same boarding times (doc 08 seeding rule), so the comparison is paired: 4 scenarios × 2 loads × 10 seeds × 4 methods = 320 runs, made by `RunController.run_batch` with the 3D view off.
 
-`weighted` is measured on the same scenarios, loads and seeds by `python -m app.elevator_sim.weighted_eval` (ADR-7): 4 presets, `best_insertion` and `load_m0.5`, 480 runs plus the classmate building.
+The other presets of `weighted` are measured on the same scenarios, loads and seeds by `python -m app.elevator_sim.weighted_eval` (ADR-7): 4 presets, `best_insertion` and `load_m0.5`, 480 runs plus the classmate building.
 
 **Metrics.** All metrics of doc 05, read from `results/<run>.summary.json`: total and mean waiting time (the objective), maximum and 95th-percentile waiting time, mean time at the floor and mean travel time, number of stops, floors travelled and number of retries.
 
 **Comparison.**
 
-1. For each scenario and load, the mean over seeds of every metric per method, and the change of the mean waiting time of `eta` and `best_insertion` relative to `nearest_car` in percent.
-2. The number of seeds (out of 10) in which `best_insertion` has a lower total waiting time than each baseline. The same passengers are used, so this is a fair per-seed test.
+1. For each scenario and load, the mean over seeds of every metric per method, and the change of the mean waiting time of `eta`, `best_insertion` and `weighted` relative to `nearest_car` in percent.
+2. The number of seeds (out of 10) in which `weighted` has a lower total waiting time than each other method. The same passengers are used, so this is a fair per-seed test.
 3. The split of the waiting time into floor wait and travel time, to show where the gain comes from: `eta` is expected to lower the floor wait, `best_insertion` the travel time and the number of stops (grouping).
 4. Maximum and 95th-percentile waiting time next to the mean, so that a gain in $W$ bought with a few very long waits is visible (ADR-3).
-5. Distance from the best possible allocation, on small cases: 10 requests, 3 cars, seeds 1..10. An exhaustive search simulates every one of the $3^{10} = 59{,}049$ ways to assign the requests to cars (each assignment fixed in advance, same route model and boarding times) and keeps the lowest $W^{*}$. The gap $(W - W^{*}) / W^{*}$ in percent is reported for all three methods. This is the price of deciding online without knowing later requests; it is an evaluation result, not a pass / fail test. Made by `python -m app.elevator_sim.gap`; results in `results/evaluation/optimality-gap.md`.
+5. Distance from the best possible allocation, on small cases: 10 requests, 3 cars, seeds 1..10. An exhaustive search simulates every one of the $3^{10} = 59{,}049$ ways to assign the requests to cars (each assignment fixed in advance, same route model and boarding times) and keeps the lowest $W^{*}$. The gap $(W - W^{*}) / W^{*}$ in percent is reported for all four methods. The fixed assignments follow the direction rule; `weighted` also chooses the stop order, so $W^{*}$ is not a lower limit for it and its gap can be negative. This is the price of deciding online without knowing later requests; it is an evaluation result, not a pass / fail test. Made by `python -m app.elevator_sim.gap`; results in `results/evaluation/optimality-gap.md`.
 
 **Hardware check.** One scenario (`mixed`, seed 1) is also run in hardware-in-the-loop mode with `best_insertion`; every elevator chosen by the ESP32 is compared with the PC-only run (NFR-03, ADR-5). The detailed test cases go to [09-STP-STD.md](09-STP-STD.md) and the results and discussion to [11-conclusion.md](11-conclusion.md).
 

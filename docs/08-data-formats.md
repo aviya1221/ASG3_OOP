@@ -117,7 +117,7 @@ The simulation config is the contract's `SimulationConfig`. It is sent once, bef
 | `generator` | object | — | see below | one of the two | see below | Generate the request list instead |
 | `simulation.time_step_s` | number | s | > 0 | yes | 0.1 | Simulation step $\Delta t$ |
 | `simulation.passenger_weight_kg` | number | kg | > 0 | yes | 75 | Assumed weight of one passenger, compared against `max_weight_kg` (the contract gives passengers no weight) |
-| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `best_insertion` | Allocation method of this run: `nearest_car`, `eta`, `best_insertion` or `weighted` (`weighted` runs on the PC only: with `esp32.enabled: true` the file is rejected) |
+| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `weighted` | Allocation method of this run: `nearest_car`, `eta`, `best_insertion` or `weighted` (`weighted` runs on the PC only: with `esp32.enabled: true` the file is rejected) |
 | `allocator.floor_weight` | number | — | 0.1 to 1 | no | 0.5 | $P_{floor}$: weight of one second of waiting at the floor (REQ-26) |
 | `allocator.cabin_weight` | number | — | 0.1 to 1 | no | 0.5 | $P_{cabin}$: weight of one second in the car (REQ-26). Only the ratio of the two weights matters |
 | `allocator.allow_detour` | boolean | — | — | no | true | Detour switch (REQ-27). `false`: the direction rule applies and no passenger is carried away from the target floor |
