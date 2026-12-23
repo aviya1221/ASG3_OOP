@@ -72,7 +72,7 @@ flowchart LR
 
 ## Decomposition
 
-The PC application has eight components (§2.1..§2.8); the ESP32 firmware is the ninth (§2.9). Part B details each one in the `EDD-<Name>` block named in the last column.
+The PC application has eight components (§2.1..§2.8); the ESP32 firmware is the ninth (§2.9); the browser simulation engine is the tenth (§2.10). Part B details each one in the `EDD-<Name>` block named in the last column.
 
 | SDD § | Component | Device | Detailed in |
 |-------|-----------|--------|-------------|
@@ -85,6 +85,7 @@ The PC application has eight components (§2.1..§2.8); the ESP32 firmware is th
 | 2.7 | Output and Metrics | PC | EDD-Simulator |
 | 2.8 | 3D View | PC | EDD-GUI |
 | 2.9 | ESP32 Allocation Firmware | ESP32 | EDD-Firmware |
+| 2.10 | Browser Simulation Engine | Web browser | EDD-Web |
 
 ### 2.1 Run Controller
 
@@ -122,6 +123,10 @@ Draws the building, every car at its current position and every waiting passenge
 
 Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. It is a C++ port of the PC Allocator (S11 decision, because ADR-5 needs 64-bit floats), and it must return the same elevator as the PC for every request (NFR-03); the port is checked against the PC on every decision of the evaluation scenarios ([firmware/README.md](../firmware/README.md)).
 
+### 2.10 Browser Simulation Engine
+
+Runs the simulation inside a web page, without the PC application (`web/engine/`). It is a JavaScript port of the parts of §2.3 and §2.4 that decide the result: the building model, the route model, the cars, the engine loop and the four allocation methods. It adds a live request generator whose rate and profile can change during a run, and it accepts a new method or new settings during a run. It has no display code: the page reads the cars and the events from it, as the 3D View (§2.8) does on the PC. It must give the same allocations and event times as the Python simulator (NFR-10). The 3D scene and the control panel of the page are not built yet (S22, S23).
+
 ## Interfaces
 
 | From → To | Interface | Content |
@@ -135,6 +140,9 @@ Runs on the ESP32. Receives a request message, runs the allocation method on the
 | §2.3 → §2.7 | Events | `ASSIGN`, `PICKUP`, `DROPOFF`, reject, retry (with `retry_of`) |
 | §2.3 → §2.8 | Snapshot per step | Car positions, doors, waiting passengers and their cars |
 | §2.7 → Researcher | Files | Output CSV, run summary JSON, comparison table |
+| Web page → §2.10 | Function calls | Building (class schema, as an object), method and settings, requests, time steps; a new method or settings during the run |
+| §2.10 → Web page | Events and snapshots | `ASSIGN`, `PICKUP`, `DROPOFF`; car positions, doors, stops, passengers |
+| §2.3 → §2.10 (tests only) | Parity case files | Inputs and expected events of Python runs ([08-data-formats.md](08-data-formats.md), Parity Case Files) |
 
 **PC ↔ ESP32 messages.** One message per line, JSON text, the same over BLE (one GATT characteristic for writes, notifications for replies) or WiFi (TCP socket); the Link Client hides which one.
 
@@ -201,6 +209,10 @@ flowchart TB
         FW["2.9 ESP32 Allocation Firmware"]
     end
     LC <-->|"alloc / result messages"| FW
+    subgraph WEB["Web page (JavaScript)"]
+        WE["2.10 Browser Simulation Engine"]
+    end
+    SE -.->|"parity cases (tests)"| WE
 ```
 
 Deployment diagram (devices and processes):
@@ -220,7 +232,7 @@ flowchart LR
     P1 <-->|"WiFi TCP (the board's access point)"| F1
 ```
 
-In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes.
+In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes. The browser engine is static JavaScript that runs on the visitor's device; it never talks to the PC application or to the ESP32.
 
 ## Rationale
 
@@ -229,6 +241,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 - **Simulation clock pauses during the link call.** The waiting time measures the building, not the radio (S3 decision), and a paused clock keeps HIL results identical to PC-only results.
 - **Allocation methods as plug-ins with one interface.** Baseline and proposed methods are compared on the same request lists (REQ-24, REQ-25, REQ-58); a new method needs no change elsewhere.
 - **Transport behind the Link Client.** BLE vs. WiFi is weighed in Part B (Alternatives Considered); S11 chose WiFi, with the board as its own access point. The rest of the design does not depend on it.
+- **A port for the browser, checked by replay.** A static web page cannot run the Python simulator, so the engine exists twice. The risk is that the two drift apart (R-9). Python therefore exports whole runs, and the JavaScript tests repeat them event by event; a change in one engine without the other fails the tests.
 - **Fixed time step engine.** Needed for the 3D view (smooth redraw, REQ-56) and named in REQ-30; the event-driven alternative is discussed in Part B.
 
 ## Requirement Allocation
@@ -243,6 +256,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | REQ-06 | §2.5 Allocation Gateway |
 | REQ-07 | §2.5 Allocation Gateway |
 | REQ-08 | §2.1 Run Controller |
+| REQ-09 | §2.10 Browser Simulation Engine |
 | REQ-10 | §2.2 Request Source |
 | REQ-11 | §2.2 Request Source |
 | REQ-12 | §2.2 Request Source |
@@ -260,6 +274,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | REQ-25 | §2.4 Allocator |
 | REQ-26 | §2.4 Allocator |
 | REQ-27 | §2.4 Allocator |
+| REQ-29 | §2.10 Browser Simulation Engine |
 | REQ-30 | §2.3 Simulation Engine |
 | REQ-31 | §2.3 Simulation Engine |
 | REQ-32 | §2.3 Simulation Engine |
@@ -306,6 +321,7 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | NFR-07 | §2.8 3D View |
 | NFR-08 | §2.1 Run Controller |
 | NFR-09 | §2.4 Allocator |
+| NFR-10 | §2.10 Browser Simulation Engine |
 
 # Part B: Engineering Design Document (EDD)
 
@@ -586,6 +602,36 @@ classDiagram
 
 `LinkClient` implements the `Allocator` interface, so the gateway holds one `Allocator` in both modes: the chosen method in PC-only mode, the link client in HIL mode. `AllocationService` is the firmware's message handler. Its PC copy is used by `LoopbackTransport` for tests without a board. The ESP32 runs a C++ port (S11); `ProcessTransport` runs the same C++ code built for the PC, so the port is compared with the PC methods without a board.
 
+Browser engine (EDD-Web). The JavaScript classes keep the names of the Python classes they port; only the classes that differ from Python are shown. The allocator classes `NearestCarAllocator`, `EtaAllocator`, `BestInsertionAllocator` and `WeightedAllocator` implement the same `allocate(request, state)`.
+
+```mermaid
+classDiagram
+    direction LR
+    class WebSimulationEngine["SimulationEngine (JavaScript)"] {
+        +clockS: float
+        +cars: list~ElevatorCar~
+        +passengers: list~Passenger~
+        +SimulationEngine(building: Building, allocator: Allocator, options: dtS, passengerWeightKg)
+        +addRequest(request: Request, draws: list~float~) None
+        +setAllocator(allocator: Allocator) None
+        +onEvent(listener: function) None
+        +step() None
+        +run(maxTimeS: float) bool
+        +isDone() bool
+        +snapshot() BuildingState
+    }
+    class LiveTraffic {
+        +arrivalsPerMinute: float
+        +profile: str
+        +LiveTraffic(building: Building, options: seed, startS, arrivalsPerMinute, profile, lobbyShare)
+        +set(options: arrivalsPerMinute, profile, lobbyShare) None
+        +until(t: float) list~Call~
+    }
+    LiveTraffic ..> WebSimulationEngine : requests and draws
+    WebSimulationEngine "1" --> "1" Allocator
+    WebSimulationEngine "1" *-- "1..*" ElevatorCar
+```
+
 ### EDD-Simulator
 
 Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metrics.
@@ -644,6 +690,25 @@ Covers §2.6 ESP32 Link Client.
 - **`Transport`** carries text lines ending in `\n`. `WifiTransport` uses one TCP socket to `esp32.address` (default `192.168.4.1:3333`, the board's own access point). `LoopbackTransport` calls a PC copy of `AllocationService` directly. `ProcessTransport` talks to the firmware's C++ core built for the PC over stdin / stdout. BLE is not built (S11 chose WiFi); a run file asking for it is refused.
 - A lost connection (TCP reset) is reopened once, with a new `hello`, and the same line is resent; if reopening fails, or the link is lost again during the same request, the run stops with a link error.
 
+### EDD-Web
+
+Covers §2.10 Browser Simulation Engine. ES modules in `web/engine/`, without a library and without access to the page.
+
+| Module | Port of | Content |
+|--------|---------|---------|
+| `config.js` | `config.py` | `Building`, `ElevatorSpec`, from an object in the class schema |
+| `route.js` | `route.py` | Sweeps, insertion positions, wrong-way floors |
+| `allocation.js`, `weighted.js` | `allocation.py`, `weighted.py` | The four methods, `PRESETS` |
+| `engine.js` | `engine.py` | `SimulationEngine`, `ElevatorCar`, `Passenger` |
+| `traffic.js` | — | `LiveTraffic` |
+| `pymath.js` | — | Python's `round` and `sum` (see Algorithms and Data Structures) |
+| `index.js` | — | The exports a page uses; `createAllocator(name, building, options)` takes the place of `AllocatorRegistry` |
+
+- **`SimulationEngine.setAllocator(allocator)`**: the next request uses the new method or settings (REQ-29). Cars, planned stops and earlier allocations do not change, so a detour that is already planned is still driven after the detour switch goes off (UC-07, 3a).
+- **`SimulationEngine.addRequest(request, draws)`**: works before the run and during it. `draws` are the two standard-normal values of the passenger's boarding and leaving times.
+- **`LiveTraffic.until(t)`** returns the calls since the last `until`. The calls are the same whatever the step size. The returned objects are frozen, so several engines can get the same passengers (comparison in UC-07). `set` changes the rate, the profile or the lobby share from the current time on.
+- Not ported: the CSV reader, the output files, the link and the experiments of S15 to S18.
+
 ## Algorithms and Data Structures
 
 **Simulation loop (fixed time step, REQ-30).** One call of `SimulationEngine.step()`:
@@ -667,6 +732,8 @@ stop when every accepted passenger has arrived
 **Car movement.** A car moves toward `StopList.next_stop`. Its speed follows the trapezoidal profile: it accelerates at `acceleration` up to `max_speed`, and starts braking when the distance left equals `v² / (2·acceleration)`. `ElevatorSpec.travel_time` gives the same profile in closed form, so allocators can estimate arrival times without stepping. At a stop the car runs CLOSED → OPENING → OPEN → CLOSING. OPEN lasts the sum of the boarding durations of the passengers who leave and board there (REQ-33).
 
 **Stop list.** A car keeps its stops as one list in visiting order; each stop is (floor, direction) with the passengers who board and leave there. The list holds the three sweeps of the route model in [07-allocation-method.md](07-allocation-method.md): stops in the current direction at or beyond the next stoppable floor, then the opposite direction, then the current direction behind it, each in travel order. The car always drives to the first stop, so the car and every allocator plan with the same route (one function, `route.plan_insertion`, places a request for both). The direction rule of doc 05 holds: a car keeps its direction while stops remain ahead and boards only passengers going its way. A new stop is inserted at its place in the right sweep (insert-only, matching σ_e in doc 05), and a stop with the same floor and direction is joined, not added twice, which is how passengers to the same floor share a stop. Placing a request costs O(S) for S stops per car (S ≤ about 3N).
+
+**JavaScript port (NFR-10).** Both languages compute with 64-bit floats, so the port gives equal results as long as every operation runs in the same order. Python differs in two functions, and `pymath.js` repeats both: `round` sends a half to the even neighbour, and `sum` of floats is compensated since Python 3.12. The insertion positions are tried in Python's order, because a tie within 1e-6 s keeps the first one. The live generator has its own random stream (Python's Mersenne Twister is not ported), so its lists differ from Python's for the same seed; parity runs therefore use exported requests and draws.
 
 **Request queue.** The pending requests are a list sorted once by `(time_s, file order)` with a pointer to the next unreleased one; retry requests are inserted at the current time. Each step costs O(E + released requests).
 
@@ -800,6 +867,7 @@ An out-of-service state is not modelled: no requirement asks for car failures, a
 | Default reply timeout | longer than the worst measured round trip; set in the run file | Too short a timeout creates resends; a resend is safe because the ESP32 is stateless. The 1,000 ms of `config/run-hil.json` is about 9 times the worst measured round trip |
 | ESP32 memory for one request | ≤ 32 KB, static (no heap) | Built (S11): 4 KB line buffer, 10 KB parsed message, 1.6 KB building parameters, 4 KB route scratch, about 20 KB in all, sized for 8 cars × 64 floors; the board has about 300 KB of RAM (NFR-04). **Measured:** 260 KB of heap free during the run, no reset |
 | PC run time, PC-only, 3D view off | ≤ 60 s for 1,000 requests (NFR-06) | Steps = run length / Δt, each O(E); allocations are 1,000 × < 1 ms |
+| Allocation decision in the browser engine (`weighted`) | ≤ 33 ms (one picture at 30 per second) | O(E · S³): every pair of positions, each scored over the route. **Measured** (Node.js 22, laptop also running other work): mean 0.8 to 1.1 ms at 20 calls per minute in the 20-floor tower (at most 11 stops per car), slowest single call 36 ms, a little above the budget. In the classmate building at overload (65 stops per car): mean 6.4 ms, slowest 46 ms |
 | HIL run time | wall time ≈ PC-only time + requests × round trip | 1,000 requests × 100 ms ≈ 100 s over BLE. This is why NFR-06 is measured with the 3D view off in PC-only mode; S9 must state this in the STP. **Measured:** 627 requests in 9.5 to 12.2 s over WiFi |
 | 3D redraw | ≥ 20 per second (NFR-07) | The view draws from the latest snapshot in its own loop and does not wait for engine steps |
 
@@ -814,6 +882,7 @@ The simulation clock does not advance during a link call, so link latency change
 | ESP32 state | Stateless (state in every `alloc`), or stateful (send only changes) | Stateless | No drift between devices, and resends are safe. The cost is a bigger message, within the 1 KB budget |
 | Message encoding | JSON lines, or a binary layout (struct, CBOR) | JSON lines | Readable in logs and tests, and the same parser on both sides. Binary would be about 3 to 4 times smaller; it would be needed only if BLE chunking makes the round trip too slow |
 | Allocation on the ESP32 | Same code as the PC (MicroPython), or a C++ port | C++ port (S11) | Same code gives parity for free; a port is faster and uses less memory but must be tested against the PC on every request (NFR-03) |
+| Simulation in the browser | JavaScript port, Python in the browser (Pyodide), or playing recorded runs | JavaScript port (S21) | Recorded runs cannot change during the run (REQ-29). Pyodide gives parity for free, but downloads several MB before the first picture and runs slower. The port is small and is checked by replaying Python runs |
 | Car state for the allocator | Floor only, or position + direction + load + stops | Position, direction, load, stops | REQ-62; the cost function needs where the car will stop next, not only where it is |
 
 ## Testing and Rollout Plan
@@ -823,6 +892,7 @@ The simulation clock does not advance during a link call, so link latency change
 - Unit tests for every class in the class diagrams, for example `StopList` order and no duplicate floors, `ElevatorSpec.travel_time` against hand-computed trapezoid times, `ElevatorCar.can_board` at the person and weight limits, `RequestGenerator` giving the same list for the same seed, `Event.to_row` header and order, and `AllocationService.handle_line` for each message type and for bad lines.
 - Integration: a small building and a short hand-made request list with the expected output CSV row by row.
 - Simulation system: the evaluation scenarios (up-peak, down-peak, inter-floor) for every method, with total waiting time in the comparison table.
+- Browser engine: runs exported from Python are repeated in JavaScript and compared event by event (NFR-10).
 - Hardware in the loop: the same scenario in PC-only and HIL mode; the two output CSVs must be equal (NFR-03), with timeout and retry counts logged.
 
 **Rollout.**
