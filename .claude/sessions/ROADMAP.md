@@ -298,7 +298,7 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
 - **Read:** the plan file, the S23 Handoff, `README.md`, docs 10 and 11, `web/README.md`.
 - **Done:** the public link works on a computer and on a phone; the demo script uses it; `check_docs.py` at 0 errors.
 - **Needs the user:** Settings → Pages → Source: GitHub Actions, and approval to push to `main` (the page will be public).
-- **Handoff:** Public page <https://aviya1221.github.io/ASG3_OOP/>, published by `.github/workflows/pages.yml`: a push to `main` that changes `web/` runs the JavaScript tests, then publishes `web/` without `test/`. Pages source is set to GitHub Actions. TC-060 passed (computer: headless Chrome, 60 fps; phone: tried by the user). README has the link and `docs/images/browser-simulator.jpg`; doc 10 has a browser step at 7:30 (the ESP32 step moved to 8:45); doc 11 has D-8, M4, R-8, R-9.
+- **Handoff:** Public page <https://aviya1221.github.io/ASG3_OOP/>, published by `.github/workflows/pages.yml`: a push to `main` that changes `web/` runs the JavaScript tests, then publishes `web/` without `test/`. Pages source is set to GitHub Actions. TC-060 passed (computer: headless Chrome, 60 fps; phone: tried by the user). README has the link, a day-long animation and three ready scenes (`docs/images/`); doc 10 has a browser step at 7:30 (the ESP32 step moved to 8:45); doc 11 has D-8, M4, R-8, R-9.
   After the user's review of the S23 panel: the status card is small and can be folded, and a table sets floors and cars per building.
 - **Open:** rehearse the new demo script (S14b); the frame rate on a phone was not measured.
 

@@ -33,9 +33,16 @@ docs/05-optimization-problem.md. Sections 3-7 are updated as the code grows.
 
 An end-to-end system that assigns an elevator to every destination-dispatch call in a multi-story building, simulated on a PC and running on an ESP32, with the goal of minimizing the total passenger waiting time.
 
-**[Open the simulator in your browser](https://aviya1221.github.io/ASG3_OOP/)**: nothing to install. Change the buildings, the traffic and the way the elevators choose while it runs, or [compare two settings side by side](https://aviya1221.github.io/ASG3_OOP/?b=20_4_noon_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=16). The [user guide](web/README.md#user-guide) explains every control.
+[![One day in the simulator, from morning to night: coloured elevators carry passengers in four transparent buildings](docs/images/simulator-day.webp)](https://aviya1221.github.io/ASG3_OOP/)
 
-[![Four transparent buildings on a street with coloured elevators, and the settings panel beside them](docs/images/browser-simulator.jpg)](https://aviya1221.github.io/ASG3_OOP/)
+**[▶ Open the simulator in your browser](https://aviya1221.github.io/ASG3_OOP/)**: nothing to install. Change the buildings, the traffic and the way the elevators choose while it runs. The [user guide](web/README.md#user-guide) explains every control.
+
+Or start from a ready scene:
+
+| Morning rush | Two settings compared, at sunset | Overload at night |
+|:---:|:---:|:---:|
+| [![Three buildings in the morning, with people going up from the lobby](docs/images/morning-rush.jpg)](https://aviya1221.github.io/ASG3_OOP/?b=12_4_morning_24_0.5_0.5_1&b=9_2_morning_9_0.5_0.5_1&b=14_4_morning_24_0.5_0.5_1&speed=8&hour=7) | [![Two copies of one building, A and B, side by side at sunset](docs/images/compare-evening.jpg)](https://aviya1221.github.io/ASG3_OOP/?b=10_3_evening_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=8&hour=17) | [![A building at night with queues on every floor](docs/images/overload-night.jpg)](https://aviya1221.github.io/ASG3_OOP/?b=10_2_noon_40_0.5_0.5_1&speed=16&hour=20) |
+| [Open](https://aviya1221.github.io/ASG3_OOP/?b=12_4_morning_24_0.5_0.5_1&b=9_2_morning_9_0.5_0.5_1&b=14_4_morning_24_0.5_0.5_1&speed=8&hour=7): most people go up from the lobby | [Open](https://aviya1221.github.io/ASG3_OOP/?b=10_3_evening_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=8&hour=17): Balanced against Smooth ride, with the same passengers | [Open](https://aviya1221.github.io/ASG3_OOP/?b=10_2_noon_40_0.5_0.5_1&speed=16&hour=20): 40 calls per minute are too many for 2 elevators |
 
 ## Problem Statement
 
