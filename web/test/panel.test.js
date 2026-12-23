@@ -1,11 +1,16 @@
 // The control panel's logic without a page: metrics, overload, settings, link, compare mode.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { PRESETS } from '../engine/index.js';
 import { City } from '../sim/city.js';
 import { summary } from '../sim/metrics.js';
 import { defaultState, LIMITS, makeLink, parseLink, presetOf, trafficAt } from '../sim/settings.js';
 import { BuildingSim, buildingConfig } from '../sim/world.js';
+import { TEXTS } from '../ui/texts.js';
+
+const ROOT = join(import.meta.dirname, '..', '..');
 
 const state = (query) => parseLink(query);
 const play = (city, simS) => {
@@ -191,4 +196,41 @@ test('presets are recognised by the ratio of their weights', () => {
   for (const [name, p] of Object.entries(PRESETS)) assert.equal(presetOf(p), name);
   assert.equal(presetOf({ floorWeight: 1, cabinWeight: 1, allowDetour: true }), 'balanced');
   assert.equal(presetOf({ floorWeight: 1, cabinWeight: 0.3, allowDetour: true }), null);
+});
+
+test('both languages have the same texts, and the page uses only texts that exist', () => {
+  const shape = (v) => (Array.isArray(v) ? v.length : typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v);
+  assert.deepEqual(shape(TEXTS.he), shape(TEXTS.en));
+  const html = readFileSync(join(ROOT, 'web', 'index.html'), 'utf8');
+  for (const [, name] of html.matchAll(/data-t="(\w+)"/g)) assert.equal(typeof TEXTS.en[name], 'string', name);
+});
+
+test('the preset texts agree with the measured results', () => {
+  const rows = readFileSync(join(ROOT, 'results', 'evaluation', 'weighted.md'), 'utf8').split('\n')
+    .map((l) => l.split('|').map((c) => c.trim()));
+  /** Preset against Balanced in %, mean over the four traffic types, at 10 and at 20 calls per minute. */
+  const change = (preset, column) => [10, 20].map((rate) => {
+    const sum = (name) => {
+      const found = rows.filter((r) => r[1]?.endsWith(` ${rate}/min`) && r[2] === `\`weighted_${name}\`` && r.length > 10);
+      assert.equal(found.length, 4);
+      return found.reduce((a, r) => a + Number(r[column].replace(',', '')), 0);
+    };
+    return Math.round(100 * (sum(preset) / sum('balanced') - 1));
+  });
+  const W = 3, FLOOR = 6, RIDE = 7, WRONG = 11;
+  const says = (preset, ...numbers) => {
+    for (const { presetHelp } of Object.values(TEXTS)) {
+      assert.deepEqual(presetHelp[preset].match(/\d+/g).map(Number), numbers, preset);
+    }
+  };
+  const size = (list) => list.map(Math.abs);
+  for (const p of ['clear_lobby', 'smooth_ride', 'classic']) assert.ok(change(p, W).every((x) => x > 0), p);
+  assert.deepEqual(change('clear_lobby', FLOOR).map(Math.sign), [-1, -1]);
+  says('clear_lobby', ...size(change('clear_lobby', FLOOR)), ...change('clear_lobby', RIDE));
+  assert.deepEqual(change('smooth_ride', RIDE).map(Math.sign), [-1, -1]);
+  says('smooth_ride', ...size(change('smooth_ride', RIDE)), ...change('smooth_ride', FLOOR));
+  assert.deepEqual(change('smooth_ride', WRONG), [-100, -100]);
+  assert.deepEqual(change('classic', WRONG), [-100, -100]);
+  assert.deepEqual(change('classic', W), [1, 1]);
 });
