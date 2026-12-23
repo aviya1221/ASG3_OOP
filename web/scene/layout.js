@@ -27,10 +27,13 @@ export function streetPlaces(widths) {
   }) };
 }
 
+/** Size of a person; larger than life, to be seen from the street view. */
+export const PERSON = Object.freeze({ waiting: 1.75, riding: 1.2 });
+
 /** Place of the k-th waiting passenger of a car, relative to the shaft centre. */
 export function queueSlot(k) {
-  const i = k % 28;                                        // a longer queue shares places
-  return { x: ((i % 4) - 1.5) * 0.58, z: CAR.d / 2 + 0.75 + Math.floor(i / 4) * 0.56 };
+  const i = k % 15;                                        // a longer queue shares places
+  return { x: ((i % 3) - 1) * 0.9, z: CAR.d / 2 + 0.8 + Math.floor(i / 3) * 0.8 };
 }
 
 /** Place of the k-th rider, relative to the car centre. */

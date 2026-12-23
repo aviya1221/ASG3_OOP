@@ -2,7 +2,7 @@
 // It reads a BuildingSim and never changes it.
 import * as THREE from 'three';
 import { boxes, disposeAll, glowTexture, instances, label, place } from './instances.js';
-import { BACK_Z, CAR, cabinSlot, carColour, FLOOR_H, FRONT_Z, PITCH, queueSlot, shaftX, SLAB_T, towerWidth }
+import { BACK_Z, CAR, cabinSlot, carColour, FLOOR_H, FRONT_Z, PERSON, PITCH, queueSlot, shaftX, SLAB_T, towerWidth }
   from './layout.js';
 
 const MAX_PEOPLE = 800;                       // drawn per building; more are only counted
@@ -234,7 +234,8 @@ export class Tower {
       }
       f.x += (f.tx - f.x) * ease;
       f.z += (f.tz - f.z) * ease;
-      const goal = f.left === null ? 1 : Math.min(1, (LEAVE_S - f.left) / 1.2);
+      const full = f.left === null && f.order < 0 ? PERSON.riding : PERSON.waiting;
+      const goal = f.left === null ? full : full * Math.min(1, (LEAVE_S - f.left) / 1.2);
       f.size += (goal - f.size) * Math.min(1, ease * 2);
       if (n >= MAX_PEOPLE) continue;
       place(this.figures, n, f.x, f.y, f.z, Math.max(0.01, f.size));
