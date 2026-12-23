@@ -71,6 +71,14 @@ The symbols below map to fields of the class contract's simulation config and of
 | $f^0_e$ | Floor of car $e$ at time 0 | floor | `initial_floor` |
 | $\Delta t$ | Simulation time step | s | run file `simulation.time_step_s` |
 
+**Operating settings** (chosen per run; the run-file fields are added together with the method that uses them)
+
+| Symbol | Meaning | Range | Run-file field |
+|--------|---------|-------|----------------|
+| $P_{floor}$ | Weight of one second of waiting at the floor (REQ-26) | 0.1 to 1 | `floor_weight` (planned) |
+| $P_{cabin}$ | Weight of one second in the car (REQ-26) | 0.1 to 1 | `cabin_weight` (planned) |
+| $\mathit{detour}$ | Whether constraint 7 (direction rule) is switched off (REQ-27) | on / off | `allow_detour` (planned) |
+
 **Requests** (from the request list, REQ-10)
 
 | Symbol | Meaning | Unit |
@@ -119,6 +127,29 @@ where $\lambda(p)$ is the last request in the retry chain of passenger $p$, i.e.
 
 Decomposition used in the evaluation, per passenger: $a_{\lambda(p)} - t_p = \underbrace{(b_{\lambda(p)} - t_p)}_{\text{waiting at floor}} + \underbrace{(a_{\lambda(p)} - b_{\lambda(p)})}_{\text{travel time}}$.
 
+**The goal also holds at the expense of a passenger in the car.** The client confirmed that the official goal is the smallest $W$, even when a passenger who is already in the car arrives later because of it. $W$ counts every passenger the same, so a change of route that costs one rider 10 s and saves the others 30 s in total is an improvement.
+
+### Weights as an operating preference
+
+$W$ is the objective and the value every method is judged by. A building may still prefer a shorter wait at the floor or a shorter ride. For this, the allocator may compare its choices with a weighted sum of the same two parts:
+
+$$J = \sum_{p \in P} \Big( P_{floor}\,(b_{\lambda(p)} - t_p) + P_{cabin}\,(a_{\lambda(p)} - b_{\lambda(p)}) \Big), \qquad P_{floor}, P_{cabin} \in [0.1,\ 1]$$
+
+**Only the ratio of the weights matters.** Write $J(x, \sigma;\ P_{floor}, P_{cabin})$ for the value of $J$ for a given decision. For every $c > 0$,
+
+$$J(x, \sigma;\ c\,P_{floor},\ c\,P_{cabin}) = c \cdot J(x, \sigma;\ P_{floor},\ P_{cabin}),$$
+
+because $c$ is a common factor of every term. Multiplying all values by the same positive number does not change which decision has the smallest one, so both settings have the same minimizers. Two results follow:
+
+- **Equal weights are the official goal.** With $P_{floor} = P_{cabin} = c$, the pickup times cancel and $J = c \sum_p (a_{\lambda(p)} - t_p) = c\,W$. So (0.5, 0.5) and (1, 1) both minimize $W$ itself.
+- **The weights can be normalized.** Every pair is scaled so that the two weights sum to 2:
+  $$\hat P_{floor} = \frac{2\,P_{floor}}{P_{floor} + P_{cabin}}, \qquad \hat P_{cabin} = \frac{2\,P_{cabin}}{P_{floor} + P_{cabin}}$$
+  Equal weights become (1, 1), and then $J = W$ in seconds. A method that adds another term in seconds to its score (for example a price for route time) needs this step: without it, (0.5, 0.5) and (1, 1) would weigh that term differently.
+
+**Unequal weights give up some $W$.** For example, (1, 0.4) becomes about (1.43, 0.57): one second at the floor counts as much as 2.5 s in the car. The best decision for that $J$ can have a higher $W$ than the best decision for $W$, never a lower one. This is a choice of the operator, not a different goal: $W$ is always measured and reported without weights (REQ-52, REQ-53).
+
+**Why a weight cannot be 0.** With $P_{cabin} = 0$ the time in the car costs nothing, so nothing in $J$ rewards bringing a passenger to the target floor. With $P_{floor} = 0$ the same holds for picking a passenger up. The lower limit of 0.1 keeps both parts in the score; the ratio of the weights is then between 1 : 10 and 10 : 1.
+
 ## Constraints
 
 1. **One car per request.** $\sum_{e \in E} x_{r,e} = 1$ for every $r \in R$ (REQ-20).
@@ -127,7 +158,9 @@ Decomposition used in the evaluation, per passenger: $a_{\lambda(p)} - t_p = \un
 4. **Boarding only in the allocated car.** Request $r$ boards only car $e(r)$, and only when $e(r)$ stops at $s_r$ (REQ-34). Hence $b_r \ge t_r$ and $a_r > b_r$.
 5. **Capacity.** At every time $t$, $\ell_e(t) \le C_e$ and $w \cdot \ell_e(t) \le W_e$ for every car (REQ-35). A passenger who finds the allocated car full stays on the floor and becomes a retry request (see assumptions).
 6. **Every allocated request is served.** Both $s_r$ and $d_r$ appear in $\sigma_{e(r)}$, $s_r$ before $d_r$; the run ends only when every passenger has arrived (REQ-32, REQ-37).
-7. **Direction rule.** A car keeps its direction while it has assigned stops ahead in that direction, and reverses (or goes idle) only when none are left. A passenger boards only when the car is idle or moving in the passenger's direction $\delta_r$, so a passenger is never carried away from the target floor.
+7. **Direction rule (an option, REQ-27).** This constraint applies when $\mathit{detour}$ is off. A car keeps its direction while it has assigned stops ahead in that direction, and reverses (or goes idle) only when none are left. A passenger boards only when the car is idle or moving in the passenger's direction $\delta_r$, so a passenger is never carried away from the target floor.
+   When $\mathit{detour}$ is on, this constraint is dropped: the stops of $\sigma_e$ may be in any order that keeps $s_r$ before $d_r$ for every request (constraint 6), so a passenger may ride away from the target floor for a while if that lowers the score. All other constraints stay, including the final allocation (constraint 2).
+   The rule is not part of the brief's problem. It is a comfort promise, and it can only make the smallest possible $W$ higher or leave it equal, because it removes stop orders from the choice. An online method does not have to gain from dropping it, since it decides without knowing later requests; this has to be measured ([07-allocation-method.md](07-allocation-method.md), Decisions).
 8. **Motion.** A car starts and ends every leg at rest. It accelerates at $\alpha_e$ up to the maximum speed $v_e$, cruises, and decelerates at the same rate $\alpha_e$ (REQ-31). For a leg of $D = |i - j|$ floors the travel time is:
    $$\tau_e(i, j) = \begin{cases} \dfrac{D}{v_e} + \dfrac{v_e}{\alpha_e} & \text{if } D \ge \dfrac{v_e^2}{\alpha_e} \text{ (the car reaches } v_e\text{)} \[2mm] 2\sqrt{\dfrac{D}{\alpha_e}} & \text{otherwise (short leg: accelerate, then brake at once)} \end{cases}$$
    Every stop adds the door times and one boarding time per passenger who boards or leaves there (REQ-33). A car is at one position at a time and does not pass a floor in $\sigma_e$ without stopping there. Hence for consecutive stops $q_k, q_{k+1}$ of car $e$, with arrival times $T_k, T_{k+1}$ and $n_k$ passengers boarding or leaving at $q_k$:
@@ -155,11 +188,12 @@ Every allocation method is run on the same scenarios (up-peak, down-peak, inter-
 | Maximum waiting time | $\max_{p} (a_{\lambda(p)} - t_p)$ | Fairness: no passenger left waiting very long (REQ-55) |
 | 95th percentile waiting time | 95th percentile of $a_{\lambda(p)} - t_p$ | Fairness, less sensitive to one outlier than the maximum |
 | Mean time at floor / mean travel time | Means of $b - t$ and $a - b$ | Shows whether a method saves time at the floor or in the car |
+| Passengers carried away | Passengers who, while on board, were moved away from $d_p$ at least once | Price of a detour; 0 when the direction rule applies |
 | Number of stops | Total number of stop lines in the output, over all cars | Proxy for comfort and grouping quality (REQ-51) |
 | Floors travelled | $\sum_e$ distance driven by car $e$, in floors | Energy proxy |
 | Number of retries | Requests with a `retry_of` link | How often the one-person-per-request assumption failed |
 
-Only the total waiting time is optimized. The other metrics are reported to show what the method costs elsewhere; a method that lowers $W$ but makes the maximum waiting time much worse is discussed in the conclusion, not hidden.
+Only the total waiting time is the goal; methods are ranked by $W$, also when they run with unequal weights. The other metrics are reported to show what the method costs elsewhere; a method that lowers $W$ but makes the maximum waiting time much worse is discussed in the conclusion, not hidden.
 
 ## Assumptions and Simplifications
 
@@ -167,7 +201,7 @@ Only the total waiting time is optimized. The other metrics are reported to show
 2. **Full car → retry.** If the allocated car arrives full, the passenger does not board and presses again. The simulator creates a new request with the same source and target and the current time as its call time, and links it to the original with `retry_of` (REQ-16). The waiting time of that person is still counted from the original call (REQ-17). The allocator is not told about the link: it sees the retry as an ordinary new request, and it never predicts full cars or future requests. The class contract has no field for the link, so the simulator keeps it and writes it to the run summary defined in [08-data-formats.md](08-data-formats.md).
 3. **Symmetric acceleration, no jerk.** Cars accelerate and decelerate at the same constant rate $\alpha_e$ up to a maximum speed $v_e$ (trapezoidal speed profile), and every leg starts and ends at rest. Jerk (the change of acceleration) is ignored. The travel time stays a closed formula, $\tau_e(i,j)$ above, that the ESP32 can compute.
 4. **Door and boarding time.** Every stop costs the fixed door times $\tau^{open}_e + \tau^{close}_e$ plus one boarding time $\beta_e$ per passenger boarding or leaving (class contract). $\beta_e$ is drawn per passenger from a normal distribution bounded below; the allocator does not know the draws and may plan with the mean.
-5. **Passengers always board.** A passenger is at the source floor from the call time on and boards the first stop of the allocated car in the right direction, unless the car is full; nobody gives up or takes the stairs.
+5. **Passengers always board.** A passenger is at the source floor from the call time on and boards the first stop of the allocated car in the right direction (with $\mathit{detour}$ on: the stop planned for the pickup), unless the car is full; nobody gives up or takes the stairs.
 6. **No sensors.** The state is what the simulator knows (floor, direction, load, assigned stops). Physical sensors (brief feature 2) are out of scope, so there are no breakdowns, door obstructions or measured weights.
 7. **No reassignment and no prediction.** Allocations are final, and the method does not learn or forecast traffic. Traffic patterns (brief feature 3) enter only through the generated scenarios, not through a model inside the allocator.
 8. **Car floor sets.** Each car serves its own floors $F_e$ (class contract), so express cars are possible; in the default config every car serves all floors. There are no zones or parking rules.
