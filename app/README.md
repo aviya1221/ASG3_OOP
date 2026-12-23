@@ -21,6 +21,8 @@ Docs as code (lecture 02a, slide 21):
 
 ## Quick start
 
+To only look at the method at work, open the [browser simulator](https://aviya1221.github.io/ASG3_OOP/); it needs no installation. The application below produces the measured results and the output files.
+
 From the repository root, with Python 3.13 (3.12 also works) and `jsonschema` installed (`pip install jsonschema`; without it the schema check of the input files is skipped with a warning):
 
 ```bash

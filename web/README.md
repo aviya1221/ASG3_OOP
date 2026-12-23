@@ -4,6 +4,8 @@ A street of buildings in 3D, with elevators that run the project's allocation me
 
 Everything can be changed while it runs: the city, the traffic and how the elevators choose. The page is in English and Hebrew.
 
+**Open it: <https://aviya1221.github.io/ASG3_OOP/>**
+
 ## Run it locally
 
 From the repository root, with Python 3.13:
@@ -120,6 +122,10 @@ At the start every building uses the official method, `weighted` with the Balanc
 | `test/` | Tests of the engine and of the parts that need no browser |
 
 The design is in [docs/06-design.md](../docs/06-design.md), components 2.10 and 2.11.
+
+## Publishing
+
+A push to `main` that changes `web/` starts [.github/workflows/pages.yml](../.github/workflows/pages.yml). It runs the tests below and, only if they pass, publishes this folder without `test/` on GitHub Pages. The repository setting Settings → Pages → Source must be "GitHub Actions". A visitor may need to reload the page once to get a new version.
 
 ## Tests
 

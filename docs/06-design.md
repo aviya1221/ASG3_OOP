@@ -240,9 +240,16 @@ flowchart LR
         F1["Firmware: allocation service (2.9)"]
     end
     P1 <-->|"WiFi TCP (the board's access point)"| F1
+    subgraph Pages["GitHub Pages"]
+        G1[("Static files: web/")]
+    end
+    subgraph Visitor["Device: visitor's computer or phone"]
+        B1["Browser: simulator page (2.10, 2.11)"]
+    end
+    G1 -->|HTTPS| B1
 ```
 
-In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes. The browser simulator (2.10 and 2.11) is static files, including the 3D library, that run on the visitor's device; it never talks to the PC application or to the ESP32.
+In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, and only the Allocation Gateway's target changes. The browser simulator (2.10 and 2.11) is static files, including the 3D library, that run on the visitor's device; it never talks to the PC application or to the ESP32. A GitHub Actions workflow (`.github/workflows/pages.yml`) runs the JavaScript tests on every push to `main` that changes `web/`, and publishes the folder only if they pass.
 
 ## Rationale
 

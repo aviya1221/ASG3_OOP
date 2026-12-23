@@ -33,6 +33,10 @@ docs/05-optimization-problem.md. Sections 3-7 are updated as the code grows.
 
 An end-to-end system that assigns an elevator to every destination-dispatch call in a multi-story building, simulated on a PC and running on an ESP32, with the goal of minimizing the total passenger waiting time.
 
+**[Open the simulator in your browser](https://aviya1221.github.io/ASG3_OOP/)**: nothing to install. Change the buildings, the traffic and the way the elevators choose while it runs, or [compare two settings side by side](https://aviya1221.github.io/ASG3_OOP/?b=20_4_noon_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=16). The [user guide](web/README.md#user-guide) explains every control.
+
+[![Four transparent buildings on a street with coloured elevators, and the settings panel beside them](docs/images/browser-simulator.jpg)](https://aviya1221.github.io/ASG3_OOP/)
+
 ## Problem Statement
 
 A building has several floors and a set of elevators. Passengers use destination dispatch: when they call an elevator they also enter the floor they want to reach (keypad, keycard or app), so the system knows every trip in advance and can group passengers going to the same or adjacent floors into one car.
@@ -52,7 +56,7 @@ The formal definition (inputs, decision variables, objective formula, constraint
 - Simulator output in the request-list format plus `elevator_id,event,floor` (a stop is the rows with the same elevator, floor and time), and a 3D GUI that shows the allocation.
 - The allocation method on an ESP32 that receives each source-destination request from the PC simulator over BLE or WiFi.
 - Operating settings for the allocation: how much the floor wait and the time in the car count, and whether a car may take a passenger on a short detour.
-- A 3D simulator in the browser with live controls, opened from a link (planned).
+- A 3D simulator in the browser with live controls, opened from a link.
 - Testing strategy, automated tests, a demo and a conclusion.
 
 **Out of scope**: physical sensors, a real elevator (motors, doors, safety), a real passenger keypad or app, reassigning a request after allocation, and machine-learning traffic prediction.
