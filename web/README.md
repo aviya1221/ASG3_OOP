@@ -18,7 +18,7 @@ Then open <http://localhost:8000>. A web server is needed because browsers do no
 
 - Every building has transparent floors, and every elevator has its own colour. The doors open and close at the simulated times.
 - A waiting passenger stands on the floor of the call, in the colour of the elevator that was chosen. Riders stand inside the car.
-- The status card counts the passengers who wait, ride or have arrived, and shows their waiting times, for the street or for the chosen building.
+- The status card counts the passengers who wait, ride or have arrived, and shows the average time, for the street or for the chosen building. "All waiting times" opens the full table; the − button folds the card to one line, and + brings it back.
 - The light follows the time of day, which runs 60 times faster than the elevators. It changes the traffic only when the traffic is set to "Full day".
 - The vehicles on the road and the houses behind the street are decoration.
 
@@ -62,7 +62,7 @@ Calls per minute, and the kind of traffic: morning (up from the lobby), noon (bo
 
 ### City
 
-1 to 6 buildings, 5 to 60 floors, 1 to 8 elevators. New floors or elevators restart only that building.
+1 to 6 buildings, 5 to 60 floors, 1 to 8 elevators. The sliders change every building, or only the one you are looking at. When you look at the whole street, the table "Each building on its own" below them has the floors and elevators of every building, so you can set each one without going to it. New floors or elevators restart only that building.
 
 ### Compare
 
