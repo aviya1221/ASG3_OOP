@@ -23,11 +23,15 @@ nav { position: fixed; bottom: 16px; left: 16px; display: flex; flex-wrap: wrap;
 .panel-open nav { max-width: calc(100% - var(--panel) - 48px); }
 
 #status { top: 16px; inset-inline-start: 16px; min-width: 250px; max-width: min(520px, calc(100% - 32px)); }
+#status header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#fold { min-height: 32px; width: 32px; padding: 0; font-size: 18px; line-height: 1; }
+#status.folded { min-width: 0; padding-block: 6px; }
+#status:has(#figures[open]) #average-box { display: none; }      /* the table has it */
 #about { margin: 2px 0 10px; color: var(--soft); font-size: 13px; }
 #overload { margin: 0 0 10px; max-width: 320px; color: var(--warn); font-size: 14px; }
 dl { display: flex; gap: 18px; margin: 0; }
 dt { color: var(--soft); font-size: 12px; }
-dd { margin: 0; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+dd { margin: 0; white-space: nowrap; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
 summary { margin-top: 8px; cursor: pointer; font-size: 14px; }
 #figures .help { max-width: 320px; margin-bottom: 0; }
 table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -57,6 +61,11 @@ td.best { color: #8fe3b4; font-weight: 650; }
 .switch input::before { content: ""; display: block; width: 18px; height: 18px; margin: 3px; border-radius: 50%; background: #fff; transition: margin .15s; }
 .switch input:checked { background: #2e8fc8; }
 .switch input:checked::before { margin-inline-start: 23px; }
+#each { margin: 10px 0; }
+#each caption { padding-bottom: 4px; text-align: start; font-weight: 650; }
+#each td, #each th { vertical-align: middle; }
+#each input { width: 76px; min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+              background: #0e162a; color: var(--ink); font: inherit; }
 #problem { top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 90vw; }
 [hidden] { display: none !important; }
 
@@ -69,6 +78,8 @@ td.best { color: #8fe3b4; font-weight: 650; }
   .panel-open #status { max-height: calc(45% - 24px); overflow-y: auto; }
   body:not(.panel-open) #status { max-width: calc(100% - 150px); }
   body:not(.panel-open) #status:has(#figures[open]) { top: 68px; max-width: none; }
+  dl { gap: 12px; }
+  dd { font-size: 18px; }
   th, td { padding-inline-start: 8px; }
   #figures .help { display: none; }
 }

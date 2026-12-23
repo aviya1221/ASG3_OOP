@@ -16,19 +16,25 @@
 <!-- the texts come from ui/texts.js: data-t names the text of an element -->
 <main id="view"></main>
 <section id="status" class="card">
-  <h1 id="place"></h1>
+  <header>
+    <h1 id="place"></h1>
+    <button id="fold" type="button" aria-controls="status-body"></button>
+  </header>
+  <div id="status-body">
   <p id="about"></p>
   <p id="overload" role="status" hidden>⚠️ <span data-t="overload"></span></p>
   <dl id="counts">
     <div><dt data-t="waiting"></dt><dd id="waiting">0</dd></div>
     <div><dt data-t="riding"></dt><dd id="riding">0</dd></div>
     <div><dt data-t="arrived"></dt><dd id="arrived">0</dd></div>
+    <div id="average-box"><dt data-t="mean"></dt><dd id="average">0</dd></div>
   </dl>
-  <details id="figures" open>
+  <details id="figures">
     <summary data-t="figures"></summary>
     <table id="table"></table>
     <p class="help" data-t="figuresNote"></p>
   </details>
+  </div>
 </section>
 <nav id="buildings" dir="ltr"></nav>
 <button id="open-panel" type="button" aria-controls="panel">⚙️ <span data-t="open"></span></button>
@@ -89,6 +95,11 @@
       <input id="floors" type="range" min="5" max="60" step="1"></label>
     <label class="slider"><span data-t="cars"></span><output id="cars-out" dir="auto"></output>
       <input id="cars" type="range" min="1" max="8" step="1"></label>
+    <table id="each">
+      <caption data-t="each"></caption>
+      <thead><tr><td></td><th scope="col" data-t="floors"></th><th scope="col" data-t="cars"></th></tr></thead>
+      <tbody></tbody>
+    </table>
     <p id="restart-help" class="help"></p>
   </section>
 

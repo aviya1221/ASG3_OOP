@@ -2,7 +2,7 @@
 import { PRESETS } from '../engine/index.js';
 import { clockText } from '../scene/layout.js';
 import { summary } from '../sim/metrics.js';
-import { presetOf, TRAFFIC } from '../sim/settings.js';
+import { LIMITS, presetOf, TRAFFIC } from '../sim/settings.js';
 import { duration, RTL, TEXTS } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@ function button(parent, onClick) {
 export class Panel {
   /** @param actions { focus(i), setHour(h), link() -> url, changed() } */
   constructor(city, { lang, actions }) {
-    Object.assign(this, { city, lang, actions, focused: -1, copy: 0, fps: 0 });
+    Object.assign(this, { city, lang, actions, focused: -1, copy: 0, fps: 0, folded: false, _each: [] });
     this._presets = Object.keys(PRESETS).map((name) => [name, button($('presets'), () => this._set(PRESETS[name]))]);
     this._traffic = Object.keys(TRAFFIC).map((name) => [name, button($('traffic'), () => {
       city.setTraffic(this.focused, { traffic: name });
@@ -94,6 +94,7 @@ export class Panel {
       else {
         this.copy = 0;
         city.startCompare(Math.max(0, this.focused));
+        this.fold(false);
         $('figures').open = true;
       }
       this._changed();
@@ -117,6 +118,7 @@ export class Panel {
       $('link-done').textContent = done ? this.t.linkDone : this.t.linkFail;
       setTimeout(() => { $('link-done').textContent = ''; }, 4000);
     });
+    on('fold', 'click', () => this.fold(!this.folded));
     $('open-panel').addEventListener('click', () => {
       this.show(true);
       $('close-panel').focus();
@@ -133,6 +135,18 @@ export class Panel {
     document.body.classList.toggle('panel-open', open);
   }
 
+  /** The status card as one line with the name only, or with its figures. */
+  fold(folded) {
+    this.folded = folded;
+    $('status-body').hidden = folded;
+    $('status').classList.toggle('folded', folded);
+    $('fold').textContent = folded ? '+' : '−';
+    $('fold').setAttribute('aria-expanded', String(!folded));
+    $('fold').title = folded ? this.t.unfold : this.t.fold;
+    $('fold').setAttribute('aria-label', $('fold').title);
+    this.tick(this.hour ?? 0, this.fps);
+  }
+
   setLanguage(lang) {
     this.lang = lang;
     const { t } = this;
@@ -147,7 +161,9 @@ export class Panel {
     $('link').textContent = `🔗 ${t.link}`;
     for (const [name, b] of this._presets) b.textContent = t.preset[name];
     for (const [name, b] of this._traffic) b.textContent = t.traffic[name];
+    this._each = [];                                       // its labels are in the old language
     this.rebuild();
+    this.fold(this.folded);
   }
 
   /** The buildings on screen are new, or the language is: make their buttons and the table. */
@@ -171,6 +187,7 @@ export class Panel {
       return b;
     });
     this._table(copies);
+    this._eachBuilding();
     this.refresh();
   }
 
@@ -199,6 +216,32 @@ export class Panel {
       const row = body.insertRow();
       cell(row, 'th', t[key]).scope = 'row';
       return [key, Array.from({ length: copies?.length ?? 1 }, () => cell(row, 'td'))];
+    });
+  }
+
+  /** One row per building with its own floors and elevators. Rows stay while the count does, to keep the focus. */
+  _eachBuilding() {
+    const { city, t } = this, n = city.buildings.length;
+    if (this._each.length === n) return;
+    const body = $('each').tBodies[0];
+    body.replaceChildren();
+    this._each = city.buildings.map((_, i) => {
+      const row = body.insertRow(), name = document.createElement('th');
+      name.scope = 'row';
+      name.textContent = t.building[i];
+      row.append(name);
+      return Object.fromEntries(['floors', 'cars'].map((key) => {
+        const input = document.createElement('input'), [min, max] = LIMITS[key];
+        Object.assign(input, { type: 'number', min, max, step: 1, inputMode: 'numeric' });
+        input.setAttribute('aria-label', `${t.building[i]}: ${t[key]}`);
+        input.addEventListener('change', () => {
+          const v = Math.round(input.valueAsNumber);
+          if (Number.isFinite(v)) city.setStructure(i, { [key]: Math.min(max, Math.max(min, v)) });
+          this._changed();                                 // also writes back a value out of range
+        });
+        row.insertCell().append(input);
+        return [key, input];
+      }));
     });
   }
 
@@ -231,6 +274,10 @@ export class Panel {
     $('count-row').hidden = Boolean(compare);
     slider('floors', of('floors'));
     slider('cars', of('cars'));
+    $('each').hidden = Boolean(compare) || focused >= 0;
+    this._each.forEach((inputs, i) => {
+      for (const [key, input] of Object.entries(inputs)) input.value = city.buildings[i][key];
+    });
     $('restart-help').textContent = compare ? t.restartCopies : t.restart;
     slider('rate', of('rate'));
     press(this._traffic, of('traffic'));
@@ -253,9 +300,9 @@ export class Panel {
     this._heads.forEach((h, k) => { h.textContent = t.preset[presetOf(compare.copies[k]) ?? 'custom']; });
 
     const label = (i) => (i < 0 ? (compare ? t.copies : t.street) : compare ? t.copy(LETTERS[i]) : nameOf(i));
+    this._place = label(focused);
     this._names = this._nav.map(([i]) => label(i));
     press(this._nav, focused);
-    $('place').textContent = label(focused);
     const b = targets[0], about = () => t.about(b, t.traffic[b.traffic]);
     $('about').textContent = compare ? t.compareHint(nameOf(compare.index)) : focused < 0 ? t.streetHint : about();
     this.tick(this.hour ?? 0, this.fps);
@@ -270,7 +317,9 @@ export class Panel {
       for (const [key, n] of Object.entries(sim.counts())) sum[key] += n;
     }
     for (const [key, n] of Object.entries(sum)) $(key).textContent = n;
-    $('overload').hidden = !seen.some((s) => s.overload.on);
+    const overloaded = seen.some((s) => s.overload.on);
+    $('overload').hidden = !overloaded;
+    $('place').textContent = `${this.folded && overloaded ? '⚠️ ' : ''}${this._place}`;
     this._nav.forEach(([i, b], k) => {
       const over = i >= 0 && sims[i].overload.on, text = `${over ? '⚠️ ' : ''}${this._names[k]}`;
       if (b.textContent !== text) b.textContent = text;
@@ -279,6 +328,8 @@ export class Panel {
 
     const columns = compare ? sims.map((s) => summary([s.metrics.report()]))
                             : [summary(seen.map((s) => s.metrics.report()))];
+    $('average-box').hidden = Boolean(compare);            // the copies have their own columns
+    $('average').textContent = duration(columns[0].mean, t);
     for (const [key, cells] of this._cells) {
       const values = columns.map((c) => c[key]);
       const texts = values.map((v) => (key === 'wrongWay' ? String(v) : duration(v, t)));

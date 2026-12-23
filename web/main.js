@@ -48,7 +48,7 @@ async function start() {
     },
   } });
   panel.show(wide);
-  $('figures').open = wide || Boolean(city.compare);
+  $('figures').open = Boolean(city.compare);      // the small card leaves the street in view
 
   const { CityScene } = await import('./scene/city.js');
   try {
@@ -65,6 +65,8 @@ async function start() {
     if (innerWidth <= 800) {
       const row = $('buildings').offsetHeight;          // 0 while the panel hides it
       scene.setInsets({ top: Math.min(card.bottom, view.height * 0.55), bottom: row && row + 16 });
+    } else if (panel.folded) {
+      scene.setInsets({ top: card.bottom });
     } else {
       const side = document.documentElement.dir === 'rtl' ? 'right' : 'left';
       scene.setInsets({ [side]: Math.min(card.width + 16, view.width * 0.5) });
