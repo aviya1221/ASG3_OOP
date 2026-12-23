@@ -37,7 +37,7 @@ An end-to-end system that assigns an elevator to every destination-dispatch call
 
 A building has several floors and a set of elevators. Passengers use destination dispatch: when they call an elevator they also enter the floor they want to reach (keypad, keycard or app), so the system knows every trip in advance and can group passengers going to the same or adjacent floors into one car.
 
-Calls arrive over time, and the system must choose an elevator for each call as soon as it arrives, without knowing future calls (online allocation). An allocation is final. The goal is to minimize the overall waiting time: for each passenger, the time from the call until reaching the destination floor, summed over all passengers.
+Calls arrive over time, and the system must choose an elevator for each call as soon as it arrives, without knowing future calls (online allocation). An allocation is final. The goal is to minimize the overall waiting time: for each passenger, the time from the call until reaching the destination floor, summed over all passengers. This total counts every second the same, also when a passenger already in the car rides a little longer so that others arrive sooner.
 
 The formal definition (inputs, decision variables, objective formula, constraints) is in [docs/05-optimization-problem.md](docs/05-optimization-problem.md).
 
@@ -51,6 +51,8 @@ The formal definition (inputs, decision variables, objective formula, constraint
 - A baseline and a proposed allocation method.
 - Simulator output in the request-list format plus `elevator_id,event,floor` (a stop is the rows with the same elevator, floor and time), and a 3D GUI that shows the allocation.
 - The allocation method on an ESP32 that receives each source-destination request from the PC simulator over BLE or WiFi.
+- Operating settings for the allocation (planned): how much the floor wait and the time in the car count, and whether a car may take a passenger on a short detour.
+- A 3D simulator in the browser with live controls, opened from a link (planned).
 - Testing strategy, automated tests, a demo and a conclusion.
 
 **Out of scope**: physical sensors, a real elevator (motors, doors, safety), a real passenger keypad or app, reassigning a request after allocation, and machine-learning traffic prediction.

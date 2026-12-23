@@ -42,7 +42,7 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 ## Objectives
 
 - **Business problem.** In a multi-story building, passengers lose time waiting for an elevator and riding a car that stops at many floors. With up/down buttons, the controller does not know where a passenger is going until they are inside the car, so it cannot plan the trip.
-- **Goal.** Build an end-to-end system that allocates an elevator to every call online (each call is allocated when it arrives, with no knowledge of future calls) and minimizes the overall waiting time. Waiting time is measured for each passenger from the moment of the call until the passenger reaches the destination floor; the objective is the total of these times over all requests.
+- **Goal.** Build an end-to-end system that allocates an elevator to every call online (each call is allocated when it arrives, with no knowledge of future calls) and minimizes the overall waiting time. Waiting time is measured for each passenger from the moment of the call until the passenger reaches the destination floor; the objective is the total of these times over all requests. The client confirmed that this total is the official goal even when it costs a passenger who is already in the car extra time. How much weight the floor wait and the time in the car get is therefore an operating setting; equal weights are the official goal.
 - **Background.** The building uses destination dispatch: the passenger enters the target floor at call time (keypad, keycard or app), so the system can group passengers going to the same or adjacent floors into one car. The system covers three layers, as the brief asks: a simulator, the optimization (allocation method), and hardware (the allocation runs on an ESP32 microcontroller that talks to the PC simulator over BLE or WiFi). Traffic patterns such as morning up-peak and evening down-peak are part of the request generator and the test scenarios.
 
 ## Deliverables
@@ -56,6 +56,7 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 | D-5 | Building simulator with 3D allocation GUI and output log | 8, 10 | The simulator runs every request list in `data/requests/` to completion and writes, for each, an output file in the To Do 10 format (the request-list columns plus the allocated elevator ID, and one line per stop with the elevator ID) to `results/`; the 3D GUI shows every car's floor and its assigned requests during the run. |
 | D-6 | ESP32 allocation firmware with BLE/WiFi link to the PC simulator | 11 | For one evaluation scenario, the PC simulator sends each src-target request to the ESP32 and receives the elevator ID; the hardware-in-the-loop run gives the same allocation as the PC-only run for 100% of the requests. |
 | D-7 | Testing strategy, test suite, 3D demo and conclusion report | 9, 12 | `09-STP-STD.md` has `TC-nnn` cases covering every `REQ-nn`; the automated tests pass; the demo plan (`10-demo-plan.md`) is rehearsed once end to end; `11-conclusion.md` reports the results and compares plan vs. actual against this SoW. |
+| D-8 | Browser simulator (`web/`): a 3D view with live controls, published as a public web page | 10, 12 | The page opens from a public link on a computer and on a phone; the traffic, the two weights, the detour switch and the presets can be changed during a run without a restart; the browser gives the same allocations as the Python simulator for 100% of the requests of the comparison runs; the 3D view draws at least 30 frames per second with 4 buildings of 20 floors and 4 cars each. |
 
 ## Scope
 
@@ -68,6 +69,8 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 - A discrete-time simulation of one building with several elevators (floors, car capacity, speed, door times from the JSON).
 - At least one baseline allocation method and one proposed method, compared on total waiting time.
 - The simulator output in the To Do 10 format and a 3D GUI that shows the allocation during a run.
+- Operating settings of the allocation: a weight for the floor wait, a weight for the time in the car, and a switch that sets whether a car may carry a passenger on board away from the target floor for a while. The total waiting time is always reported without weights.
+- A browser simulator that runs without the PC application: 1 to 6 independent buildings in 3D, live traffic and allocation settings, ready-made presets, and a side-by-side comparison of two settings on the same passengers.
 - The allocation method running on an ESP32, receiving requests from the PC simulator over BLE or WiFi.
 - Testing strategy and automated tests, a demo, and the documentation chain in `docs/`.
 
@@ -78,8 +81,10 @@ The simulation JSON parameters must be agreed upon through the class (To Do 6).
 - A real passenger interface (keypad, keycard reader or mobile app); requests come only from the request list.
 - Reassigning a request after it has been allocated: every allocation is final.
 - Machine-learning traffic prediction trained on real building data; traffic patterns come only from the request generator.
-- Objectives other than waiting time, such as energy use or wear.
-- More than one building, and access control or security features.
+- Objectives other than waiting time, such as energy use or wear. The weights only divide the waiting time into its two parts, floor wait and time in the car.
+- Allocation across buildings: the browser simulator can show several buildings, but each one is a separate system with its own elevators and requests.
+- User accounts, a server or stored user data for the browser simulator; it is a static web page.
+- Access control or security features.
 
 ## Milestones
 
@@ -90,14 +95,15 @@ Estimates use the three-point formula E = (O + 4M + P) / 6, in working hours (O 
 | M1 | Design: docs 02-08 | D-1, D-2, D-3 (design), D-4 (formats) | Docs 02-08 complete, `check_docs.py` = 0 errors | 20 | 30 | 45 | 30.8 |
 | M2 | Simulation: generator, simulator, allocation, 3D GUI, output | D-3 (implementation), D-4 (generator), D-5 | One scenario runs end to end and writes its output to `results/` | 30 | 45 | 70 | 46.7 |
 | M3 | ESP32 + BLE/WiFi, tests, demo, conclusion | D-6, D-7 | Hardware-in-the-loop run matches the PC run; tests pass; demo rehearsed | 20 | 35 | 60 | 36.7 |
+| M4 | Weighted allocation and browser simulator | D-3 (weights and detour switch), D-8 | The public page runs the measured method; the browser and Python runs match | 15 | 25 | 45 | 26.7 |
 
-Total expected effort: about 114 hours. The Gantt chart is added when the submission date is confirmed.
+Total expected effort: about 114 hours for M1 to M3, the original plan, and about 141 hours with M4. M4 was added on 2026-12-23, after the client's clarification of the goal. The Gantt chart is added when the submission date is confirmed.
 
 ## Acceptance Criteria
 
 - Each deliverable is accepted when its criterion in the Deliverables table is met; Aviya Cohen checks it at the end of its milestone.
 - Every document change passes `check_docs.py` with 0 errors before it is committed.
-- The final submission is accepted when M1, M2 and M3 are complete, the repository runs from the README Quick Start on a clean machine, and the conclusion reports the measured waiting times.
+- The final submission is accepted when M1, M2, M3 and M4 are complete, the repository runs from the README Quick Start on a clean machine, and the conclusion reports the measured waiting times.
 - The client (the course lecturer) has the final say on acceptance.
 
 ## Assumptions, Risks and Roles
@@ -123,6 +129,8 @@ Total expected effort: about 114 hours. The Gantt chart is added when the submis
 | R-5 | The 3D GUI takes much more time than planned. | Medium | Medium | Build the GUI on top of the output log, after the simulator works; keep a 2D view as a fallback. |
 | R-6 | The proposed method does not improve on the baseline. | Medium | Low | Report the measured results honestly in the conclusion and explain why. |
 | R-7 | Time is short near exams and other deadlines, and there is no teammate to share the load. | High | Medium | Work in small cards with one topic each; finish M1 early; keep TODO.md current. |
+| R-8 | Allowing detours raises the total waiting time instead of lowering it, as in most heavy-load runs of an earlier experiment. | Medium | Medium | Measure before adopting: the method becomes the official one only if its total waiting time is below that of `best_insertion` at both loads; otherwise `best_insertion` stays and the result is reported. |
+| R-9 | The browser simulator (JavaScript) and the Python simulator give different results. | Medium | High | Export the requests, boarding draws and expected events from Python, and compare every allocation and event time in an automated test. |
 
 ### Roles (RACI)
 
@@ -140,4 +148,5 @@ This is a solo project: Aviya Cohen holds every project role (project lead, deve
 | Simulator, 3D GUI and output (D-5) | A, R | I |
 | ESP32 firmware and link (D-6) | A, R | I |
 | Tests, demo and conclusion (D-7) | A, R | I |
+| Browser simulator (D-8) | A, R | C |
 | Acceptance of deliverables | R | A |

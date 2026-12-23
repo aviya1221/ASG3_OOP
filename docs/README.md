@@ -13,7 +13,7 @@ This explains how the documents in this folder fit together for **Ex3: End-to-En
 | Step | Ex3 To Do | Our file | Lecturer's document | Answers |
 |------|-----------|----------|---------------------|---------|
 | 1 | To Do 1 | [README.md](../README.md) | README | What is the system; how do I install, run, test? |
-| 2 | To Do 1 (formal) | [02-SoW.md](02-SoW.md) | Scope of Work | What is delivered (`D-1..D-7`), when (`M1..M3`), how is it accepted? |
+| 2 | To Do 1 (formal) | [02-SoW.md](02-SoW.md) | Scope of Work | What is delivered (`D-1..D-8`), when (`M1..M4`), how is it accepted? |
 | 3 | To Do 1-2 | [03-SRS.md](03-SRS.md) | SRS | What must the simulator, allocator, generator, GUI and ESP32 do? |
 | 4 | To Do 1-2 (appendix) | [04-use-cases.md](04-use-cases.md) | Use cases | How do passengers, the operator/researcher and the ESP32 interact with it? |
 | 5 | To Do 2 | [05-optimization-problem.md](05-optimization-problem.md) | Problem definition (brief) | What exactly is optimized, under which constraints? |
