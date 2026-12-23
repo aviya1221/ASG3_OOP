@@ -15,7 +15,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from .allocation import REGISTRY, AllocationError, AllocationGateway
+from .allocation import BOARD_METHODS, REGISTRY, AllocationError, AllocationGateway
 from .config import Building, ConfigError, ConfigLoader, RunConfig
 from .engine import RunResult, SimulationEngine
 from .output import MetricsCollector, OutputWriter
@@ -42,6 +42,10 @@ class RunController:
         problems = run_config.validate(building, REGISTRY.names())
         if run_config.link.enabled and run_config.link.transport == "ble":
             problems.append("esp32.transport: BLE is not built (S11 chose WiFi); use wifi or loopback")
+        if run_config.link.enabled and run_config.method in REGISTRY.names() \
+                and run_config.method not in BOARD_METHODS:
+            problems.append(f"allocator.method: {run_config.method} is not built in the ESP32 firmware; "
+                            f"set esp32.enabled to false or use one of {list(BOARD_METHODS)}")
         if problems:
             raise ConfigError("; ".join(problems))
         self.building, self.run_config = building, run_config
@@ -74,9 +78,10 @@ class RunController:
             allocator.open(rc.method)
             self.link = allocator
         else:
-            allocator = REGISTRY.get(rc.method, building, rc.passenger_weight_kg)
+            allocator = REGISTRY.get(rc.method, building, rc.passenger_weight_kg, rc.weighted)
         gateway = AllocationGateway(allocator, building)
-        engine = SimulationEngine(building, rc, gateway, boarding_draws(requests, building.seed))
+        engine = SimulationEngine(building, rc, gateway, boarding_draws(requests, building.seed),
+                                  getattr(allocator, "planner", None))
         writer = OutputWriter(rc.output_dir, run_name or rc.run_name)
         metrics = MetricsCollector()
         for listener in (writer, metrics, *listeners):

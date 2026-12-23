@@ -32,7 +32,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from .allocation import REGISTRY, AllocationGateway, BestInsertionAllocator, stop_times
+from .allocation import REGISTRY, AllocationGateway, BestInsertionAllocator, route_end
 from .config import Building
 from .engine import SimulationEngine
 from .output import MetricsCollector
@@ -43,15 +43,6 @@ from .requests import RequestGenerator, boarding_draws
 
 LAMBDA = 0.005                  # 1/s, the better value of S17
 MUS = (0.5, 1.0)               # s of W per s of route time; from pilots on seeds 11..15 (0.25 to 16 tried)
-
-
-def route_end(spec, position: float, stops, t: float) -> float:
-    """Time the doors close after the last stop of the route (t if it is empty)."""
-    if not stops:
-        return t
-    q = stops[-1]
-    return (stop_times(spec, position, stops, t)[-1]
-            + spec.door_open_s + spec.boarding_mean_s * (q.on + q.off) + spec.door_close_s)
 
 
 class LoadAwareAllocator(BestInsertionAllocator):

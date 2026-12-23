@@ -45,6 +45,15 @@ def stop_times(spec: ElevatorSpec, position: float, stops: list[PlanStop], t: fl
     return times
 
 
+def route_end(spec, position: float, stops, t: float) -> float:
+    """Time the doors close after the last stop of the route (t if it is empty)."""
+    if not stops:
+        return t
+    q = stops[-1]
+    return (stop_times(spec, position, stops, t)[-1]
+            + spec.door_open_s + spec.boarding_mean_s * (q.on + q.off) + spec.door_close_s)
+
+
 class RouteAllocator(Allocator):
     """Shared decision loop of doc 07's pseudocode; subclasses give `score`."""
 
@@ -67,13 +76,17 @@ class RouteAllocator(Allocator):
         feasible = load <= spec.capacity_persons(self.weight)
         return self.score(request, car, spec, old, new, k_on, k_off, pos_in_new), feasible
 
+    def evaluate_in(self, request: Request, car: ElevatorState, state: BuildingState) -> tuple[float, bool]:
+        """`evaluate` for a method whose score also depends on the other cars."""
+        return self.evaluate(request, car)
+
     def allocate(self, request: Request, state: BuildingState) -> ElevatorId:
         best, best_cost, fallback, fallback_cost = None, float("inf"), None, float("inf")
         for car in state.cars:                                  # building order
             spec = self.building.spec(car.elevator_id)
             if not (spec.serves(request.src) and spec.serves(request.dst)):
                 continue
-            cost, feasible = self.evaluate(request, car)
+            cost, feasible = self.evaluate_in(request, car, state)
             if feasible:
                 if cost < best_cost - COST_EPS:
                     best, best_cost = car.elevator_id, cost
@@ -137,12 +150,17 @@ class AllocatorRegistry:
     def names(self) -> list[str]:
         return list(self._classes)
 
-    def get(self, name: str, building: Building, passenger_weight_kg: float) -> Allocator:
+    def get(self, name: str, building: Building, passenger_weight_kg: float,
+            settings=None) -> Allocator:
+        """`settings` (WeightedConfig) reaches only the method that has settings."""
         if name not in self._classes:
             raise KeyError(f"unknown allocation method {name!r}")
+        if settings is not None and name == "weighted":
+            return self._classes[name](building, passenger_weight_kg, settings)
         return self._classes[name](building, passenger_weight_kg)
 
 
+BOARD_METHODS = ("nearest_car", "eta", "best_insertion")   # built in the ESP32 firmware
 REGISTRY = AllocatorRegistry()
 for _cls in (NearestCarAllocator, EtaAllocator, BestInsertionAllocator):
     REGISTRY.register(_cls)
@@ -166,3 +184,6 @@ class AllocationGateway:
         if not (spec.serves(request.src) and spec.serves(request.dst)):
             raise AllocationError(f"car {e} does not serve floors {request.src} and {request.dst}")
         return e
+
+
+from . import weighted  # noqa: E402,F401  (registers `weighted`; last, because it imports this module)

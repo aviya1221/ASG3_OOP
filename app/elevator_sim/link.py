@@ -24,7 +24,7 @@ import threading
 import time
 from collections import deque
 
-from .allocation import REGISTRY, AllocationError, Allocator, LinkError
+from .allocation import BOARD_METHODS, REGISTRY, AllocationError, Allocator, LinkError
 from .config import Building, ElevatorSpec, LinkConfig
 from .requests import Request
 from .route import PlanStop
@@ -392,7 +392,7 @@ class AllocationService:
         if msg["proto"] != PROTO:
             return self._error(n, "bad_message")
         method = msg["method"]
-        if method not in REGISTRY.names():
+        if method not in BOARD_METHODS:         # the same list as the firmware
             self.allocator = None
             return self._error(n, "unknown_method")
         # cap arrives in persons; passenger weight 1 makes capacity_persons() return it

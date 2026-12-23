@@ -151,3 +151,71 @@ def apply_insertion(stops: list[PlanStop], ins: Insertion, src: int, dst: int
         if o >= 0:
             pos_in_new[o] = i
     return new, ins.i_on, ins.i_off, pos_in_new
+
+
+# --- free insertion positions (reorder.py, weighted.py) ---------------------------
+
+def _sign(x: float) -> int:
+    return (x > EPS) - (x < -EPS)
+
+
+def candidate_insertions(stops, src: int, dst: int):
+    """Every (pickup, drop-off) position pair, pickup first; joins a stop with the
+    same floor and direction instead of adding a twin next to it."""
+    delta = 1 if dst > src else -1
+    n = len(stops)
+
+    def same(q, floor):
+        return q.floor == floor and q.dir == delta
+
+    for i_on in range(n + 1):
+        on_opts = []
+        if i_on < n and same(stops[i_on], src):
+            on_opts.append(True)
+        elif not (i_on > 0 and same(stops[i_on - 1], src)):
+            on_opts.append(False)
+        for join_on in on_opts:
+            after = list(stops) if join_on else list(stops[:i_on]) + [None] + list(stops[i_on:])
+            m = len(after)
+            for i_off in range(i_on + 1, m + 1):
+                if i_off < m and after[i_off] is not None and same(after[i_off], dst):
+                    yield Insertion(i_on, join_on, i_off, True)
+                elif not (after[i_off - 1] is not None and same(after[i_off - 1], dst)):
+                    yield Insertion(i_on, join_on, i_off, False)
+
+
+def route_ok(car, old: list[PlanStop], new: list[PlanStop], ins: Insertion,
+             mode: str) -> bool:
+    """Can the car drive `new`, and (bounded) does nobody on board ride the wrong way?"""
+    if old and abs(car.position - old[0].floor) <= EPS and ins.i_on == 0 and not ins.join_on:
+        return False            # the car is at its first stop (doors may be open): keep it first
+    at_rest = abs(car.position - round(car.position)) <= EPS and car.next_floor == round(car.position)
+    if not at_rest and old and _sign(new[0].floor - car.next_floor) * car.direction < 0:
+        return False            # moving: the first stop must still be ahead of the braking point
+    if mode == "free":
+        return True
+    aboard = {1: 0, -1: 0}      # passengers on board by direction (stop dir = passenger dir)
+    for q in old:
+        aboard[q.dir] += q.off - q.on
+    prev = car.position
+    for q in new:
+        move = _sign(q.floor - prev)
+        if move and aboard[-move] > 0:
+            return False
+        aboard[q.dir] += q.on - q.off
+        prev = q.floor
+    return True
+
+
+def wrong_way_floors(car, stops) -> float:
+    """Passenger-floors ridden away from the target floor if `car` drives `stops`."""
+    aboard = {1: 0, -1: 0}      # passengers on board by direction (stop dir = passenger dir)
+    for q in car.stops:
+        aboard[q.dir] += q.off - q.on
+    total, prev = 0.0, car.position
+    for q in stops:
+        move = q.floor - prev
+        total += abs(move) * aboard[-1 if move > 0 else 1]
+        aboard[q.dir] += q.on - q.off
+        prev = q.floor
+    return total

@@ -41,9 +41,9 @@ from typing import NamedTuple
 from .allocation import COST_EPS, REGISTRY, AllocationGateway, BestInsertionAllocator, stop_times
 from .engine import CarStop, Phase, SimulationEngine
 from .output import MetricsCollector
-from .reorder import _sign, candidate_insertions, wrong_way
+from .reorder import wrong_way
 from .requests import Request, RequestGenerator, boarding_draws
-from .route import EPS, Insertion, PlanStop, plan_insertion
+from .route import EPS, Insertion, PlanStop, _sign, candidate_insertions, plan_insertion
 
 NEW = -1                        # key of the request being offered
 

@@ -87,5 +87,5 @@ def test_open_ranges_changes_only_the_served_floors():
     assert [e.id for e in b.elevators] == [e.id for e in B2.elevators] and b.floors == B2.floors
 
 
-def test_registry_is_unchanged():
-    assert REGISTRY.names() == ["nearest_car", "eta", "best_insertion"]
+def test_experiment_is_not_in_the_registry():
+    assert REGISTRY.names() == ["nearest_car", "eta", "best_insertion", "weighted"]

@@ -108,7 +108,7 @@ class ElevatorCar:
     def __init__(self, spec: ElevatorSpec, passenger_weight_kg: float, planner=None):
         self.spec = spec
         self.weight = passenger_weight_kg
-        self.planner = planner      # (ElevatorState, Request) -> Insertion; None: direction rule
+        self.planner = planner      # (ElevatorState, Request[, BuildingState]) -> Insertion; None: direction rule
         self.position: float = float(spec.initial_floor)
         self.speed = 0.0
         self.leg: Leg | None = None
@@ -144,9 +144,11 @@ class ElevatorCar:
         return n <= self.spec.max_persons and n * weight_kg <= self.spec.max_weight_kg + EPS
 
     # --- allocation ------------------------------------------------------------
-    def assign(self, p: Passenger, now: float) -> tuple[list[Event], list[Passenger]]:
+    def assign(self, p: Passenger, now: float, building: BuildingState | None = None
+               ) -> tuple[list[Event], list[Passenger]]:
         """Insert the passenger's pickup and drop-off stops (insert-only). A passenger
-        who joins the stop whose doors are open boards at once."""
+        who joins the stop whose doors are open boards at once. `building` is the
+        snapshot the car was chosen with."""
         r = p.request
         if getattr(self.planner, "whole_route", False):   # experiment replan.py: a new route
             self.stops = self.planner(self, p)
@@ -156,7 +158,9 @@ class ElevatorCar:
                 self.phase_end += dwell
                 return events, refused
             return [], []
-        if self.planner is not None:                  # experimental stop order (reorder.py)
+        if getattr(self.planner, "needs_building", False):    # weighted.py
+            ins = self.planner(self.state(), r, building)
+        elif self.planner is not None:                # experimental stop order (reorder.py)
             ins = self.planner(self.state(), r)
         else:
             ins = plan_insertion(self.stops, self.direction, self.next_floor(), r.src, r.dst)
@@ -296,8 +300,8 @@ class RunResult:
 class SimulationEngine:
     def __init__(self, building: Building, config: RunConfig, gateway,
                  boarding: dict[str, tuple[float, float]], planner=None):
-        """`planner` (optional) gives every car the stop order of an experimental
-        method (reorder.py); it must be the one the allocator itself plans with."""
+        """`planner` (optional) gives every car the stop order of a method that
+        chooses its insertion positions (weighted.py, reorder.py); it must be the one the allocator itself plans with."""
         self.building = building
         self.config = config
         self.gateway = gateway
@@ -341,7 +345,8 @@ class SimulationEngine:
             log.warning("request %s rejected: no car serves floors %d and %d", r.request_id, r.src, r.dst)
             self.rejected.append(r)
             return
-        e = self.gateway.allocate(r, self.snapshot())
+        state = self.snapshot()
+        e = self.gateway.allocate(r, state)
         car = self._car_by_id[e]
         root = self._root.get(r.request_id, r)
         z_board, z_leave = self.boarding[root.request_id]
@@ -349,7 +354,7 @@ class SimulationEngine:
         self.passengers.append(p)
         self._open += 1
         self._emit([Event(r.time_s, "ASSIGN", r, e, r.src)])
-        events, refused = car.assign(p, now)
+        events, refused = car.assign(p, now, state)
         self._emit(events)
         self._retry(refused)
 

@@ -6,7 +6,7 @@ import math
 import pytest
 
 import app.elevator_sim.allocation as allocation_module
-from app.elevator_sim.allocation import (REGISTRY, AllocationError, AllocationGateway, Allocator,
+from app.elevator_sim.allocation import (BOARD_METHODS, REGISTRY, AllocationError, AllocationGateway, Allocator,
                                          BestInsertionAllocator, stop_times)
 from app.elevator_sim.requests import Request
 from app.elevator_sim.route import PlanStop
@@ -42,7 +42,7 @@ REQS = [Request("R1", 0.0, 3, 8), Request("R2", 0.0, 2, 3), Request("R3", 0.0, 5
 
 
 def test_registry_lists_baselines_and_proposed():
-    assert REGISTRY.names() == ["nearest_car", "eta", "best_insertion"]
+    assert REGISTRY.names() == ["nearest_car", "eta", "best_insertion", "weighted"]
     for n in REGISTRY.names():
         a = REGISTRY.get(n, B2, 75)
         assert isinstance(a, Allocator) and a.name() == n
@@ -53,7 +53,7 @@ def test_registry_lists_baselines_and_proposed():
 def test_tc018_idle_cars():
     r = Request("R", 0.0, 3, 8)
     choice = {n: REGISTRY.get(n, B2, 75).allocate(r, IDLE) for n in REGISTRY.names()}
-    assert choice == {"nearest_car": "E2", "eta": "E2", "best_insertion": "E2"}
+    assert choice == {"nearest_car": "E2", "eta": "E2", "best_insertion": "E2", "weighted": "E2"}
     bi = REGISTRY.get("best_insertion", B2, 75)
     # pickup travel + dwell (2 + 1 + 2) + 3 -> 8 (5 floors: 5/2 + 2/1 = 4.5 s)
     assert bi.cost(r, IDLE.car("E1")) == pytest.approx(2 * math.sqrt(3) + 5 + 4.5, abs=0.01)
@@ -62,7 +62,7 @@ def test_tc018_idle_cars():
 
 def test_tc018_busy_car_baselines_and_proposed_disagree():
     r = Request("R", 0.0, 2, 3)
-    nc, eta, bi = (REGISTRY.get(n, B2, 75) for n in REGISTRY.names())
+    nc, eta, bi = (REGISTRY.get(n, B2, 75) for n in BOARD_METHODS)
     assert nc.allocate(r, BUSY) == "E1"          # 2 floors against 3
     assert eta.allocate(r, BUSY) == "E1"         # 2*sqrt(2) + 2 = 4.83 s against 2*sqrt(3) + 2
     assert bi.allocate(r, BUSY) == "E2"          # 6 riders of E1 would be delayed

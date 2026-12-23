@@ -114,6 +114,15 @@ class LinkConfig:
 
 
 @dataclass(frozen=True)
+class WeightedConfig:
+    """Settings of the `weighted` method (doc 07 ADR-7); the defaults are the preset Balanced."""
+    floor_weight: float = 0.5     # P_floor, 0.1 to 1
+    cabin_weight: float = 0.5     # P_cabin, 0.1 to 1
+    allow_detour: bool = True     # False: direction rule (doc 05 constraint 7)
+    load_price: float = 0.25      # price of route time per person per car (mu = load_price * people / cars)
+
+
+@dataclass(frozen=True)
 class RunConfig:
     path: str
     simulation_config: str
@@ -125,6 +134,7 @@ class RunConfig:
     link: LinkConfig
     output_dir: str
     extra: dict = field(default_factory=dict)
+    weighted: WeightedConfig = WeightedConfig()
 
     @property
     def mode(self) -> str:
@@ -142,6 +152,11 @@ class RunConfig:
             problems.append("simulation.time_step_s: must be > 0")
         if self.link.enabled and (self.link.timeout_ms < 1 or self.link.max_retries < 0):
             problems.append("esp32: timeout_ms >= 1 and max_retries >= 0 are required")
+        for name in ("floor_weight", "cabin_weight"):
+            if not 0.1 <= getattr(self.weighted, name) <= 1.0:
+                problems.append(f"allocator.{name}: must be from 0.1 to 1")
+        if self.weighted.load_price < 0:
+            problems.append("allocator.load_price: must be >= 0")
         for e in building.elevators:
             if e.capacity_persons(self.passenger_weight_kg) < 1:
                 problems.append(f"elevator {e.id}: max_weight_kg below one passenger")
@@ -221,6 +236,7 @@ class ConfigLoader:
         if (gen is None) == (data.get("requests_file") is None):
             raise ConfigError(f"{path}: give exactly one of requests_file and generator")
         esp = data["esp32"]
+        settings = {k: v for k, v in data["allocator"].items() if k != "method"}
         return RunConfig(
             path=path, simulation_config=data["simulation_config"],
             requests_file=data.get("requests_file"), generator=gen,
@@ -230,4 +246,4 @@ class ConfigLoader:
             link=LinkConfig(enabled=bool(esp["enabled"]), transport=esp["transport"],
                             timeout_ms=int(esp["timeout_ms"]), max_retries=int(esp["max_retries"]),
                             address=esp.get("address", "")),
-            output_dir=data["output_dir"])
+            output_dir=data["output_dir"], weighted=WeightedConfig(**settings))

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from app.elevator_sim.allocation import REGISTRY, LinkError
+from app.elevator_sim.allocation import BOARD_METHODS, REGISTRY, LinkError
 from app.elevator_sim.link import (MAX_LINE, AllocationService, LinkClient, LoopbackTransport,
                                    ProcessTransport, Transport, WifiTransport, encode)
 from app.elevator_sim.parity import HOST_BUILD, check_run, check_scenarios
@@ -330,5 +330,5 @@ def test_cpp_core_out_of_memory_on_too_many_cars():
 def test_cpp_core_parity_on_scenarios():
     """NFR-03 / ADR-5 on the PC: every decision of 2 seeds of each scenario, all methods."""
     ok, report = check_scenarios(str(B20_PATH.parent / "run.json"), ProcessTransport([str(HOST_BUILD)]),
-                                 [1, 2], REGISTRY.names())
+                                 [1, 2], BOARD_METHODS)
     assert ok, report
