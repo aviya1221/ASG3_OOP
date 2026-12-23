@@ -130,7 +130,9 @@ Runs the simulation inside a web page, without the PC application (`web/engine/`
 
 ### 2.11 Browser City View
 
-The web page around the engine (`web/`). It runs one engine and one live request generator per building, turns real time into simulated time, and draws the buildings as a street in 3D: transparent floors, every car at its position with its doors, waiting passengers in the colour of the car allocated to them, riders, and light that follows the hour of the day. The user turns and zooms the camera and clicks a building to focus on it. It only reads the state of §2.10; the drawing speed never changes an allocation or an event time. The control panel of the page is not built yet (S23).
+The web page around the engine (`web/`). It runs one engine and one live request generator per building, turns real time into simulated time, and draws the buildings as a street in 3D: transparent floors, every car at its position with its doors, waiting passengers in the colour of the car allocated to them, riders, and light that follows the hour of the day. The user turns and zooms the camera and clicks a building to focus on it. It only reads the state of §2.10; the drawing speed never changes an allocation or an event time.
+
+The page also has the control panel: number and size of the buildings, traffic, the two weights, the detour switch, the four presets, pause and speed, in English and Hebrew. A change of traffic, weights, switch or preset holds for later calls without a restart; a change of floors or cars restarts only that building. In compare mode, two to four copies of one building get the same passengers, each copy with its own settings, and the page shows live waiting times per copy. An overload sign appears when the queue keeps growing. The settings are kept in the page address; nothing is stored on a server.
 
 ## Interfaces
 
@@ -280,9 +282,10 @@ In PC-only mode the ESP32 is not needed. In HIL mode the same simulator runs, an
 | REQ-23 | §2.4 Allocator |
 | REQ-24 | §2.4 Allocator |
 | REQ-25 | §2.4 Allocator |
-| REQ-26 | §2.4 Allocator |
-| REQ-27 | §2.4 Allocator |
-| REQ-29 | §2.10 Browser Simulation Engine |
+| REQ-26 | §2.4 Allocator, §2.11 Browser City View |
+| REQ-27 | §2.4 Allocator, §2.11 Browser City View |
+| REQ-28 | §2.11 Browser City View |
+| REQ-29 | §2.10 Browser Simulation Engine, §2.11 Browser City View |
 | REQ-30 | §2.3 Simulation Engine |
 | REQ-31 | §2.3 Simulation Engine |
 | REQ-32 | §2.3 Simulation Engine |
@@ -648,19 +651,59 @@ classDiagram
     class World {
         +speed: float
         +paused: bool
+        +linked: bool
         +World(sims: list~BuildingSim~, options: speed, frameBudgetMs)
         +advance(wallS: float) float
     }
     class BuildingSim {
         +engine: WebSimulationEngine
         +traffic: LiveTraffic
-        +BuildingSim(config: SimulationJson, options: method, settings, seed, arrivalsPerMinute, profile)
+        +metrics: LiveMetrics
+        +overload: OverloadDetector
+        +BuildingSim(config: SimulationJson, options: method, settings, seed, arrivalsPerMinute, profile, traffic, title)
+        +setSettings(settings: Settings) None
         +advance(simS: float, deadline: float) None
         +pose(i: int) CarPose
         +counts() Counts
     }
+    class City {
+        +sims: list~BuildingSim~
+        +world: World
+        +City(state: PanelState, options: onSims)
+        +setBuildingCount(n: int) None
+        +setStructure(i: int, change: floors, cars) None
+        +setTraffic(i: int, change: traffic, rate) None
+        +setHour(hour: float) None
+        +setSettings(i: int, change: Settings) None
+        +startCompare(index: int, copies: list~Settings~) None
+        +setCopies(n: int) None
+        +stopCompare() None
+    }
+    class SharedTraffic {
+        +SharedTraffic(source: LiveTraffic, copies: int)
+        +reader(k: int) TrafficReader
+    }
+    class LiveMetrics {
+        +LiveMetrics(engine: WebSimulationEngine)
+        +step() None
+        +report() Figures
+    }
+    class OverloadDetector {
+        +on: bool
+        +step(timeS: float, people: int, cars: int) None
+    }
+    class Panel {
+        +Panel(city: City, options: lang, actions)
+        +setLanguage(lang: str) None
+        +rebuild() None
+        +focus(i: int) None
+        +refresh() None
+        +tick(hour: float, fps: float) None
+        +show(open: bool) None
+    }
     class CityScene {
         +CityScene(container: Element, options: onFocus)
+        +setInsets(insets: left, right, top, bottom) None
         +setBuildings(sims: list~BuildingSim~) None
         +focus(i: int, options: fly) None
         +render(frame: wallS, simS, hour) None
@@ -677,7 +720,13 @@ classDiagram
     }
     World "1" o-- "1..6" BuildingSim
     BuildingSim "1" *-- "1" WebSimulationEngine
-    BuildingSim "1" *-- "1" LiveTraffic
+    BuildingSim "1" --> "1" LiveTraffic : own, or shared in compare mode
+    BuildingSim "1" *-- "1" LiveMetrics
+    BuildingSim "1" *-- "1" OverloadDetector
+    City "1" *-- "1" World
+    City "1" *-- "0..1" SharedTraffic
+    SharedTraffic "1" --> "1" LiveTraffic
+    Panel "1" --> "1" City
     CityScene "1" *-- "1..6" Tower
     CityScene "1" *-- "1" Street
     Tower ..> BuildingSim : reads
@@ -762,14 +811,20 @@ Covers §2.10 Browser Simulation Engine. ES modules in `web/engine/`, without a 
 
 ### EDD-WebView
 
-Covers §2.11 Browser City View. `web/main.js` makes the objects and runs one loop per picture: `World.advance`, then `CityScene.render`.
+Covers §2.11 Browser City View. `web/main.js` makes the objects and runs one loop per picture: `World.advance`, `City.setHour`, then `CityScene.render`. The panel numbers are written four times per second.
 
 - **`World.advance(wallS)`** gives every building `wallS × speed` simulated seconds and returns that amount. A gap longer than 0.1 s counts as 0.1 s, so a hidden tab does not catch up in a burst. All buildings together get 12 ms per picture; what does not fit is dropped, so an overloaded building runs slower and the page stays usable.
 - **`BuildingSim.advance(simS)`** runs whole engine steps and keeps the rest for the next picture, so the picture rate changes no result. Each building has its own clock, so one building can be replaced while the others go on.
 - **`BuildingSim.pose(i)`** gives position and door opening between the last two steps. Without it a car would jump, because steps (0.1 s) and pictures do not line up. The picture is at most one step late.
 - **`CityScene.setBuildings(sims)`** keeps the tower of every `BuildingSim` it already shows and frees the graphics memory of the others. `focus(i)` flies to building `i`, or to the whole street for -1; dragging stops the flight.
 - **`Tower`** draws the floors, cars, doors and people of one building with `InstancedMesh`, one draw call per kind of part. Waiting passengers come from the `board` lists of the stops of each car and riders from its `passengers`. A figure belongs to the first request of a retry chain, so a passenger who presses again stays the same figure. Walking is decoration; pickup and arrival times come from the engine. At most 800 people per building are drawn; the counters include everyone.
-- **`Street`** draws everything else. `daylight(hour)` in `layout.js` gives the sky colours, the sun and how much night it is. The hour runs 60 times faster than the simulation and does not change the traffic.
+- **`Street`** draws everything else. `daylight(hour)` in `layout.js` gives the sky colours, the sun and how much night it is. The hour runs 60 times faster than the simulation. It changes the traffic only of a building set to "Full day".
+- **`City`** (`web/sim/city.js`) holds what the panel chose and applies it, without page code. `setTraffic` and `setSettings` act on the running engines (REQ-29), for one building or for all (-1). `setStructure` replaces the `BuildingSim` of the changed building only.
+- **`City.startCompare(index, copies)`** starts the copies at time 0 with one `SharedTraffic`, which hands every call to every copy. `World.linked` then advances all copies step by step together and drops late work for all of them alike, so their clocks stay equal. The street waits meanwhile and goes on after `stopCompare`.
+- **`LiveMetrics.report()`** gives the sums behind W, mean, floor wait, ride, maximum and the passengers carried the wrong way, always without weights. Passengers who have not arrived count with their time so far. If only arrivals counted, a copy that leaves people waiting would look better than it is.
+- **`OverloadDetector`** compares the mean number of people in the building over the last three periods of 100 s. The sign goes on when there are more than 10 people per car and both steps grew by more than 8 %, and off when the number falls below 80 % of its peak or below 8 people per car. It needs 5 simulated minutes, so a short rush does not raise it.
+- **`settings.js`** has the limits, the full-day table and the link: `parseLink(search)` turns any address into valid settings, `makeLink(state)` writes them. The full day is a rough model of an office day, not a measured one: morning rush 7:30 to 9:30, noon 12:00 to 14:00, evening rush 16:00 to 19:00, traffic between floors in between, and a tenth of the rate at night.
+- **`Panel`** (`web/ui/panel.js`) reads and writes the page elements; every text is in `web/ui/texts.js` in both languages.
 - Library: three.js 0.188 (MIT License), stored in `web/vendor/three/` and loaded through an import map; nothing comes from a CDN.
 
 ## Algorithms and Data Structures
