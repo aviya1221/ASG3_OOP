@@ -78,7 +78,7 @@ This document answers two questions: how the smart elevator allocation system is
 
 | Level | What it covers | How it runs | Test cases |
 |-------|----------------|-------------|------------|
-| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048 |
+| Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
 | System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047 |
 | Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
@@ -113,6 +113,7 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `Allocator` | Interface contract run on every implementation: returns an existing elevator ID that serves `src` and `dst`; same input gives the same output | TC-017 |
 | `BaselineAllocator` | Picks the car the baseline rule names on hand-built states (ties broken by the lowest ID) | TC-018 |
 | `ProposedAllocator` | `cost` equals the hand-computed value on a small state; `allocate` returns the car with the lowest cost, ties by the lowest ID | TC-018 |
+| `WeightedAllocator` | Score equals $\Delta W$ for equal weights without the price; normalized weights; price grows with the people in the building; no detour when the switch is off; `planner` returns the insertion that was scored | TC-049..TC-052 |
 | `AllocatorRegistry` | `names` lists the baseline and proposed methods; `get` returns a working instance; an unknown name is an error | TC-004, TC-018 |
 | `BuildingState` | `car` by ID; `to_message` gives the `alloc` fields and stays under 4,096 bytes for 20 floors and 4 cars | TC-039 |
 | `ElevatorState` | `to_message` gives `pos`, `dir`, `load`, `stops` for one car | TC-039 |
@@ -553,3 +554,31 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 
 - **Input data:** car at floor 4; stops at 7, 1 and 4 assigned one per row; door times 2 s and 2 s; boarding duration 1 s.
 - **Expected result:** each row ends in its expected state; no other transition occurs (for example, never MovingUp straight to MovingDown, and never moving with doors not `CLOSED`).
+
+### TC-049: Weighted score of a route
+- **Verifies:** REQ-25, REQ-26
+- **Preconditions:** `WeightedAllocator` on `B2`; hand-built car states.
+- **Steps:** 1. Normalize (0.5, 0.5), (1, 1) and (1, 0.4). 2. With equal weights, load price 0 and detours off, score the direction-rule route of 3 requests and compare with the `best_insertion` cost $\Delta W$. 3. With weights (1, 0.4), score a route with one pickup and one drop-off by hand. 4. Read the price for an empty building and for one with 5 people and 2 cars.
+- **Input data:** a car at floor 2 going up with 4 planned stops; requests 4 → 9, 5 → 1, 1 → 7.
+- **Expected result:** step 1: the first two pairs give (1, 1), the third sums to 2. Step 2: both values are equal within $10^{-9}$ s. Step 3: normalized floor weight × wait + normalized cabin weight × ride. Step 4: 0, then `load_price` × 5 / 2.
+
+### TC-050: Weights and settings of a run
+- **Verifies:** REQ-26, UC-02
+- **Preconditions:** `B2`; a run file with `allocator.method` = `weighted`.
+- **Steps:** 1. Run the same 60 requests with weights (0.5, 0.5) and (1, 1). 2. Run a file that sets all four settings. 3. Load files with a floor weight of 0, a cabin weight of 1.5, a negative load price and a detour switch that is not a boolean. 4. Load the file of step 2 with `esp32.enabled: true`.
+- **Input data:** 60 random requests over floors 0..9 (seed 3).
+- **Expected result:** step 1: identical events with identical times. Step 2: the method gets exactly the values of the file. Step 3: every file is rejected with a message naming the field. Step 4: rejected, because the firmware does not have the method.
+
+### TC-051: Detour switch
+- **Verifies:** REQ-27, UC-01, UC-07
+- **Preconditions:** `WeightedAllocator` on `B2`.
+- **Steps:** 1. Run 60 requests with each preset that forbids detours and count the passengers carried away from their target floor. 2. Offer one request to a car with a rider going the other way, with the switch on and off. 3. With the switch off, offer 4 requests to a car whose planned route already holds a detour.
+- **Input data:** presets Smooth ride and Classic; a car at floor 5 with a rider to floor 9.
+- **Expected result:** step 1: 0 passengers. Step 2: the detour is taken only with the switch on. Step 3: the planned stops keep their order, no rider gets a longer detour, and the new passenger rides straight to the target floor.
+
+### TC-052: Whole runs with the four presets
+- **Verifies:** REQ-21, REQ-27, REQ-35, UC-01
+- **Preconditions:** `B2` with a capacity of 2 persons per car.
+- **Steps:** 1. Run 60 requests with each preset. 2. Check the events with the output oracle and the load at every step.
+- **Input data:** 60 random requests, one every 3 s on average (seed 3).
+- **Expected result:** every passenger arrives, in the car first allocated; the load reaches 2 and never exceeds it; there are 0 retries, because the method only uses positions at which the new passenger has room for the whole ride.

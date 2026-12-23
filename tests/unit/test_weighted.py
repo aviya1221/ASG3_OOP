@@ -1,4 +1,4 @@
-"""The `weighted` method (doc 07 ADR-7): score, presets, detour switch (TC-048 to TC-051)."""
+"""The `weighted` method (doc 07 ADR-7): score, presets, detour switch (TC-049 to TC-052)."""
 import json
 import random
 from dataclasses import replace
@@ -41,14 +41,14 @@ def run(settings, requests, building=B2):
     return engine.run(requests), rec
 
 
-# --- score (TC-048) ---------------------------------------------------------------
+# --- score (TC-049) ---------------------------------------------------------------
 
-def test_tc048_weights_are_normalized_to_sum_2():
+def test_tc049_weights_are_normalized_to_sum_2():
     assert normalize(0.5, 0.5) == normalize(1, 1) == (1.0, 1.0)
     assert normalize(1, 0.4) == pytest.approx((2 / 1.4, 0.8 / 1.4))
 
 
-def test_tc048_equal_weights_without_price_score_a_route_like_delta_w():
+def test_tc049_equal_weights_without_price_score_a_route_like_delta_w():
     bi = REGISTRY.get("best_insertion", B2, 75.0)
     w = WeightedAllocator(B2, 75.0, WeightedConfig(0.5, 0.5, False, 0.0))
     spec, c = B2.spec("E1"), car(2.0, 2, 1, 1, (6, 1, 2, 1), (8, 1, 0, 2), (3, -1, 1, 0), (0, -1, 0, 1))
@@ -60,7 +60,7 @@ def test_tc048_equal_weights_without_price_score_a_route_like_delta_w():
         assert w.best(r, c, 0.0)[1] <= score + 1e-9        # the free search never does worse
 
 
-def test_tc048_unequal_weights_split_floor_wait_and_ride():
+def test_tc049_unequal_weights_split_floor_wait_and_ride():
     w = WeightedAllocator(B2, 75.0, WeightedConfig(1.0, 0.4))
     spec = B2.spec("E1")
     t_on = spec.travel_time(0, 3)
@@ -70,7 +70,7 @@ def test_tc048_unequal_weights_split_floor_wait_and_ride():
     assert w.route_score(spec, 0.0, stops, 0.0) == pytest.approx(pf * t_on + pc * (t_off - t_on))
 
 
-def test_tc048_price_grows_with_the_people_in_the_building():
+def test_tc049_price_grows_with_the_people_in_the_building():
     w = WeightedAllocator(B2, 75.0, WeightedConfig(load_price=0.25))
     empty = BuildingState(0.0, (car(0.0, 0, 0, 0), car(5.0, 5, 0, 0, eid="E2")))
     busy = BuildingState(0.0, (car(0.0, 0, 1, 2, (4, 1, 3, 2), (6, 1, 0, 3)), car(5.0, 5, 0, 0, eid="E2")))
@@ -78,15 +78,15 @@ def test_tc048_price_grows_with_the_people_in_the_building():
     assert w.price(busy) == pytest.approx(0.25 * 5 / 2)
 
 
-# --- weights in a run (TC-049) ----------------------------------------------------
+# --- weights in a run (TC-050) ----------------------------------------------------
 
-def test_tc049_half_half_and_one_one_give_identical_runs():
+def test_tc050_half_half_and_one_one_give_identical_runs():
     reqs = random_requests()
     a, b = (run(WeightedConfig(x, x), reqs)[1].events for x in (0.5, 1.0))
     assert event_rows(a) == event_rows(b) and [e.time_s for e in a] == [e.time_s for e in b]
 
 
-def test_tc049_run_file_settings_reach_the_method(tmp_path):
+def test_tc050_run_file_settings_reach_the_method(tmp_path):
     data = json.loads((REPO / "config" / "run.json").read_text())
     data["simulation_config"] = str(B2_PATH)
     data["generator"]["end_s"] = 60
@@ -116,15 +116,15 @@ def test_defaults_are_the_balanced_preset():
     assert any("floor_weight" in p for p in bad.validate(B2, REGISTRY.names()))
 
 
-# --- detour switch (TC-050) -------------------------------------------------------
+# --- detour switch (TC-051) -------------------------------------------------------
 
 @pytest.mark.parametrize("name", [n for n, s in PRESETS.items() if not s.allow_detour])
-def test_tc050_no_detours_means_no_wrong_way_rider(name):
+def test_tc051_no_detours_means_no_wrong_way_rider(name):
     result, _ = run(PRESETS[name], random_requests(gap_s=4.0))
     assert wrong_way(result) == 0
 
 
-def test_tc050_a_detour_is_taken_only_when_allowed():
+def test_tc051_a_detour_is_taken_only_when_allowed():
     # three waiting at 4 for the lobby, one rider from 5 going up to 9; the car is at 5
     c = car(5.0, 5, 1, 1, (9, 1, 0, 1), (4, -1, 3, 0), (0, -1, 0, 3))
     r = Request("R", 0.0, 4, 3)
@@ -134,7 +134,7 @@ def test_tc050_a_detour_is_taken_only_when_allowed():
     assert wrong_way_floors(c, routes[0]) > 0 and wrong_way_floors(c, routes[1]) == 0
 
 
-def test_tc050_switching_detours_off_keeps_a_planned_detour():
+def test_tc051_switching_detours_off_keeps_a_planned_detour():
     # planned with detours on: the rider to 9 first goes down to 3 (UC-07, 3a)
     c = car(5.0, 5, -1, 1, (3, -1, 1, 0), (1, -1, 0, 1), (9, 1, 0, 1))
     rule = WeightedAllocator(B2, 75.0, PRESETS["classic"])
@@ -148,10 +148,10 @@ def test_tc050_switching_detours_off_keeps_a_planned_detour():
         assert ride == sorted(ride, reverse=dst < src)                  # the new passenger rides straight
 
 
-# --- whole runs (TC-051) ----------------------------------------------------------
+# --- whole runs (TC-052) ----------------------------------------------------------
 
 @pytest.mark.parametrize("name", PRESETS)
-def test_tc051_everyone_arrives_in_the_allocated_car(name):
+def test_tc052_everyone_arrives_in_the_allocated_car(name):
     small, reqs = with_spec(B2, max_persons=2), random_requests(gap_s=3.0)
     alloc = REGISTRY.get("weighted", small, 75.0, PRESETS[name])
     engine = SimulationEngine(small, run_config(method="weighted"), AllocationGateway(alloc, small),
@@ -166,7 +166,7 @@ def test_tc051_everyone_arrives_in_the_allocated_car(name):
     assert probe.max_load == 2 and probe.violations == [] and result.retries == []
 
 
-def test_tc051_the_car_drives_the_order_that_was_scored():
+def test_tc052_the_car_drives_the_order_that_was_scored():
     alloc = WeightedAllocator(B2, 75.0)
     s = BuildingState(0.0, (car(2.0, 2, 1, 1, (6, 1, 0, 1)), car(5.0, 5, 0, 0, eid="E2")))
     r = Request("R", 0.0, 3, 8)

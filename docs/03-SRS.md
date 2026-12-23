@@ -265,7 +265,7 @@ See [04-use-cases.md](04-use-cases.md).
 
 ### Traceability Matrix
 
-Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md). REQ-09, REQ-26 to REQ-29 and NFR-10 were added in S19 and are not built yet: "Not yet tested" names the card that builds and tests them.
+Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 105 passed, 10 skipped): "Passed (S10)" means every listed test case is automated and passes; board and 3D-view cases are marked with the card that runs them. Updated in S11b (`pytest`, 144 passed, 5 skipped: the board and 3D-view cases, run by hand): the ESP32 link rows; board results in [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md). REQ-26 and REQ-27 were built and tested in Python in S20. REQ-09, REQ-28, REQ-29 and NFR-10 were added in S19 and are not built yet: "Not yet tested" names the card that builds and tests them.
 
 | Requirement | Use case | Design | Test cases | Status |
 |-------------|----------|--------|------------|--------|
@@ -288,13 +288,13 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-17 | UC-01 | SDD §2.3 | TC-013 | Passed (S10) |
 | REQ-18 | UC-01 | SDD §2.7 | TC-013 | Passed (S10) |
 | REQ-20 | UC-01 | SDD §2.5 | TC-014 | Passed (S10) |
-| REQ-21 | UC-01 | SDD §2.5 | TC-015 | Passed (S10) |
+| REQ-21 | UC-01 | SDD §2.5 | TC-015, TC-052 | Passed (S10) |
 | REQ-22 | UC-01 | SDD §2.4 | TC-016 | Passed (S10) |
 | REQ-23 | UC-01 | SDD §2.4 | TC-017 | Passed (S10) |
 | REQ-24 | UC-04 | SDD §2.4 | TC-018 | Passed (S10) |
-| REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019 | Passed (S10) |
-| REQ-26 | UC-02, UC-07 | Planned (S20) | — | Not yet tested (S20) |
-| REQ-27 | UC-01, UC-02, UC-07 | Planned (S20) | — | Not yet tested (S20) |
+| REQ-25 | UC-04 | SDD §2.4 | TC-018, TC-019, TC-049 | Passed (S10) |
+| REQ-26 | UC-02, UC-07 | SDD §2.4 | TC-049, TC-050 | Passed (S20) in Python; browser in S23 |
+| REQ-27 | UC-01, UC-02, UC-07 | SDD §2.4 | TC-051, TC-052 | Passed (S20) in Python; browser in S23 |
 | REQ-28 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
 | REQ-29 | UC-07 | Planned (S23) | — | Not yet tested (S23) |
 | REQ-30 | UC-02 | SDD §2.3 | TC-020 | Passed (S10) |

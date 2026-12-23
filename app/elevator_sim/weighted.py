@@ -28,8 +28,8 @@ from .state import BuildingState, ElevatorState
 # Named settings of doc 07 ADR-7: (floor_weight, cabin_weight, allow_detour)
 PRESETS = {
     "balanced": WeightedConfig(0.5, 0.5, True),
-    "clear_lobby": WeightedConfig(1.0, 0.4, True),
-    "smooth_ride": WeightedConfig(0.4, 1.0, False),
+    "clear_lobby": WeightedConfig(1.0, 0.6, True),
+    "smooth_ride": WeightedConfig(0.6, 1.0, False),
     "classic": WeightedConfig(0.5, 0.5, False),
 }
 
