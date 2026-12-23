@@ -109,7 +109,7 @@ A 3D page runs the same method in the browser, with live controls and a compare 
 
 ## Plan vs. Actual
 
-The first seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria; D-8 was added on 2026-12-23. The steps before submission that are still open are listed at the end of this section.
+The first seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance criteria, and so does D-8, which was added on 2026-12-23. The steps before submission that are still open are listed at the end of this section.
 
 ### Deliverables
 
@@ -122,7 +122,7 @@ The first seven deliverables in the [Scope of Work](02-SoW.md) meet their accept
 | D-5 | Simulator, 3D view, output log | Met | Nothing |
 | D-6 | ESP32 firmware and link | Met | WiFi only; BLE was not built, since the brief asks for one of the two |
 | D-7 | Tests, demo, conclusion | Met | The rehearsal ran the ESP32 step with the firmware's allocation code on the PC; the board passed the same step the next day |
-| D-8 | Browser simulator | Partly met: controls, equal results and drawing speed are checked; the public page is not yet checked on a phone | Not in the original plan: added after the client's clarification of the goal |
+| D-8 | Browser simulator | Met | Not in the original plan: added after the client's clarification of the goal. On a phone it was tried by hand; the frame rate there was not measured |
 
 Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires the proposed method to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
 
@@ -155,7 +155,6 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
 
-- The public page of the browser simulator has not been tried on a real phone.
 - The backup video of the 3D view is not recorded.
 - The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
 

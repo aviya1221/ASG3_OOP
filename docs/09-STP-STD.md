@@ -82,7 +82,7 @@ This document answers two questions: how the smart elevator allocation system is
 |-------|----------------|-------------|------------|
 | Unit | One class at a time (every class of the [06-design.md](06-design.md) class diagrams), with fakes for its neighbours | `pytest` on the PC, no board | Unit tests per class (below), TC-001..TC-005, TC-007..TC-011, TC-017, TC-018, TC-020..TC-024, TC-028..TC-032, TC-034, TC-048..TC-052; `node --test` for TC-054, TC-055, TC-057, TC-058 |
 | Integration | Engine + gateway + allocator + output writer + metrics in one process; the link client with `LoopbackTransport` and the PC copy of `AllocationService` | `pytest` on the PC, no board | TC-006, TC-012..TC-016, TC-025..TC-027, TC-033, TC-039, TC-041..TC-044 |
-| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053, TC-056, TC-059 |
+| System | Whole scenarios from the simulation JSON and run file to the output CSV and run summary; the method comparison; performance | Command-line runs on the development laptop | TC-019, TC-035..TC-038, TC-046, TC-047, TC-053, TC-056, TC-059, TC-060 |
 | Hardware in the loop | The real ESP32 over WiFi, against the PC-only run of the same scenario | Laptop + ESP32 board | TC-040, TC-045, and TC-044 repeated on the board |
 
 The elevator state machine of [06-design.md](06-design.md) (Error Handling and Edge Cases) is tested transition by transition in TC-048.
@@ -182,7 +182,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 - HIL tests: the integration tests with `LoopbackTransport` pass; the firmware is flashed and answers `hello` with `ready`.
 
 **Exit criteria (testing is done when)**
-- Every test case TC-001..TC-059 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
+- Every test case TC-001..TC-060 has been run and passes, or a failure is recorded with its reason in [11-conclusion.md](11-conclusion.md).
 - Every `REQ` and `NFR` of [03-SRS.md](03-SRS.md) is verified by at least one passing test case (no Gap in the traceability matrix).
 - All Must requirements pass. A failing Should or Could requirement is allowed only when it is recorded with its reason.
 - Line coverage of the PC package is at least 80% (`pytest-cov`). The 3D rendering layer (drawing code under `View3D`) is excluded from the measurement (`omit` in `.coveragerc`) and is verified by TC-037 and TC-038 instead.
@@ -204,6 +204,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 | S21 | Browser engine tests (TC-053, TC-054) |
 | S22 | City view tests (TC-055, TC-056) |
 | S23 | Control panel and compare mode tests (TC-057..TC-059) |
+| S24 | Public page test (TC-060) |
 | S13 | Results and any failed or skipped tests reported in the conclusion |
 
 **Roles**
@@ -660,3 +661,11 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Input data:** the default street; `?b=14_2_noon_40_0.5_0.5_1&speed=32`; 4 copies of 20 floors × 4 cars and of 60 floors × 8 cars.
 - **Expected result:** no error in the browser console; only a change of floors or cars restarts a building, and the camera stays on it; pause stops the clock; the table names the preset of each copy; step 3 gives the same settings; step 4 leaves no graphics memory behind; step 5 shows the overload sign; step 6: no control covers another; step 7: at least 30 frames per second; step 8: only that building restarts, 999 becomes 60, the empty value is put back, and the folded card is one line.
 - **Result (S23):** passed in headless Chrome 158; 60.0 frames per second in both compare scenes, slowest frame 19.2 ms. Headless Chrome blocks the clipboard, so "Copy a link" was seen only with its fallback text. A real phone was not tested. Step 8 was added after the user's review and passed in the same browser.
+
+### TC-060: The public page
+- **Verifies:** REQ-09, UC-07
+- **Preconditions:** the workflow `.github/workflows/pages.yml` has finished on `main`; internet access; a computer and a phone.
+- **Steps:** 1. Compare the published `index.html`, `main.js`, `ui/panel.js` and `style.css` with the commit. 2. Open the page on a computer, change the weights and the detour switch while it runs, and measure the frame rate. 3. Open the compare link of the demo script. 4. Open the page on a phone and use it.
+- **Input data:** <https://aviya1221.github.io/ASG3_OOP/>; the link of step 7:30 in [10-demo-plan.md](10-demo-plan.md).
+- **Expected result:** step 1: the same content. Step 2: no error in the browser console, no building restarts, at least 30 frames per second. Step 3: two copies, with one column each in the table. Step 4: the page opens and can be used.
+- **Result (S24, 2026-12-23):** passed. Steps 1 to 3 at commit `fcdfa12` in headless Chrome: 60.0 frames per second with the default street. Step 4 by hand on a team member's phone: works; the frame rate there was not measured.

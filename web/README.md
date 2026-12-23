@@ -155,7 +155,7 @@ Compare mode, measured in the same way with the control panel open (S23):
 | 4 copies × 20 floors × 4 cars, 20 calls per minute, speed 16 | 60.0 | 17.1 ms | 2.3 ms |
 | 4 copies × 60 floors × 8 cars, 60 calls per minute, speed 4 | 60.0 | 19.2 ms | 4.4 ms |
 
-60 is the most the browser draws on this screen. The first 3 seconds, when the page loads, are not counted. A real phone has not been measured. To read the current rate in the browser console: `elevatorCity.meter.report()`.
+60 is the most the browser draws on this screen. The first 3 seconds, when the page loads, are not counted. The page works on a phone, but the frame rate there has not been measured. To read the current rate in the browser console: `elevatorCity.meter.report()`.
 
 ## License of three.js
 
