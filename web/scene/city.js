@@ -15,6 +15,7 @@ export class CityScene {
     this.onFocus = onFocus;
     this.focused = -1;
     this.towers = [];
+    this.insets = { left: 0, right: 0, top: 0, bottom: 0 };
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -25,6 +26,14 @@ export class CityScene {
     this.controls.addEventListener('start', () => { this._flight = null; });
     this._watchClicks(this.renderer.domElement);
     new ResizeObserver(() => this._resize()).observe(container);
+    this._resize();
+  }
+
+  /** Pixels at the edges that cards cover: the picture is centred in the rest. */
+  setInsets({ left = 0, right = 0, top = 0, bottom = 0 }) {
+    const now = this.insets;
+    if (now.left === left && now.right === right && now.top === top && now.bottom === bottom) return;
+    this.insets = { left, right, top, bottom };
     this._resize();
   }
 
@@ -51,11 +60,13 @@ export class CityScene {
   /** Move the camera to building i, or to the whole street (-1). */
   focus(i, { fly = true } = {}) {
     this.focused = i;
-    const tower = this.towers[i], { fov, aspect } = this.camera;
-    const h = tower ? tower.height : Math.max(...this.towers.map((t) => t.height));
+    const tower = this.towers[i], { fov, view } = this.camera, { left, right, top, bottom } = this.insets;
+    const free = [view.fullWidth - left - right, view.fullHeight - top - bottom];
+    const h = (tower ? tower.height : Math.max(...this.towers.map((t) => t.height)))
+      + (this.towers.some((t) => t.sim.title) ? 5 : 0);
     const w = tower ? tower.width + 8 : this.total + 6;
     const target = new THREE.Vector3(tower ? tower.group.position.x : 0, h * 0.5, 1);
-    const distance = fitDistance(w, h + 6, fov, aspect) + FRONT_Z;
+    const distance = fitDistance(w, h + 6, fov, free[0] / free[1]) * view.fullHeight / free[1] + FRONT_Z;
     const yaw = tower ? 0.42 : 0.3, pitch = tower ? 0.13 : 0.16;
     const position = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance).add(target);
@@ -108,8 +119,9 @@ export class CityScene {
   _resize() {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h);
+    const { left, right, top, bottom } = this.insets;
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.camera.setViewOffset(w, h, (right - left) / 2, (bottom - top) / 2, w, h);
     if (this.towers.length) this.focus(this.focused, { fly: false });
   }
 }
