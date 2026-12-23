@@ -71,13 +71,13 @@ The symbols below map to fields of the class contract's simulation config and of
 | $f^0_e$ | Floor of car $e$ at time 0 | floor | `initial_floor` |
 | $\Delta t$ | Simulation time step | s | run file `simulation.time_step_s` |
 
-**Operating settings** (chosen per run; the run-file fields are added together with the method that uses them)
+**Operating settings** (chosen per run; used by the method `weighted`)
 
 | Symbol | Meaning | Range | Run-file field |
 |--------|---------|-------|----------------|
-| $P_{floor}$ | Weight of one second of waiting at the floor (REQ-26) | 0.1 to 1 | `floor_weight` (planned) |
-| $P_{cabin}$ | Weight of one second in the car (REQ-26) | 0.1 to 1 | `cabin_weight` (planned) |
-| $\mathit{detour}$ | Whether constraint 7 (direction rule) is switched off (REQ-27) | on / off | `allow_detour` (planned) |
+| $P_{floor}$ | Weight of one second of waiting at the floor (REQ-26) | 0.1 to 1 | `allocator.floor_weight` |
+| $P_{cabin}$ | Weight of one second in the car (REQ-26) | 0.1 to 1 | `allocator.cabin_weight` |
+| $\mathit{detour}$ | Whether constraint 7 (direction rule) is switched off (REQ-27) | on / off | `allocator.allow_detour` |
 
 **Requests** (from the request list, REQ-10)
 

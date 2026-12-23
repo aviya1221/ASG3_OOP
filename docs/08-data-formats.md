@@ -117,7 +117,11 @@ The simulation config is the contract's `SimulationConfig`. It is sent once, bef
 | `generator` | object | — | see below | one of the two | see below | Generate the request list instead |
 | `simulation.time_step_s` | number | s | > 0 | yes | 0.1 | Simulation step $\Delta t$ |
 | `simulation.passenger_weight_kg` | number | kg | > 0 | yes | 75 | Assumed weight of one passenger, compared against `max_weight_kg` (the contract gives passengers no weight) |
-| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `best_insertion` | Allocation method of this run: `nearest_car`, `eta` or `best_insertion` |
+| `allocator.method` | string | — | a method name from [07-allocation-method.md](07-allocation-method.md) | yes | `best_insertion` | Allocation method of this run: `nearest_car`, `eta`, `best_insertion` or `weighted` (`weighted` runs on the PC only: with `esp32.enabled: true` the file is rejected) |
+| `allocator.floor_weight` | number | — | 0.1 to 1 | no | 0.5 | $P_{floor}$: weight of one second of waiting at the floor (REQ-26) |
+| `allocator.cabin_weight` | number | — | 0.1 to 1 | no | 0.5 | $P_{cabin}$: weight of one second in the car (REQ-26). Only the ratio of the two weights matters |
+| `allocator.allow_detour` | boolean | — | — | no | true | Detour switch (REQ-27). `false`: the direction rule applies and no passenger is carried away from the target floor |
+| `allocator.load_price` | number | cars / person | ≥ 0 | no | 0.25 | Price of a car's route time: $\mu$ = `load_price` × people in the system / cars ([07-allocation-method.md](07-allocation-method.md), `weighted`) |
 | `esp32.enabled` | boolean | — | — | yes | `false` | Run the allocation on the ESP32 (hardware in the loop) |
 | `esp32.transport` | enum | — | `wifi`, `ble`, `loopback` | yes | `wifi` | Link to the ESP32. `wifi` is built (S11); `ble` is refused; `loopback` runs the PC copy of the firmware (tests, no board) |
 | `esp32.address` | string | — | `host:port` | no | `192.168.4.1:3333` | WiFi address of the board (its own access point by default, [firmware/README.md](../firmware/README.md)) |
