@@ -32,17 +32,18 @@ About 10 minutes. All commands run from the repository root with the project `.v
 | 0:00 | Problem and objective in one slide: minimize the total waiting time W, from the call until the passenger reaches the target floor (`docs/05-optimization-problem.md`). | UC-01 (goal of the passenger) |
 | 1:00 | Small example: `python -m app.elevator_sim config/run-example-small.json --name demo-small`. Open `results/demo-small.output.csv`: one `ASSIGN` line per request with its elevator ID, then `PICKUP` / `DROPOFF` lines per stop. Expected: 3 passengers, W = 51.0 s, file identical to the doc 08 example. | UC-01 main flow; UC-02 steps 1 to 8 (output file, To Do 10) |
 | 2:30 | 3D view of the default scenario (20 floors, mixed traffic, 10 calls per minute, 1 hour): `python -m app.elevator_sim config/run.json --view --speed 60`. Point at the cars moving, the doors opening at stops and the waiting passengers coloured by their allocated car. Press Space to pause, drag to turn the building. | UC-06 steps 1 to 4; UC-02; NFR-07 (≥ 20 redraws per second) |
-| 4:00 | The run ends after 1 to 1.5 minutes; the console prints `best_insertion: 627 passengers, 0 retries, W = 23991.82 s, mean 38.26 s`. The output is the same as a run without the view. | UC-06 postcondition; UC-02 step 8 |
+| 4:00 | The run ends after 1 to 1.5 minutes; the console prints `weighted: 627 passengers, 0 retries, W = 22547.47 s, mean 35.96 s`. The output is the same as a run without the view. | UC-06 postcondition; UC-02 step 8 |
 | 4:30 | Request list from the JSON: show `data/requests/run.csv` (header `request_id,time_s,src,dst`, 627 rows). The same seed always gives the same list. | UC-03; NFR-01 |
-| 5:00 | Baseline on the same requests: `python -m app.elevator_sim config/run.json --method nearest_car --name demo-nearest`. Expected: W = 26177.83 s, mean 41.75 s, max 147.93 s, against 23991.82 s / 38.26 s / 101.87 s for `best_insertion` (−8.4 % W, −31 % max). | UC-04 main flow |
-| 6:00 | Comparison table over all scenarios, loads and 10 seeds: `results/evaluation/comparison.md` (prepared; 240 runs take about 4 minutes). `best_insertion` has the lowest mean W in all 8 cells. Then `results/evaluation/optimality-gap.md`: mean gap to the exhaustive optimum W* is 7.7 % for `best_insertion`, 12.7 % for `nearest_car`, 14.1 % for `eta`. | UC-04 postcondition; NFR-09 |
-| 7:30 | Allocation on the ESP32 (hardware in the loop): `python -m app.elevator_sim.parity config/run-hil.json`. Expected: `ASSIGN rows with the same elevator: 627 / 627`, output CSVs byte-identical, `Result: PASS (TC-040)`. Without the board, the same command with `--transport process` uses the PC build of the same C++ firmware core. | UC-05 main flow; NFR-03 |
+| 5:00 | Baseline on the same requests: `python -m app.elevator_sim config/run.json --method nearest_car --name demo-nearest`. Expected: W = 26177.83 s, mean 41.75 s, max 147.93 s, against 22547.47 s / 35.96 s / 105.23 s for `weighted` (−13.9 % W, −29 % max). | UC-04 main flow |
+| 6:00 | Comparison table over all scenarios, loads and 10 seeds: `results/evaluation/comparison.md` (prepared; 320 runs take about 4 minutes with `--jobs 6`). `weighted` has a lower mean W than both baselines in all 8 cells, and the lowest W of all four methods in 7; in light up-peak `best_insertion` is 1.3 % lower. Then `results/evaluation/optimality-gap.md`: mean gap to W*, the best fixed assignment, is 4.7 % for `weighted`, 7.7 % for `best_insertion`, 12.7 % for `nearest_car`, 14.1 % for `eta`. | UC-04 postcondition; NFR-09 |
+| 7:30 | Allocation on the ESP32 (hardware in the loop): `python -m app.elevator_sim.parity config/run-hil.json`. The board runs `best_insertion`, so the PC run of this step uses it too. Expected: `ASSIGN rows with the same elevator: 627 / 627`, output CSVs byte-identical, `Result: PASS (TC-040)`. Without the board, the same command with `--transport process` uses the PC build of the same C++ firmware core. | UC-05 main flow; NFR-03 |
 | 8:30 | Error case: a simulation JSON with `"floors": "ten"`. Expected: `error: ...: building/floors: 'ten' is not valid under any of the given schemas`, exit code 2, no output file. Also `--method magic` → `unknown method 'magic'`. | UC-02 alternative flow 2a |
 | 9:00 | Questions; Known Issues said up front. | |
 
 ## Release
 
 - Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again. So far only `app/elevator_sim/parity.py` (step 7:30) and `firmware/README.md` changed; step 7:30 was run again on 2026-12-21 with `--transport process`: 627 / 627, PASS.
+- **Rehearse again before the demo:** on 2026-12-23 the default method of `config/run.json` changed to `weighted`. The expected values in the script are updated from runs of the new code; the full script, including the 3D view, has not been rehearsed with it.
 - Python 3.13.15 with `requirements.txt`; the 3D view uses only `tkinter` (no extra install).
 - ESP32 step: firmware 0.1.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
 
@@ -51,15 +52,15 @@ About 10 minutes. All commands run from the repository root with the project `.v
 | Input | File | Expected result |
 |-------|------|-----------------|
 | Small example (2 cars, 3 requests) | `config/run-example-small.json`, `data/requests/example-small.csv` | `nearest_car`: W = 51.0 s, mean 17.0 s, max 22.0 s; output = `results/example-small.output.csv` |
-| Default scenario (mixed, 10/min, 1 h, seed of `config/simulation.json`) | `config/run.json`, `config/simulation.json` | 627 passengers, 0 retries. W: `best_insertion` 23991.82 s, `eta` 23862.44 s, `nearest_car` 26177.83 s |
+| Default scenario (mixed, 10/min, 1 h, seed of `config/simulation.json`) | `config/run.json`, `config/simulation.json` | 627 passengers, 0 retries. W: `weighted` 22547.47 s, `best_insertion` 23991.82 s, `eta` 23862.44 s, `nearest_car` 26177.83 s |
 | Hardware in the loop | `config/run-hil.json` | 627 / 627 same allocations, byte-identical CSV, TC-040 PASS |
-| Evaluation (prepared) | `results/evaluation/comparison.md`, `runs.json` | `best_insertion` lowest mean W in all 8 scenario × load cells |
-| Optimality gap (prepared) | `results/evaluation/optimality-gap.md` | gap to W*: 7.7 % / 12.7 % / 14.1 % (mean, seeds 1..10) |
+| Evaluation (prepared) | `results/evaluation/comparison.md`, `runs.json` | `weighted` below both baselines in all 8 scenario × load cells |
+| Optimality gap (prepared) | `results/evaluation/optimality-gap.md` | gap to W* of `weighted` / `best_insertion` / `nearest_car` / `eta`: 4.7 % / 7.7 % / 12.7 % / 14.1 % (mean, seeds 1..10) |
 | Error case | a copy of `config/simulation.json` with `"floors": "ten"`, and a run file that points to it (kept outside the repository) | schema error naming `building/floors`, exit code 2 |
 
 ## Rehearsals
 
-**Rehearsal 1 (2026-12-20, code at `fa4129b`, Windows 11, laptop, no board):** full script, every command run.
+**Rehearsal 1 (2026-12-20, code at `fa4129b`, Windows 11, laptop, no board):** full script, every command run. The default method was then `best_insertion`.
 
 | Step | Result | Notes |
 |------|--------|-------|
@@ -82,7 +83,7 @@ Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) 
 ## Known Issues
 
 - The on-board ESP32 run passed in S11b through a home WiFi router (station mode, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)). The board is left flashed for that network, so it must be flashed again for the demo room, and the access point mode has not been run on the board yet: rehearse this step with the demo network, with the backup above ready.
-- On the default scenario seed alone, `eta` has a slightly lower W (23862 s) than `best_insertion` (23992 s); `best_insertion` wins on the mean over 10 seeds in every cell and has the lowest maximum wait. Say this when showing step 5:00.
-- `best_insertion` is not optimal: it reaches W* on 1 of 10 seeds of the optimality-gap study, and `nearest_car` is lower on seeds 5, 6, 7.
+- On the default scenario seed, `weighted` has the lowest W of the four methods, but its maximum wait (105.23 s) is slightly above that of `best_insertion` (101.87 s). Some passengers ride away from their target floor for a while. Say this when showing step 5:00.
+- `weighted` is not optimal: in the optimality-gap study it is up to 14.9 % above W*, and one of the baselines is lower on seeds 3, 4, 6 and 7. On seed 2 it is below W*, because W* covers only fixed assignments with the direction rule.
 - Closing the 3D window during a run stops the run (UC-06 alternative flow 3a: the output is written up to that moment, exit code 1). Do not close the window during the demo until the run has ended.
 - The 3D view (TC-037, TC-038) is checked by hand only; it does not run in headless CI.

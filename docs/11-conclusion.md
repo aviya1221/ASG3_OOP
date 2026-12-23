@@ -25,34 +25,37 @@ deliverables D-1..D-7) vs. Actual, and give a concise retrospective.
 
 ## Results Summary
 
-The proposed allocation method, `best_insertion`, had a lower total waiting time than both baselines (`nearest_car` and `eta`) in all 8 traffic conditions we tested. The same method runs on the ESP32 and chose the same elevator as the PC for every request. Waiting time is measured from the call until the passenger reaches the destination floor.
+The proposed allocation method, `weighted` with equal weights, had a lower total waiting time than both baselines (`nearest_car` and `eta`) in all 8 traffic conditions we tested. It extends our first method, `best_insertion`, and lowers its total by 5.3 % at 10 calls/min and 7.2 % at 20 calls/min. The ESP32 still runs `best_insertion`, and there it chose the same elevator as the PC for every request. Waiting time is measured from the call until the passenger reaches the destination floor.
 
 ### Waiting time
 
-The comparison is 240 runs on one building with 20 floors and 4 elevators: 4 traffic scenarios × 2 loads × 10 random seeds × 3 methods. For each seed, all methods received the same request list, about 600 requests at 10 calls/min and 1,200 at 20 calls/min. Values are averages over the 10 seeds, in seconds per passenger; "Max" is the longest wait in a run.
+The comparison is 320 runs on one building with 20 floors and 4 elevators: 4 traffic scenarios × 2 loads × 10 random seeds × 4 methods. For each seed, all methods received the same request list, about 600 requests at 10 calls/min and 1,200 at 20 calls/min. Values are averages over the 10 seeds, in seconds per passenger; "Max" is the longest wait in a run. The last three columns are the change of the total of `weighted` against each other method.
 
-| Scenario | Calls/min | Mean `nearest_car` | Mean `eta` | Mean `best_insertion` | Max `nearest_car` | Max `best_insertion` | Total vs `nearest_car` | Total vs `eta` |
-|----------|----------:|-----:|-----:|-----:|----:|----:|--------:|--------:|
-| Up-peak | 10 | 51.4 | 45.5 | 37.6 | 148 | 96 | −26.8 % | −17.4 % |
-| Up-peak | 20 | 81.1 | 79.4 | 65.9 | 220 | 178 | −18.8 % | −17.1 % |
-| Mixed | 10 | 38.4 | 36.8 | 36.0 | 138 | 100 | −6.1 % | −2.1 % |
-| Mixed | 20 | 76.5 | 79.2 | 68.2 | 324 | 193 | −10.9 % | −14.0 % |
-| Down-peak | 10 | 43.1 | 41.2 | 39.0 | 142 | 104 | −9.6 % | −5.3 % |
-| Down-peak | 20 | 74.3 | 78.8 | 65.0 | 400 | 176 | −12.5 % | −17.5 % |
-| Inter-floor | 10 | 41.9 | 41.1 | 39.8 | 180 | 123 | −5.1 % | −3.1 % |
-| Inter-floor | 20 | 93.5 | 121.7 | 89.3 | 371 | 280 | −4.4 % | −26.6 % |
+| Scenario | Calls/min | Mean `nearest_car` | Mean `eta` | Mean `best_insertion` | Mean `weighted` | Max `nearest_car` | Max `weighted` | Total vs `nearest_car` | Total vs `eta` | Total vs `best_insertion` |
+|----------|----------:|-----:|-----:|-----:|-----:|----:|----:|--------:|--------:|--------:|
+| Up-peak | 10 | 51.4 | 45.5 | 37.6 | 38.1 | 148 | 90 | −25.9 % | −16.3 % | +1.3 % |
+| Up-peak | 20 | 81.1 | 79.4 | 65.9 | 62.9 | 220 | 153 | −22.4 % | −20.8 % | −4.5 % |
+| Mixed | 10 | 38.4 | 36.8 | 36.0 | 33.6 | 138 | 91 | −12.5 % | −8.7 % | −6.7 % |
+| Mixed | 20 | 76.5 | 79.2 | 68.2 | 63.3 | 324 | 180 | −17.2 % | −20.1 % | −7.1 % |
+| Down-peak | 10 | 43.1 | 41.2 | 39.0 | 36.3 | 142 | 97 | −15.9 % | −11.9 % | −6.9 % |
+| Down-peak | 20 | 74.3 | 78.8 | 65.0 | 59.2 | 400 | 161 | −20.4 % | −24.9 % | −9.0 % |
+| Inter-floor | 10 | 41.9 | 41.1 | 39.8 | 36.5 | 180 | 116 | −13.1 % | −11.2 % | −8.4 % |
+| Inter-floor | 20 | 93.5 | 121.7 | 89.3 | 82.3 | 371 | 255 | −11.9 % | −32.4 % | −7.9 % |
 
 The total waiting times and the other metrics are in [comparison.md](../results/evaluation/comparison.md).
 
-- **Where the gain comes from.** Compared with `nearest_car`, passengers wait 5 to 27 % longer at the floor but ride 18 to 40 % less, because the method avoids adding stops that delay people already in the car.
-- **What it costs.** The cars travel 19 to 88 % more floors than with `nearest_car`. Energy is outside the scope, so the method does not try to limit this.
-- **Where the gain is small.** In mixed traffic at 10 calls/min it beat `eta` on only 6 of 10 seeds, and on the demo run (seed 42) `eta` is slightly lower: 23,862 s against 23,992 s in total. Against `nearest_car`, it was lower in 79 of the 80 paired runs.
-- **Distance from the lowest possible total.** For 10 small cases (10 requests, 3 elevators) we simulated all 59,049 possible assignments. `best_insertion` was on average 7.7 % above the lowest total (worst case 14.9 %), `nearest_car` 12.7 % and `eta` 14.1 %. In 5 of the 10 cases one of the baselines did better than `best_insertion`. The search knows all requests in advance and an online method does not, so part of this gap cannot be closed. Details: [optimality-gap.md](../results/evaluation/optimality-gap.md).
+- **Where the gain comes from.** Compared with `best_insertion`, the method adds a price for making a car's route longer, which grows with the number of people in the building. This gives most of the gain: 4.0 % and 6.2 % without detours. Allowing a car to carry a passenger away from the target floor for a while adds about 1 percentage point.
+- **What it costs.** About 4 % of the passengers at 10 calls/min and 11 % at 20 calls/min ride the wrong way for a while. The cars travel 8 to 53 % more floors than with `nearest_car`. Energy is outside the scope, so the method does not try to limit this.
+- **Where the gain is small.** In up-peak at 10 calls/min `best_insertion` is still 1.3 % better, and `weighted` won only 5 of the 10 seeds. Over all 80 paired runs it was lower than `best_insertion` in 75 and lower than each baseline in all 80.
+- **Distance from the best fixed assignment.** For 10 small cases (10 requests, 3 elevators) we simulated all 59,049 possible assignments, with the stop order of the direction rule. `weighted` was on average 4.7 % above the lowest total (worst case 14.9 %), `best_insertion` 7.7 %, `nearest_car` 12.7 % and `eta` 14.1 %. In 4 of the 10 cases one of the baselines did better than `weighted`. In one case `weighted` was 2.0 % below the lowest total, because it can also change the stop order. The search knows all requests in advance and an online method does not, so part of this gap cannot be closed. Details: [optimality-gap.md](../results/evaluation/optimality-gap.md).
+
+The experiments below were made before `weighted`, and they led to it. "Our method" there is `best_insertion`.
+
 - **Comparison with a classmate's simulator.** We ran their building (floors -2 to 20, 2 elevators) and their 251 requests.
   - **Same elevator choice:** both chose the same elevator for every request.
   - **Different stop order:** their car reorders its stops to pick waiting passengers up sooner. Their total was 11 % lower (22,614 s against 25,473 s), but 64 passengers were carried away from their target floor and the longest trip was 392 s, against 290 s for us.
 
-  So there are two ways to lower the total through the stop order, with a trade-off between them. We kept the direction rule, because a passenger who rides the wrong way or waits that long is a worse result for the passengers than the 11 % (ADR-6). Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md).
+  So there are two ways to lower the total through the stop order, with a trade-off between them. At that time we kept the direction rule, because we judged a passenger who rides the wrong way or waits that long as a worse result than the 11 % (ADR-6). Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md).
 
   We then tested the middle way: Best Insertion with every insertion position, never against a rider's direction (`reorder_bounded`), and with no limit (`reorder_free`), on the same 80 runs per method as the table above.
   - **10 calls/min:** at most 2.5 % lower $W$ with passengers riding the wrong way, and at most 1.2 % without.
@@ -79,7 +82,9 @@ The total waiting times and the other metrics are in [comparison.md](../results/
   - **10 calls/min:** $W$ 3.6 % and 1.1 % lower in total, but in the morning up-peak it is 3.6 % and 13.5 % higher.
   - **Classmate building:** almost no change, because 139 of the 251 requests can only use one of the two elevators. As a what-if, letting both elevators serve every floor lowers the total of `best_insertion` by 17.5 %, more than any method gained on this building with the ranges.
 
-  So most of the gain of reassignment is possible without breaking the promise to the passenger. We did not change the delivered method: the weight has to fit the traffic, and the ESP32 firmware would need the same change. Details: [load-aware.md](../results/evaluation/load-aware.md).
+  So most of the gain of reassignment is possible without breaking the promise to the passenger. But one fixed weight did not fit both loads. Details: [load-aware.md](../results/evaluation/load-aware.md).
+
+  The client then made clear that the goal is the lowest total, also when a passenger in the car arrives a little later. So `weighted` combines the two ideas: a price that follows the traffic, and detours when they lower the total. It also has settings for buildings that prefer short queues or direct rides (ADR-7). On the classmate building it gains only 0.6 %, and its longest trip is 6.4 % longer. Details: [weighted.md](../results/evaluation/weighted.md).
 
 ### ESP32
 
@@ -96,7 +101,7 @@ The round trips were measured through a home WiFi router. The board's own access
 
 ### Tests
 
-144 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run.
+208 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run.
 
 ## Plan vs. Actual
 
@@ -114,7 +119,7 @@ All seven deliverables in the [Scope of Work](02-SoW.md) meet their acceptance c
 | D-6 | ESP32 firmware and link | Met | WiFi only; BLE was not built, since the brief asks for one of the two |
 | D-7 | Tests, demo, conclusion | Met | The rehearsal ran the ESP32 step with the firmware's allocation code on the PC; the board passed the same step the next day |
 
-Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires `best_insertion` to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
+Two results were added to the plan: the comparison with the lowest possible total (all assignments of small cases), and NFR-09, which requires the proposed method to be at least 4 % below `nearest_car` in every condition. The 4 % limit was chosen after the measurement, so it protects against later changes and is not independent evidence for the method. A 200 ms limit for the ESP32 reply was dropped early; the reply time was measured instead.
 
 ### Time
 
@@ -135,7 +140,7 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 | R-3 | Method does not fit the ESP32 | Did not happen |
 | R-4 | PC and ESP32 allocations differ | Did not happen. Both sides use 64-bit floating point instead of the planned integer arithmetic |
 | R-5 | 3D view takes too long | Did not happen; the 2D fallback was not needed |
-| R-6 | No improvement on the baseline | Did not happen, but the gain is only 4 to 5 % in inter-floor traffic |
+| R-6 | No improvement on the baseline | Did not happen. With `best_insertion` the gain was only 4 to 5 % in inter-floor traffic; with `weighted` it is 12 to 13 % |
 | R-7 | Little time, no teammate | No work was committed between 2026-12-09 and 2026-12-17; all deliverables were still finished |
 
 ### Open before submission
@@ -165,7 +170,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 
 ## Future Work
 
-- **Use the load-aware cost.** Choose its weight from the current traffic, for example none in a light up-peak and 1 at a heavy load, and add it to the ESP32 firmware (ADR-6).
+- **Bring `weighted` to the ESP32.** The firmware has only the first three methods, so a run with the board still uses `best_insertion` (ADR-7).
 - **Tune the long-wait penalty.** It changes only the order of a car's stops, never the passenger's car. We tried only a few weights, and on the classmate building re-planning was still worse than Best Insertion (ADR-6). More buildings would show when it pays off.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.

@@ -51,7 +51,7 @@ The formal definition (inputs, decision variables, objective formula, constraint
 - A baseline and a proposed allocation method.
 - Simulator output in the request-list format plus `elevator_id,event,floor` (a stop is the rows with the same elevator, floor and time), and a 3D GUI that shows the allocation.
 - The allocation method on an ESP32 that receives each source-destination request from the PC simulator over BLE or WiFi.
-- Operating settings for the allocation (planned): how much the floor wait and the time in the car count, and whether a car may take a passenger on a short detour.
+- Operating settings for the allocation: how much the floor wait and the time in the car count, and whether a car may take a passenger on a short detour.
 - A 3D simulator in the browser with live controls, opened from a link (planned).
 - Testing strategy, automated tests, a demo and a conclusion.
 
@@ -74,7 +74,7 @@ py -3.13 -m venv .venv
 The last command simulates one hour of mixed traffic in a building with 20 floors and 4 elevators. It takes a few seconds and prints:
 
 ```
-best_insertion: 627 passengers, 0 retries, W = 23991.82 s, mean 38.26 s (wait 16.41, ride 21.85), max 101.87 s
+weighted: 627 passengers, 0 retries, W = 22547.47 s, mean 35.96 s (wait 13.25, ride 22.71), max 105.23 s
 wrote results\run.output.csv and results\run.summary.json
 ```
 
@@ -110,7 +110,7 @@ R1,2.00,0,5,E1,PICKUP,0
 R1,22.00,0,5,E1,DROPOFF,5
 ```
 
-**Compare allocation methods.** `--method` runs the same requests with another method (`best_insertion`, `nearest_car` or `eta`):
+**Compare allocation methods.** `--method` runs the same requests with another method (`best_insertion`, `nearest_car` or `eta`; the default is `weighted`):
 
 ```bash
 .venv/Scripts/python -m app.elevator_sim config/run.json --method nearest_car --name mixed-nearest
@@ -122,7 +122,7 @@ R1,22.00,0,5,E1,DROPOFF,5
 .venv/Scripts/python -m app.elevator_sim config/local/my-run.json
 ```
 
-The measured comparison of the three methods is in [docs/11-conclusion.md](docs/11-conclusion.md).
+The measured comparison of the four methods is in [docs/11-conclusion.md](docs/11-conclusion.md).
 
 ## Configuration and Environment
 

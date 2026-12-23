@@ -24,7 +24,7 @@ Docs as code (lecture 02a, slide 21):
 From the repository root, with Python 3.13 (3.12 also works) and `jsonschema` installed (`pip install jsonschema`; without it the schema check of the input files is skipped with a warning):
 
 ```bash
-python -m app.elevator_sim config/run.json                      # default: mixed traffic, best_insertion
+python -m app.elevator_sim config/run.json                      # default: mixed traffic, weighted
 python -m app.elevator_sim config/run.json --method nearest_car --name mixed-nearest
 python -m app.elevator_sim config/run-example-small.json        # the worked example of docs/08
 python -m app.elevator_sim config/run.json --view               # same run, shown in the 3D view
@@ -39,7 +39,7 @@ A run reads the run file and the contract config it names, generates the request
 py -3.13 -m venv .venv && .venv/Scripts/python -m pip install -r requirements-dev.txt
 .venv/Scripts/python -m pytest                       # all tests (TC-001..TC-052 of docs/09-STP-STD.md)
 .venv/Scripts/python -m pytest -m "not slow" --cov   # quick run with line coverage (3D view omitted)
-.venv/Scripts/python -m app.elevator_sim.batch config/run.json   # evaluation plan of docs/07: 240 runs, about 5 min
+.venv/Scripts/python -m app.elevator_sim.batch config/run.json --jobs 6   # evaluation plan of docs/07: 320 runs, about 4 min
 ```
 
 Tests live in `tests/unit`, `tests/integration` and `tests/system`, with the `B1` / `B2` buildings in `tests/fixtures/`. The batch writes `results/evaluation/runs.json` (one summary per run) and `results/evaluation/comparison.md`; TC-019 and TC-036 read them. Board cases (S11) and 3D-view demonstrations (S12) are listed as skipped.
