@@ -238,12 +238,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 
 Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23). Each one starts only when the user asks for it.
 
-### S19: Weighted objective and browser simulator: problem, requirements, ADR-7 (docs only) ⬜ (needs S18)
+### S19: Weighted objective and browser simulator: problem, requirements, ADR-7 (docs only) 🔄 (needs S18; written, waiting for the user to approve the wording)
 - **Goal:** put the lecturer's clarification into the documents: the official goal is minimal W, also at the expense of the passenger in the cabin. Doc 05: W stays the objective; add the weights P_floor (floor wait) and P_cabin (time in the car) as an operating preference, show that only their ratio matters (so 0.5 / 0.5 equals 1 / 1), and make constraint 7 (direction rule) an option. Doc 07: ADR-7 (weights, detours allowed) supersedes the decision of ADR-6; keep the history of the experiments. Docs 02, 03, 04 and README: the browser simulator is in scope.
 - **Read:** `.claude/sessions/PLAN-S19-S25.md`, the S18 Handoff, docs 02, 03, 04 (use-case list), 05, doc 07 "Cost function" and ADR-3 / ADR-6, README "Scope".
 - **Done:** new requirements use the free IDs only (REQ-09, REQ-26..29, NFR-10; no feature F7); every new ID is in the traceability matrix as not yet tested; allocations stay final (REQ-21); `check_docs.py` at 0 errors.
 - **Needs the user:** reads and approves the wording.
-- **Handoff:**
+- **Handoff:** Doc 05: W stays the goal; weighted score J, proof that only the ratio matters, weights normalized to sum to 2; constraint 7 is an option (`allow_detour`). Doc 07: ADR-7 supersedes the ADR-6 decision; preset values are starting points; `best_insertion` stays official until the S20 gate.
+  New IDs: REQ-09 (runs in the browser), REQ-26 (weights), REQ-27 (detour switch), REQ-28 (4 presets), REQ-29 (change during a run), NFR-10 (same results as Python), UC-07, D-8, M4, R-8, R-9. The 30 frames / s target is in the D-8 criterion, because only one NFR ID was free.
+  `check_docs.py`: 0 errors, 2 expected warnings (REQ-09, REQ-26..29 have no component in doc 06 and no test case yet); each of S20 to S23 closes its own IDs in docs 06, 09 and the SRS matrix.
+- **Open (user):** approve the wording; check the M4 estimate (15 / 25 / 45 h), which is a proposal. Doc 11 still describes the direction rule and D-1..D-7 as the final state (S24).
 
 ### S20: The `weighted` method in Python, tuning and results ⬜ (needs S19)
 - **Goal:** `app/elevator_sim/weighted.py`: minimize P_floor x (pickup - call) + P_cabin x (arrival - pickup) plus the S18 route-time price mu, over every insertion position; `allow_detour` decides whether a rider may be carried away from the target. Weights are normalized to sum to 2, each between 0.1 and 1. Per stop the score needs only the on / off counts, so the `alloc` message already has the data.
