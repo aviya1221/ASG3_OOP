@@ -293,12 +293,14 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   For S24: link for a demo, for example `?b=20_4_noon_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=16&lang=he`. CI: `node --test "web/test/*.test.js"`; `panel.test.js` reads `results/evaluation/weighted.md`.
 - **Open:** the user's opinion on the panel; a real phone and the clipboard button in a normal browser were not tested.
 
-### S24: Publish on GitHub Pages ⬜ (needs S23)
+### S24: Publish on GitHub Pages ✅ (needs S23)
 - **Goal:** `.github/workflows/pages.yml` runs the tests and publishes `web/`; a link and a picture at the top of `README.md`; `app/README.md` and docs 06, 09, 10, 11 updated.
 - **Read:** the plan file, the S23 Handoff, `README.md`, docs 10 and 11, `web/README.md`.
 - **Done:** the public link works on a computer and on a phone; the demo script uses it; `check_docs.py` at 0 errors.
 - **Needs the user:** Settings → Pages → Source: GitHub Actions, and approval to push to `main` (the page will be public).
-- **Handoff:**
+- **Handoff:** Public page <https://aviya1221.github.io/ASG3_OOP/>, published by `.github/workflows/pages.yml`: a push to `main` that changes `web/` runs the JavaScript tests, then publishes `web/` without `test/`. Pages source is set to GitHub Actions. TC-060 passed (computer: headless Chrome, 60 fps; phone: tried by the user). README has the link and `docs/images/browser-simulator.jpg`; doc 10 has a browser step at 7:30 (the ESP32 step moved to 8:45); doc 11 has D-8, M4, R-8, R-9.
+  After the user's review of the S23 panel: the status card is small and can be folded, and a table sets floors and cars per building.
+- **Open:** rehearse the new demo script (S14b); the frame rate on a phone was not measured.
 
 ### S25: The `weighted` method on the ESP32 ⬜ (needs S20; needs the board connected by USB)
 - **Goal:** `firmware/lib/alloc/` gets `weighted`; the weights, the switch and mu travel in `hello` (protocol version 3); `link.py` and `parity.py` follow. The board only chooses the car; the PC keeps the stop order. Until then the board stays on `best_insertion`.
