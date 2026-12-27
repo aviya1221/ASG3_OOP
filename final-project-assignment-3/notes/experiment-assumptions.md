@@ -27,7 +27,7 @@
 
 ### 3. Zoning כן מקבל את סוג התנועה ואת הביקוש בכל קומה
 המאמר מניח שהביקוש ידוע (סעיף 3), ומזכיר דרכים לזהות את סוג התנועה בלי פירוט שמספיק למימוש (סעיף 2). זה יתרון ליריב. לא נבדקת היכולת שלו לזהות את התנועה.
-אם האלגוריתם שלנו יפסיד, תיבדק גם גרסה שבה Zoning מזהה את התנועה לפי הנוסעים האחרונים.
+תוכננה גם גרסה שבה Zoning מזהה את התנועה לפי הנוסעים האחרונים, למקרה שהאלגוריתם שלנו יפסיד. אחרי הפיילוט הוחלט לא לבדוק אותה, והיתרון של Zoning מוצהר.
 
 > Zoning is given the traffic pattern and the demand of each floor, because its paper assumes that the demand is known and does not specify a detection method in enough detail to implement. This gives Zoning more information than our method has.
 
@@ -42,9 +42,19 @@
 > Passengers who travel between two upper floors are kept in every run.
 
 ### 6. הכלל לנוסע שעובר בין אזורים נבחר לטובת Zoning
-המאמר לא מגדיר כלל. שלושה כללים (מעלית המוצא, מעלית היעד, המהירה מביניהן) נבדקים על נוסעי ניסיון, ו-Zoning מקבל את הטוב ביותר בשבילו. ההשפעה של הבחירה מדווחת.
+המאמר לא מגדיר כלל, ורק מניח שתנועה בין קומות היא מינימלית (עמ' 133). שלושה כללים נבדקו על נוסעי ניסיון: 36 תרחישים, 20 חזרות בכל אחד. נבחר **"המהירה מביניהן"**: מבין מעלית המוצא ומעלית היעד, זו שצפויה להביא את הנוסע ליעד מוקדם יותר. מעלית שצפויה להיות מלאה מקבלת קנס של 600 שניות, כמו בשיטה שלנו.
 
-> The paper gives no rule for a passenger who travels between two zones. We tested three rules on separate pilot streams, gave Zoning the one that suits it best, and report how much the choice matters.
+בכמה אחוזים ה-RT900 של כל כלל גבוה מזה של הכלל הטוב ביותר באותו תרחיש, בממוצע:
+
+| | מעלית המוצא | מעלית היעד | המהירה מביניהן |
+|---|---|---|---|
+| בוקר | 1.76% | 5.83% | 0.07% |
+| ערב | 9.43% | 4.40% | 0.00% |
+| הכול | 5.59% | 5.11% | 0.04% |
+
+המקור: `pilot.py` ו-`results/pilot-rules.csv`.
+
+> The paper gives no rule for a passenger who travels between two zones; it assumes that such traffic is minimal. We tested three rules on separate pilot streams and gave Zoning the best one: of the two cars that serve the passenger's floors, the one expected to reach the target floor first, with a 600 s penalty for a car expected to be full. With either of the other two rules, the mean time to destination was on average 5 to 6 % above the best rule.
 
 ### 7. בלי עיקופים
 המעליות ב-`liftsim` לא מרחיקות נוסע מהיעד שלו. לכן נבדקת גרסת Classic שלנו עם מחיר העומס, ולא Balanced הרשמית.
@@ -62,9 +72,9 @@
 > Demand is constant and uniform over the floors in each scenario, so the zones do not change during a run.
 
 ### 10. מי שנשאר בחוץ כי המעלית מלאה (Zoning)
-מחכה לסבב הבא של אותה מעלית, כי רק היא משרתת את האזור שלו. המאמר לא מתייחס למצב הזה.
+המאמר לא מתייחס למצב הזה. נוסע שרק מעלית אחת משרתת אותו (מהלובי, אל הלובי או בתוך אזור אחד) מחכה לסבב הבא של אותה מעלית. נוסע שעובר בין שני אזורים מקבל את המעלית השנייה שמותרת לו.
 
-> With Zoning, a passenger left behind by a full car waits for the same car, because no other car serves that zone.
+> The paper does not say what happens to a passenger left behind by a full car. In our implementation the passenger waits for the same car, because no other car serves that zone. A passenger who travels between two zones is given the other of the two permitted cars.
 
 ### 11. גבולות האזורים מחושבים במדויק
 נבדקות כל החלוקות ונבחרת זו עם הציון הנמוך ביותר לפי משוואה (1). המאמר משתמש בפתרון מקורב עם עיגול. הנוסחאות עצמן לא שונו.
@@ -75,6 +85,16 @@
 זה כלל של `liftsim`, והוא חל על כל השיטות. המאמר של Zoning לא מתייחס לכך.
 
 > Idle cars return to the lobby under every method. This is a rule of the simulator.
+
+### 13. מחיר העומס של השיטה שלנו נבחר בפיילוט
+בפרויקט המחיר הוא 0.25. איתו, בהשוואה ראשונה על נוסעי ניסיון, ההפרש הממוצע מול Zoning היה ‎+0.1%, עם הפסדים בבוקר עמוס. אחרי ההשוואה הזאת נבדקו גם 0.1, 0.5 ו-1, ונבחר **0.1**, שבו ההפרש היה הנמוך ביותר (‎-5.2%). כלל הבחירה נכתב לפני הבדיקה. המחיר זהה בכל התרחישים, כי השיטה לא יודעת את סוג התנועה. 0.1 הוא הערך הנמוך ביותר שנבדק. סדר הניסויים המלא: [pilot-log.md](pilot-log.md).
+
+> The load price of our method was chosen on separate pilot streams. With 0.25, the value used in our project, the pilot showed no mean advantage over Zoning and clear losses in heavy up-peak traffic. We then tested 0.1, 0.5 and 1, and kept 0.1, which had the lowest mean RT900 relative to Zoning. The same price is used in every scenario. It is the lowest value that we tested, so a lower one might do better.
+
+### 14. המדד הוא הזמן מההזמנה ועד ההגעה ליעד (RT900)
+זהו מדד של `liftsim`. מי שעברו לו יותר מ-900 שניות, או שלא הגיע עד סוף הריצה, נספר כ-900. כך נוסעים תקועים לא נעלמים מהממוצע. נמדדים הנוסעים שהזמינו בין שנייה 300 ל-3600, והריצה נמשכת עד 4500, ולכן אחרי כל אחד עוקבים לפחות 900 שניות. המדד לא מבדיל בין 1,000 ל-3,000 שניות, ולכן מדווח גם אחוז הנוסעים שעברו 900.
+
+> The main measure is RT900, the mean time from the call to the arrival at the target floor, where a passenger who needs more than 900 s counts as 900 s. Passengers who never arrive are therefore included. We measure passengers who call between 300 s and 3600 s; each run lasts 4500 s, so every one of them is followed for at least 900 s. Because the limit hides how long the longest trips are, we also report the share of passengers above 900 s.
 
 ## תוספת לאחר סיום המאמר (סוכם)
 
