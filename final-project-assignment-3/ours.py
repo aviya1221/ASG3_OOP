@@ -15,6 +15,7 @@ there is nobody to delay, so mu is near 0; in a busy building a longer route cos
 Only the choice of the car changes. The cars, doors, boarding and passengers stay the
 benchmark's. Its cars never carry a rider away from the target floor, so this is the
 "Classic" setting of our method (no detours), not the official "Balanced" one.
+The default load price, 0.1, was chosen in the pilot (notes/pilot-log.md); our project uses 0.25.
 """
 from bench import Sim
 
@@ -22,7 +23,7 @@ UP, DOWN = 1, -1
 
 
 class OurSim(Sim):
-    def __init__(self, building, arrivals, t_end, load_price=0.25, **options):
+    def __init__(self, building, arrivals, t_end, load_price=0.1, **options):
         super().__init__(building, "DCS", arrivals, t_end, **options)
         self.load_price = load_price
 
