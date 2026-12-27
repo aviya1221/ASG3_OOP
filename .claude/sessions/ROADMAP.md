@@ -319,13 +319,16 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
   Gemini's summaries of the paper had errors (equation 1 normalised, the 3/4 of equation 5 missing); trust the PDF only. Venue and year are not in the PDF and must be verified before citing.
 - **Setup on a fresh clone:** in `final-project-assignment-3/`: `py -3.13 -m venv .venv`, install `requirements.txt`, run `fetch.py`. Tests: `.venv/Scripts/python -m pytest test_ours.py test_zoning.py`.
 
-### S27: Pilot: settings for both methods ⬜ (needs S26)
+### S27: Pilot: settings for both methods ✅ (needs S26)
 - **Goal:** on pilot passengers only (seed key 9999 plus a repetition number, never the official key 2027), choose (a) the rule for passengers between zones that suits Zoning best and (b) our load price from 0.1, 0.25, 0.5 and 1; then a first look at who leads, by building, pattern and load.
 - **Read:** the S26 Handoff, `final-project-assignment-3/notes/experiment-assumptions.md`, `bench.py`, `ours.py`, `zoning.py`, and `passengers` in `test_ours.py`.
 - **Rules:** up-peak and down-peak only (36 scenarios); measure RT900 with `summarise`, `T_END` 4500 s; write the selection rule down before looking at the numbers (lowest mean relative RT900); one load price for all scenarios, because our method does not know the traffic pattern.
 - **Done:** `pilot.py` and its results file; tables shown to the user, losses included; the user chose both settings; the effect of rule (a) is written in the assumptions file.
 - **Needs the user:** both choices, and whether to try an improvement (at most two tries, for example a soft preference for zones).
-- **Handoff:**
+- **Handoff:** Settings (user, 2026-12-27): Zoning uses `between_zones="faster"`, our method uses `load_price=0.1` (now the default of `OurSim`). `pilot.py` has the modes `rules`, `compare` and `prices`; results in `results/pilot-*.csv`. A code review found two mistakes in `faster` that weakened Zoning (full cars, passengers left behind); fixed, with tests.
+  First comparison with price 0.25 (5 repetitions): mean RT900 difference +0.1 %, a draw. Higher prices were worse. With 0.1: -5.2 % (between -0.4 and -8.2 % per repetition), 30 of 36 scenarios won; down-peak -20.1 %, up-peak +9.7 %. The order of the experiments is in `notes/pilot-log.md`.
+  Weak spot: up-peak at load 1.15 and above (up to +148 %, B2 at 1.3), because our cars make about twice as many stops per trip. The second improvement try and the Zoning that detects the pattern (assumption 3) were dropped by the user.
+  For S28: our method is slow in heavy load, so run in parallel (`run` in `pilot.py`), in the background. For S31: 0.1 is the lowest price tested, so the price may add little over DCS.
 
 ### S28: Protocol and official run ⬜ (needs S27)
 - **Goal:** freeze the settings in `PROTOCOL.md`, then run both methods on the official passengers (36 scenarios, 20 repetitions).

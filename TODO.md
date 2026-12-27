@@ -64,7 +64,7 @@ Plan: [PLAN-S19-S25.md](.claude/sessions/PLAN-S19-S25.md); one ROADMAP card per 
 ## Paper comparison (user request, not an assignment To Do)
 Folder: `final-project-assignment-3/`; one ROADMAP card per item.
 - [x] S26: benchmark reproduced, our rule and Dynamic Zoning running in one simulator
-- [ ] S27: pilot, settings for both methods
+- [x] S27: pilot, settings for both methods
 - [ ] S28: protocol and official run
 - [ ] S29: 3D chart and heat map
 - [ ] S30: the short paper
