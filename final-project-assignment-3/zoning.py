@@ -51,7 +51,8 @@ def find_zones(building, pattern, demand=None):
 
 
 class ZoningSim(Sim):
-    """The passenger's floor decides the car; the state of the cars plays no part."""
+    """The passenger's floor decides the car. The state of the cars matters only for passengers
+    between two zones under the rule "faster"."""
 
     def __init__(self, building, arrivals, t_end, pattern, between_zones, **options):
         if between_zones not in BETWEEN_ZONES:
@@ -63,9 +64,13 @@ class ZoningSim(Sim):
                              for f in range(first, last + 1)}
 
     def _alloc_dcs(self, i, exclude=-1):
-        if exclude >= 0:                        # left behind by a full car: wait for the same car
-            return self.cars[exclude], None
         src, dst = self.ao[i], self.ad[i]
+        if exclude >= 0:                        # left behind by a full car
+            if self.between_zones == "faster" and src and dst:
+                for car in (self.car_of_floor[src], self.car_of_floor[dst]):
+                    if car != exclude:          # the other car that may take this passenger
+                        return self.cars[car], None
+            return self.cars[exclude], None     # no other car may: wait for the same one
         if src == 0:
             car = self.car_of_floor[dst]
         elif dst == 0:
@@ -81,10 +86,12 @@ class ZoningSim(Sim):
         return self.cars[car], None
 
     def _arrival(self, c, i):
-        """Estimated time at which passenger i reaches the target floor with car c."""
+        """Estimated time at which passenger i reaches the target floor with car c. A car that
+        would be full costs 600 s more, as in the benchmark's DCS and in ours.py."""
         src, dst = self.ao[i], self.ad[i]
-        plan, _, _ = self._plan(c, (src, 1 if dst > src else -1, 1, {dst: 1}, self.size[i]))
-        return plan.get(("xd", dst), float("inf"))
+        plan, _, load = self._plan(c, (src, 1 if dst > src else -1, 1, {dst: 1}, self.size[i]))
+        full = load is None or load > self.cap
+        return plan.get(("xd", dst), float("inf")) + (600.0 if full else 0.0)
 
 
 if __name__ == "__main__":

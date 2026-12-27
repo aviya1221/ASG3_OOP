@@ -105,3 +105,37 @@ def test_left_behind_passengers_wait_and_are_served():
     assert waited                                           # it happens in overload
     assert all(len(set(c)) == 1 for c in cars.values())     # always the same car
     assert any(not math.isnan(s.board_t[i]) for i in waited)
+
+
+def test_faster_avoids_a_car_that_would_be_full():
+    """Car 0 would arrive first; it is chosen only when it has room."""
+    s = ZoningSim(B1, passengers(0, "uppeak", 0.5), T_END, "uppeak", "faster")
+    i = next(p for p in range(len(s.ao)) if s.ao[p] and s.ad[p]
+             and {s.car_of_floor[s.ao[p]], s.car_of_floor[s.ad[p]]} == {0, 1})
+    for load, expected in ((s.cap, 0), (s.cap + 1, 1), (None, 1)):
+        s._plan = lambda c, extra: ({("xd", s.ad[i]): 50.0 + 10 * c.i}, {}, load if c.i == 0 else 1)
+        assert s._alloc_dcs(i)[0].i == expected
+
+
+@pytest.mark.parametrize("rule", BETWEEN_ZONES)
+def test_left_behind_between_zones(rule):
+    """Under "faster" the other permitted car takes over; every other passenger keeps the car."""
+    s = ZoningSim(B1, passengers(0, "downpeak", 1.3), T_END, "downpeak", rule)
+    changed = 0
+    allocate = s._alloc_dcs
+
+    def checked(i, exclude=-1):
+        nonlocal changed
+        car, load = allocate(i, exclude)
+        if exclude >= 0:
+            two = {s.car_of_floor.get(s.ao[i]), s.car_of_floor.get(s.ad[i])}     # None is the lobby
+            if rule == "faster" and None not in two and len(two) == 2:
+                assert {car.i, exclude} == two
+                changed += 1
+            else:
+                assert car.i == exclude
+        return car, load
+
+    s._alloc_dcs = checked
+    s.run()
+    assert (changed > 0) == (rule == "faster")
