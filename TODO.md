@@ -61,5 +61,14 @@ Plan: [PLAN-S19-S25.md](.claude/sessions/PLAN-S19-S25.md); one ROADMAP card per 
 - [x] S24: publish the simulator on GitHub Pages
 - [ ] S25: `weighted` method on the ESP32, with 100 % parity
 
+## Paper comparison (user request, not an assignment To Do)
+Folder: `final-project-assignment-3/`; one ROADMAP card per item.
+- [x] S26: benchmark reproduced, our rule and Dynamic Zoning running in one simulator
+- [ ] S27: pilot, settings for both methods
+- [ ] S28: protocol and official run
+- [ ] S29: 3D chart and heat map
+- [ ] S30: the short paper
+- [ ] S31: addition on the load price (ours against DCS)
+
 ## To Do 12: Conclusion
 - [x] Summarize results, Plan vs. Actual against `docs/02-SoW.md`, retrospective and future work in `docs/11-conclusion.md`

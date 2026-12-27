@@ -308,7 +308,50 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
 - **Done:** 100 % parity with the PC on the host build and then on the board; docs 06, 09, 11 and `firmware/README.md` updated; `check_docs.py` at 0 errors. First card to drop if time is short.
 - **Handoff:**
 
+Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user request, 2026-12-23). Working rule (user): the user takes part in every step. Explain in Hebrew, in full ordered parts, do one step, show the result, stop and wait for an answer. Commit locally; push only when the user asks.
+
+### S26: Paper comparison: benchmark, our rule and Dynamic Zoning ✅ (needs S20)
+- **Goal:** choose a paper to compare with, and get both methods running in one simulator.
+- **Done:** published results reproduced; our rule and the rival implemented with tests; assumptions written down.
+- **Handoff:** Rival: Dynamic Zoning (Chan, So & Lam), implemented from the PDF (kept local, not in Git). Arena: `liftsim` (Vallavaraj 2026) at a fixed commit, downloaded by `fetch.py`; 216 sampled runs of DCS and ETDQ equal the published ones exactly.
+  `ours.py` = the DCS rule + our load price, no detours; with price 0 it is identical to DCS. `zoning.py` = equations 1 to 5, exact search, three rules for passengers between zones. 80 tests pass. No performance number has been looked at yet.
+  All agreed assumptions, with English wording for the paper: `final-project-assignment-3/notes/experiment-assumptions.md`. Explanation the user approved: `notes/dynamic-zoning-explained.md`.
+  Gemini's summaries of the paper had errors (equation 1 normalised, the 3/4 of equation 5 missing); trust the PDF only. Venue and year are not in the PDF and must be verified before citing.
+- **Setup on a fresh clone:** in `final-project-assignment-3/`: `py -3.13 -m venv .venv`, install `requirements.txt`, run `fetch.py`. Tests: `.venv/Scripts/python -m pytest test_ours.py test_zoning.py`.
+
+### S27: Pilot: settings for both methods ⬜ (needs S26)
+- **Goal:** on pilot passengers only (seed key 9999 plus a repetition number, never the official key 2027), choose (a) the rule for passengers between zones that suits Zoning best and (b) our load price from 0.1, 0.25, 0.5 and 1; then a first look at who leads, by building, pattern and load.
+- **Read:** the S26 Handoff, `final-project-assignment-3/notes/experiment-assumptions.md`, `bench.py`, `ours.py`, `zoning.py`, and `passengers` in `test_ours.py`.
+- **Rules:** up-peak and down-peak only (36 scenarios); measure RT900 with `summarise`, `T_END` 4500 s; write the selection rule down before looking at the numbers (lowest mean relative RT900); one load price for all scenarios, because our method does not know the traffic pattern.
+- **Done:** `pilot.py` and its results file; tables shown to the user, losses included; the user chose both settings; the effect of rule (a) is written in the assumptions file.
+- **Needs the user:** both choices, and whether to try an improvement (at most two tries, for example a soft preference for zones).
+- **Handoff:**
+
+### S28: Protocol and official run ⬜ (needs S27)
+- **Goal:** freeze the settings in `PROTOCOL.md`, then run both methods on the official passengers (36 scenarios, 20 repetitions).
+- **Read:** the S27 Handoff, the assumptions file, `bench.py`.
+- **Done:** the user approved the protocol before the run; win rule fixed in advance: mean relative RT900 difference against Zoning with a paired bootstrap 95 % interval that excludes 0; wins and losses per scenario and waiting time (R600) reported too; results file committed.
+- **Handoff:**
+
+### S29: Charts ⬜ (needs S28)
+- **Goal:** the 3D chart (load, floors, RT900; one surface per method, one panel per pattern) as PNG and interactive HTML, and a heat map of the difference per scenario.
+- **Read:** the S28 Handoff and results; use the `dataviz` skill.
+- **Done:** the user approved the charts; every value comes from the results file.
+- **Handoff:**
+
+### S30: The paper ⬜ (needs S29)
+- **Goal:** 4 to 6 pages in English, Word and PDF, in `final-project-assignment-3/paper/`: outline first, then section by section with the user.
+- **Read:** the S28 and S29 Handoffs, the assumptions file, the Zoning PDF.
+- **Done:** all assumptions declared; both papers cited with verified details; every number comes from the results file; links added in `README.md`.
+- **Handoff:**
+
+### S31: Short addition on the load price ⬜ (needs S30)
+- **Goal:** a small section after the paper is finished: our method against DCS, which is the same rule without the load price, to show what the price adds. ETDQ is not included.
+- **Read:** the S30 Handoff, `ours.py`, `published()` in `bench.py`.
+- **Done:** section and small table approved by the user.
+- **Handoff:**
+
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S14b
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S29, S30, S31, S25, S14b
