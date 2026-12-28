@@ -369,14 +369,16 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 **Wording for the paper (draft):**
 > The study defines two rules. DCS gives each passenger to the car with the lowest sum of the passenger's own time to destination and the delay to the car's other passengers. DCS-P0 differs only for passengers with priority, such as wheelchair users: it ignores the delay that they cause to others, and it can move other passengers to another car to make room for them. Our problem has no priority passengers, and without them the two rules are identical, so we compare our method with DCS.
 
-### S32: Protocol for ours against DCS ⬜ (needs S29)
+### S32: Protocol for ours against DCS ✅ (needs S29)
 - **Goal:** fix the question, methods, scenarios, passengers, measures and rules before any new run.
 - **Read:** `PROTOCOL.md`, `notes/experiment-assumptions.md`, `notes/pilot-log.md`, `bench.py`, `ours.py`.
 - **Known before the run, must be declared:** on the published passengers (up-peak and down-peak, 36 scenarios) our method with price 0.1 has a mean RT900 3.9 % below DCS (95 % interval 3.5 to 4.3), 31 of 36 scenarios; up-peak -1.3 %, down-peak -6.5 %. DCS is ahead in heavy up-peak (up to +6.5 %, B2 at 1.15). Up to load 1.0 the gain tends to grow with the building.
 - **Scale (user, 2026-12-28):** many buildings and many load prices; the submission date does not limit the plan for now.
 - **To decide with the user:** a new passenger key, because the published streams were already seen; lunch traffic (Zoning was the reason to leave it out); larger buildings (proposal: up to 40 floors and 8 cars; the current board firmware is limited to 8 cars and 64 floors); the list of load prices (proposal: 0, 0.05, 0.1, 0.25, 0.5, 1, with 0.1 as the main setting).
 - **Done:** protocol and assumptions approved by the user and committed before the run.
-- **Handoff:**
+- **Handoff:** `PROTOCOL-DCS.md`, committed before the run (7aae805). The user approved the design (20 buildings, 8 load prices, two stages, 20 repetitions) and asked to run both stages without waiting; the user has not read the text yet, so go over it together.
+  `core.cpp` with `fast.py` makes the choice of the car in C++, with the same choices as Python; `grid.py` is the experiment. `grid.py verify`: load price 0 equals the published DCS results in 1,080 of 1,080 runs, and C++ equals Python in 60 of 60 runs over the 20 buildings (127,303 choices).
+  The search chooses the price by a fixed rule; section 9 of the protocol lists the patterns seen in it, before the check runs on new passengers. `core.dll` is not in Git; the build command is in `fast.py`.
 
 ### S33: Large-scale run ⬜ (needs S32)
 - **Goal:** run the approved protocol once and save every run in one results file.
