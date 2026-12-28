@@ -68,8 +68,14 @@ Folder: `final-project-assignment-3/`; one ROADMAP card per item.
 - [x] S28: protocol and official run
 - [x] S28b: why our method loses in heavy up-peak
 - [x] S29: 3D chart and heat map
-- [ ] S30: the short paper
-- [ ] S31: addition on the load price (ours against DCS)
+
+S30 and S31 were stopped on 2026-12-28: the comparison is now with DCS of `liftsim`, not with Dynamic Zoning.
+- [ ] S32: protocol for our method against DCS
+- [ ] S33: large-scale run
+- [ ] S34: patterns and the effect of the weight
+- [ ] S35: both methods on the ESP32, with a recorded real-time run
+- [ ] S36: one command and a side-by-side page for the customer's PC
+- [ ] S37: the paper, in the lecturer's structure
 
 ## To Do 12: Conclusion
 - [x] Summarize results, Plan vs. Actual against `docs/02-SoW.md`, retrospective and future work in `docs/11-conclusion.md`

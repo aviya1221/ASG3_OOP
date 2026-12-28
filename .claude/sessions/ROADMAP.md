@@ -17,7 +17,7 @@ Checklist: [TODO.md](../../TODO.md). Assignment brief: `I2SE_Exe3.docx (1).md` (
 - Hitting the card's timebox → stop, write a Handoff, and split the card.
 - Documentation-only cards can run on a cheaper model (`/model`). Design and code cards stay on the strong model.
 
-Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the lecturer or a class decision (the card says which)
+Status: ⬜ not started · 🔄 in progress · ✅ done · 🚫 stopped · ⏸ waiting on the lecturer or a class decision (the card says which)
 
 ---
 
@@ -357,22 +357,63 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
   For the paper: the "fewer people taken" step explains the jump at 1.3, not every loss (B2 at 1.15: 98 against 99 people taken, still +25.5 %); at 1.3 in B1 Zoning cannot keep up either (75 of 83). Differences near the crossing (-1.0 to +2.4 %) are close to a draw.
   Load is a percentage of the calculated up-peak capacity, also in the evening: say so. The buildings differ in cars, car size and speed, not only in floors.
 
-### S30: The paper ⬜ (needs S29)
-- **Goal:** 4 to 6 pages in English, Word and PDF, in `final-project-assignment-3/paper/`: outline first, then section by section with the user.
-- **Must include (user, 2026-12-28):** why the gap appears, as a main finding with its own section: when each method is better and through which mechanism. That zoning raises up-peak capacity is known; claim only the measurement.
-- **Read:** the S28, S28b and S29 Handoffs, `notes/why-we-lose.md`, the assumptions file, the Zoning PDF.
-- **Done:** all assumptions declared; both papers cited with verified details; every number comes from the results file; links added in `README.md`.
+### S30: The paper against Dynamic Zoning 🚫 (stopped, replaced by S32 to S37)
+- **Handoff:** On 2026-12-28 the user changed the direction: the paper compares our method with the algorithm of the paper that has a benchmark and public code (`liftsim`, Vallavaraj 2026), not with Dynamic Zoning, which has neither. The approved outline, abstract and charts were for the old comparison. Code, results and notes of S26 to S29 stay in Git; Zoning is at most mentioned in the literature review.
+
+### S31: Short addition on the load price 🚫 (replaced by S32 to S34, where it is the main subject)
+
+Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same folder, same working rule and same branch as S26 to S31.
+
+**Decided by the user (2026-12-28):** DCS is the method we compare with, and all passengers are equal. DCS-P0, the other rule of the same paper, is meant for passengers with access requirements and is outside our scope. The paper explains the difference between DCS and DCS-P0 in about two lines, in the detailed description of the algorithm, and then keeps to DCS.
+**What this means:** without priority passengers DCS-P0 is identical to DCS, and our method with load price 0 is identical to DCS. Every difference in the results therefore comes from the load price. Say openly in the paper that DCS is the baseline of that study, not its new contribution.
+**Wording for the paper (draft):**
+> The study defines two rules. DCS gives each passenger to the car with the lowest sum of the passenger's own time to destination and the delay to the car's other passengers. DCS-P0 differs only for passengers with priority, such as wheelchair users: it ignores the delay that they cause to others, and it can move other passengers to another car to make room for them. Our problem has no priority passengers, and without them the two rules are identical, so we compare our method with DCS.
+
+### S32: Protocol for ours against DCS ⬜ (needs S29)
+- **Goal:** fix the question, methods, scenarios, passengers, measures and rules before any new run.
+- **Read:** `PROTOCOL.md`, `notes/experiment-assumptions.md`, `notes/pilot-log.md`, `bench.py`, `ours.py`.
+- **Known before the run, must be declared:** on the published passengers (up-peak and down-peak, 36 scenarios) our method with price 0.1 has a mean RT900 3.9 % below DCS (95 % interval 3.5 to 4.3), 31 of 36 scenarios; up-peak -1.3 %, down-peak -6.5 %. DCS is ahead in heavy up-peak (up to +6.5 %, B2 at 1.15). Up to load 1.0 the gain tends to grow with the building.
+- **Scale (user, 2026-12-28):** many buildings and many load prices; the submission date does not limit the plan for now.
+- **To decide with the user:** a new passenger key, because the published streams were already seen; lunch traffic (Zoning was the reason to leave it out); larger buildings (proposal: up to 40 floors and 8 cars; the current board firmware is limited to 8 cars and 64 floors); the list of load prices (proposal: 0, 0.05, 0.1, 0.25, 0.5, 1, with 0.1 as the main setting).
+- **Done:** protocol and assumptions approved by the user and committed before the run.
 - **Handoff:**
 
-### S31: Short addition on the load price ⬜ (needs S30)
-- **Goal:** a small section after the paper is finished: our method against DCS, which is the same rule without the load price, to show what the price adds. ETDQ is not included.
-- **Read:** the S30 Handoff, `ours.py`, `published()` in `bench.py`.
-- **Done:** section and small table approved by the user.
+### S33: Large-scale run ⬜ (needs S32)
+- **Goal:** run the approved protocol once and save every run in one results file.
+- **Done:** the checks of the protocol pass; load price 0 equals DCS in every run; losses are reported like wins.
+- **Handoff:**
+
+### S34: Patterns and the effect of the weight ⬜ (needs S33)
+- **Goal:** find what repeats over buildings, loads and traffic patterns, and explain with measurements how the load price causes it (stops per trip, round-trip time, wait against ride).
+- **Read:** the S33 Handoff, `diagnose.py`, `charts.py`; use the `dataviz` skill.
+- **Done:** the user approved the findings and the charts; what was found after seeing the results is marked as such.
+- **Handoff:**
+
+### S35: Both methods on the ESP32 ⬜ (needs S32; needs the user, the board and a camera)
+- **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
+- **Decided (user, 2026-12-28):** the board runs our algorithm and the algorithm of the paper. It is therefore connected to `liftsim`, with the shared cost function on the board and the load price selecting the method; our own simulator does not contain the DCS of the paper.
+- **Read:** `firmware/README.md`, `firmware/lib/alloc/`, `_plan` and `_alloc_dcs` in `external/liftsim/liftsim/sim.py`, `ours.py`.
+- **Done:** 100 % of the choices equal the PC for both methods; log, response times and video saved. This card does not replace S25.
+- **Handoff:**
+
+### S36: Run it on the customer's PC ⬜ (needs S33)
+- **Goal:** one command that repeats the results of the paper, and a page that shows both methods side by side on the same passengers.
+- **Done:** works from a fresh clone; the page draws recorded runs of the real simulator.
+- **Handoff:**
+
+### S37: The paper ⬜ (needs S34, S35, S36)
+- **Goal:** the paper in English, section by section with the user, in the structure that the lecturer gave:
+  1. **Introduction:** an eye-catching illustration; the problem, well defined; a short literature review; the motivation (people do not like to wait); the structure of the paper at the end.
+  2. **Technical chapter:** the environment (smart elevator, building); the algorithm in general terms; our conditions at a high level; the objective function.
+  3. **The two methods:** each algorithm in detail, separately (DCS with the two lines on DCS-P0, then ours).
+  4. **Experiments and results:** the simulator, the course of the experiment, buildings, elevator and load; how to run the results on the customer's PC; the process and experiment with the ESP32.
+  5. **Summary:** conclusions from the comparison and a summary of the paper.
+- **Done:** all assumptions declared; every number comes from a results file; sources verified.
 - **Handoff:**
 
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S28b, S29, S30, S31, S25, S14b
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S28b, S29, S32, S33, S34, S35, S36, S37, S25, S14b
 
-S26 to S31 are the final project (branch `final-project`). S25 and S14b come last, but they are part of assignment 3 and must be done: switch to `main` before starting them.
+S26 to S37 are the final project (branch `final-project`); S30 and S31 were stopped. S25 and S14b come last, but they are part of assignment 3 and must be done: switch to `main` before starting them.
