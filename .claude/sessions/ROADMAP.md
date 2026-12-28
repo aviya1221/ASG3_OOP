@@ -347,12 +347,15 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
   Cause: in the morning our cars leave the lobby with more target floors (B2 at 1.3: 6.6 against 3.6), so a round trip is longer (156 s against 109 s) and full cars take 99 people per 5 minutes while 111 arrive. The queue grows. In the evening Zoning loses because its top zone is overloaded (B2 at 1.3: RT900 337 s against 68 s in its best zone).
   Not proven: that repeated choices after a full car break the grouping. The analysis was made after the results were seen; say so in the paper.
 
-### S29: Charts ⬜ (needs S28)
+### S29: Charts ✅ (needs S28)
 - **Goal:** the 3D chart (load, floors, RT900; one surface per method, one panel per pattern) as PNG and interactive HTML, and a heat map of the difference per scenario.
 - **Also:** one figure of the cause of the up-peak losses, by load: target floors per departure, round-trip time, people taken from the lobby against people arriving (user, 2026-12-28).
 - **Read:** the S28 and S28b Handoffs and results, `notes/why-we-lose.md`; use the `dataviz` skill.
 - **Done:** the user approved the charts; every value comes from the results file.
-- **Handoff:**
+- **Handoff:** `charts.py` (page template `charts-page.html`) draws everything in `charts/` from the results files; all 36 scenarios equal `official.py report`. The user approved each chart: `rt900-surface.png` and `.html` (3D; the page works offline), `rt900-difference.png` (heat map), `uppeak-cause-b2.png` and `uppeak-cause-all.png` (cause).
+  Decisions (user): blue = our method, orange = Zoning; every chart carries its own reading guide and the RT900 definition; heat map colour stops at 40 %; the paper shows the B2 cause chart, says that the pattern repeats in B1 and B3, and points to the full version in the folder.
+  For the paper: the "fewer people taken" step explains the jump at 1.3, not every loss (B2 at 1.15: 98 against 99 people taken, still +25.5 %); at 1.3 in B1 Zoning cannot keep up either (75 of 83). Differences near the crossing (-1.0 to +2.4 %) are close to a draw.
+  Load is a percentage of the calculated up-peak capacity, also in the evening: say so. The buildings differ in cars, car size and speed, not only in floors.
 
 ### S30: The paper ⬜ (needs S29)
 - **Goal:** 4 to 6 pages in English, Word and PDF, in `final-project-assignment-3/paper/`: outline first, then section by section with the user.
