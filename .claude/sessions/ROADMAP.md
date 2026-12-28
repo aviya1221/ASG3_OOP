@@ -191,7 +191,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **(2) done (user decision, 2026-12-21: algorithm and simulator):** `Aviya_Cohen/` pushed to the class repo at `3207d4b`: `app/elevator_sim/` unchanged, `config/`, `schemas/`, `data/`, `results/`, its own README and `example.py`; no docs, tests or firmware. It is a copy: after a change to `app/elevator_sim/`, update it there too.
 - **Split:** (3) and (4) → S14b.
 
-### S14b: Demo day preparation ⬜ (last card: after S24, and S25 if it is done; needs S12, S11b; needs the user, the board and the demo network)
+### S14b: Demo day preparation ⬜ (last card, after S25; **belongs to assignment 3, must be done, on `main`**; needs S12, S11b; needs the user, the board and the demo network)
 - **Goal:** record the 3D backup video (`python -m app.elevator_sim config/run.json --view --speed 60`); flash the board for the demo network (access point mode, never run on the board, or station mode); full rehearsal 2.
 - **Read:** `docs/10-demo-plan.md`, `firmware/README.md`, the S11b and S12 Handoffs.
 - **Done:** rehearsal 2 logged in doc 10 with the board on the demo network; the video plays on a second device; both items removed from "Open before submission" in doc 11.
@@ -302,13 +302,13 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   After the user's review of the S23 panel: the status card is small and can be folded, and a table sets floors and cars per building.
 - **Open:** rehearse the new demo script (S14b); the frame rate on a phone was not measured.
 
-### S25: The `weighted` method on the ESP32 ⬜ (needs S20; needs the board connected by USB)
+### S25: The `weighted` method on the ESP32 ⬜ (**belongs to assignment 3, must be done, on `main`**; needs S20; needs the board connected by USB)
 - **Goal:** `firmware/lib/alloc/` gets `weighted`; the weights, the switch and mu travel in `hello` (protocol version 3); `link.py` and `parity.py` follow. The board only chooses the car; the PC keeps the stop order. Until then the board stays on `best_insertion`.
 - **Read:** the plan file, the S20 Handoff, `weighted.py`, `firmware/lib/alloc/`, `link.py`, `parity.py`, `firmware/README.md`, doc 06 (protocol).
-- **Done:** 100 % parity with the PC on the host build and then on the board; docs 06, 09, 11 and `firmware/README.md` updated; `check_docs.py` at 0 errors. First card to drop if time is short.
+- **Done:** 100 % parity with the PC on the host build and then on the board; docs 06, 09, 11 and `firmware/README.md` updated; `check_docs.py` at 0 errors. Mandatory (user, 2026-12-28): it may not be dropped.
 - **Handoff:**
 
-Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user request, 2026-12-23). Working rule (user): the user takes part in every step. Explain in Hebrew, in full ordered parts, do one step, show the result, stop and wait for an answer. Commit locally; push only when the user asks.
+Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user request, 2026-12-23). Working rule (user): the user takes part in every step. Explain in Hebrew, in full ordered parts, do one step, show the result, stop and wait for an answer. Commit on the branch `final-project`, never on `main`, which holds assignment 3 only (user, 2026-12-28); push only when the user asks.
 
 ### S26: Paper comparison: benchmark, our rule and Dynamic Zoning ✅ (needs S20)
 - **Goal:** choose a paper to compare with, and get both methods running in one simulator.
@@ -358,3 +358,5 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
 
 ## Recommended order
 S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S29, S30, S31, S25, S14b
+
+S26 to S31 are the final project (branch `final-project`). S25 and S14b come last, but they are part of assignment 3 and must be done: switch to `main` before starting them.
