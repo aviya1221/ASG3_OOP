@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RT900 by load and building</title>
+<style>
+body { font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: #191919; background: #fff;
+       max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+p, dd { color: #666; margin: 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; }
+dt { font-weight: 600; }
+summary { cursor: pointer; font-weight: 600; margin-top: 20px; }
+table { border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 14px; text-align: right; border-bottom: 1px solid #e7e7e7; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 8px; }
+button { font: inherit; color: inherit; background: #fff; border: 1px solid #c2c2c2; border-radius: 6px;
+         padding: 5px 14px; cursor: pointer; }
+button:hover { background: #f4f4f4; }
+button[aria-pressed=true] { border-color: #191919; box-shadow: inset 0 0 0 1px #191919; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+#reset { margin-left: auto; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+
+#box { position: relative; height: 560px; }
+#rt900 { height: 100%; touch-action: none; user-select: none; }
+#rt900, #rt900 * { cursor: grab !important; }
+#rt900.dot, #rt900.dot * { cursor: pointer !important; }
+#rt900.drag, #rt900.drag * { cursor: grabbing !important; }
+#loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; gap: 14px; color: #666; background: #f9f9f9; border-radius: 8px; }
+#loading i { width: 34px; height: 34px; border: 3px solid #e7e7e7; border-top-color: #257de0;
+             border-radius: 50%; animation: turn 1s linear infinite; will-change: transform; }
+@keyframes turn { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<h1>Time to destination (RT900) by load and building</h1>
+<p>Drag the chart to turn it, scroll to zoom. Point at a dot to see its values.</p>
+<div class="controls">
+  <span>Show:</span>
+  <button data-show="all" aria-pressed="true" disabled>Both methods</button>
+  $buttons
+  <button id="reset" disabled>Reset view</button>
+</div>
+<div id="box">
+  <div id="rt900"></div>
+  <div id="loading" role="status"><i></i>Drawing the chart...</div>
+</div>
+<dl>$notes</dl>
+<details><summary>All 36 scenarios as a table</summary>
+<table><tr><th>Pattern</th><th>Building</th><th>Load</th><th>Our method (s)</th><th>Dynamic Zoning (s)</th>
+<th>Difference</th></tr>
+$rows
+</table>
+<p>Difference: our method against Dynamic Zoning. Below 0 our method is faster.</p></details>
+
+<!-- plotly, stored as text so that the page above appears before the library is started -->
+<script id="library" type="text/plain">$library</script>
+<script>
+const figure = $figure;
+const chart = document.getElementById("rt900");
+const START = { turn: -125, height: 24, distance: 2.45 };      // degrees, degrees, scene units
+const LOWEST = -25, HIGHEST = 40;                               // no view from the top
+let view = { ...START }, waiting = false;
+
+function camera() {
+  const t = view.turn * Math.PI / 180, h = view.height * Math.PI / 180, z = -0.17;
+  return { center: { x: 0, y: 0, z: z }, up: { x: 0, y: 0, z: 1 },
+           eye: { x: view.distance * Math.cos(h) * Math.cos(t), y: view.distance * Math.cos(h) * Math.sin(t),
+                  z: z + view.distance * Math.sin(h) } };
+}
+
+// both panels turn together, so morning and evening are always seen from the same side
+function redraw() {
+  if (waiting) return;
+  waiting = true;
+  requestAnimationFrame(() => {
+    waiting = false;
+    Plotly.relayout(chart, { "scene.camera": camera(), "scene2.camera": camera() });
+  });
+}
+
+function connect() {
+  let last = null;
+  chart.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    last = e;
+    chart.setPointerCapture(e.pointerId);
+    chart.classList.add("drag");
+  });
+  chart.addEventListener("pointermove", e => {
+    if (!last) return;
+    view.turn -= (e.clientX - last.clientX) * 0.4;
+    view.height = Math.min(HIGHEST, Math.max(LOWEST, view.height + (e.clientY - last.clientY) * 0.3));
+    last = e;
+    redraw();
+  });
+  for (const end of ["pointerup", "pointercancel"])
+    chart.addEventListener(end, () => { last = null; chart.classList.remove("drag"); });
+  chart.addEventListener("wheel", e => {
+    e.preventDefault();
+    view.distance = Math.min(4, Math.max(1.5, view.distance * Math.exp(e.deltaY * 0.001)));
+    redraw();
+  }, { passive: false });
+  chart.on("plotly_hover", () => chart.classList.add("dot"));
+  chart.on("plotly_unhover", () => chart.classList.remove("dot"));
+
+  document.getElementById("reset").onclick = () => { view = { ...START }; redraw(); };
+  const choices = document.querySelectorAll("[data-show]");
+  for (const button of choices) button.onclick = () => {
+    const show = button.dataset.show;
+    Plotly.restyle(chart, { visible: figure.data.map(d => show === "all" || d.legendgroup === show) });
+    for (const b of choices) b.setAttribute("aria-pressed", b === button);
+  };
+  for (const button of document.querySelectorAll("button")) button.disabled = false;
+}
+
+// wait until the text and the loading sign are on the screen, then start the library
+requestAnimationFrame(() => setTimeout(() => {
+  const script = document.createElement("script");
+  script.textContent = document.getElementById("library").textContent;
+  document.body.append(script);
+  figure.layout.scene.camera = camera();
+  figure.layout.scene2.camera = camera();
+  Plotly.newPlot(chart, figure.data, figure.layout, { displayModeBar: false, scrollZoom: false, responsive: true })
+    .then(() => { document.getElementById("loading").remove(); connect(); });
+}));
+</script>
+</body>
+</html>
