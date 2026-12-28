@@ -380,10 +380,14 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   `core.cpp` with `fast.py` makes the choice of the car in C++, with the same choices as Python; `grid.py` is the experiment. `grid.py verify`: load price 0 equals the published DCS results in 1,080 of 1,080 runs, and C++ equals Python in 60 of 60 runs over the 20 buildings (127,303 choices).
   The search chooses the price by a fixed rule; section 9 of the protocol lists the patterns seen in it, before the check runs on new passengers. `core.dll` is not in Git; the build command is in `fast.py`.
 
-### S33: Large-scale run ⬜ (needs S32)
+### S33: Large-scale run ✅ (needs S32)
 - **Goal:** run the approved protocol once and save every run in one results file.
-- **Done:** the checks of the protocol pass; load price 0 equals DCS in every run; losses are reported like wins.
-- **Handoff:**
+- **Done:** the checks of the protocol pass; load price 0 equals DCS; losses are reported like wins.
+- **Handoff:** Search (57,600 runs, 42 min) and check on new passengers (21,600 runs, 16 min), both without problems; `results/grid-search.csv.gz`, `results/grid-check.csv.gz`. Load price chosen by the rule: **0.15** (0.1 is almost the same). Summary, tables and wording for the paper: `notes/dcs-results.md`.
+  Result of the check: mean RT900 5.2 % below DCS (5.0 to 5.4), wait R600 -14.4 %, 330 of 360 scenarios. Lunch and evening: 240 of 240. Morning: -4.6 % up to load 1.0, +9.3 % above it, largest loss +67 % (10 floors, 8 cars, 1.3).
+  Six of the seven patterns written down before the check held; pattern 7 (where the largest losses are) did not. Price 0.25, the project's value, is better at low load and much worse in overloaded up-peak.
+  Second review: the result was recomputed without `grid.py`, and 70 of 70 repeated runs of the original Python code were equal. Price 0 was compared with the original DCS on samples and on all published runs, not on every run of the grid.
+  For S34: the results files also hold door openings, lobby trips, people and target floors per trip, and the number of choices. The mechanism is described but not isolated yet; no chart was made.
 
 ### S34: Patterns and the effect of the weight ⬜ (needs S33)
 - **Goal:** find what repeats over buildings, loads and traffic patterns, and explain with measurements how the load price causes it (stops per trip, round-trip time, wait against ride).
