@@ -389,11 +389,14 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   Second review: the result was recomputed without `grid.py`, and 70 of 70 repeated runs of the original Python code were equal. Price 0 was compared with the original DCS on samples and on all published runs, not on every run of the grid.
   For S34: the results files also hold door openings, lobby trips, people and target floors per trip, and the number of choices. The mechanism is described but not isolated yet; no chart was made.
 
-### S34: Patterns and the effect of the weight ⬜ (needs S33)
+### S34: Patterns and the effect of the weight 🔄 (work done, waits for the user's approval)
 - **Goal:** find what repeats over buildings, loads and traffic patterns, and explain with measurements how the load price causes it (stops per trip, round-trip time, wait against ride).
 - **Read:** the S33 Handoff, `diagnose.py`, `charts.py`; use the `dataviz` skill.
 - **Done:** the user approved the findings and the charts; what was found after seeing the results is marked as such.
-- **Handoff:**
+- **Handoff:** Summary with four charts, captions and wording for the paper: `notes/dcs-patterns.md`. Code: `why.py`, `charts_dcs.py`; results: `results/why-rules.csv.gz`, `results/why-choices.csv.gz`. Seven predictions were committed before the run on new passengers (key 4004); all seven held.
+  Why ours wins: where the methods differ, our choice extends the car's route by about 31 s less, so the cars have 13 to 16 % less route left when the next passenger calls. Why it loses: the price of a second grows with the queue, and in overloaded up-peak the cars leave with 6 to 7 % more target floors. With an upper limit on the price the loss above load 1.0 disappears (+9.7 % becomes -1.9 %).
+  Seen only after the results, and marked so: the loss sits where the building just becomes full, not at a fixed load.
+  Open, for the user: approve the findings and the charts; decide about the limit. Recommendation: keep the method as it is and present the limit as the explanation and a possible improvement, because it was designed after the losses were seen.
 
 ### S35: Both methods on the ESP32 ⬜ (needs S32; needs the user, the board and a camera)
 - **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
