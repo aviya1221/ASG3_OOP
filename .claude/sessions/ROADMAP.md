@@ -330,10 +330,19 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
   Weak spot: up-peak at load 1.15 and above (up to +148 %, B2 at 1.3), because our cars make about twice as many stops per trip. The second improvement try and the Zoning that detects the pattern (assumption 3) were dropped by the user.
   For S28: our method is slow in heavy load, so run in parallel (`run` in `pilot.py`), in the background. For S31: 0.1 is the lowest price tested, so the price may add little over DCS.
 
-### S28: Protocol and official run ⬜ (needs S27)
+### S28: Protocol and official run ✅ (needs S27)
 - **Goal:** freeze the settings in `PROTOCOL.md`, then run both methods on the official passengers (36 scenarios, 20 repetitions).
 - **Read:** the S27 Handoff, the assumptions file, `bench.py`.
 - **Done:** the user approved the protocol before the run; win rule fixed in advance: mean relative RT900 difference against Zoning with a paired bootstrap 95 % interval that excludes 0; wins and losses per scenario and waiting time (R600) reported too; results file committed.
+- **Handoff:** `PROTOCOL.md` approved and committed before the run; `official.py` (`trial`, `run`, `report`) did the 1,440 runs once, in 5 minutes. Results: `results/official.csv` (tables: `official.py report`). The trial repeated 360 pilot runs exactly; 95 tests pass.
+  Result: our method won by the fixed rule. Mean RT900 difference -4.3 % (95 % interval -5.3 to -3.2), 28 of 36 scenarios. Down-peak -20.1 % (18 of 18), up-peak +11.6 % (10 of 18). Wait R600 -12.7 %; passengers above 900 s: 0.06 % ours, 1.18 % Zoning.
+  Losses: up-peak only, from load 1.0 in B2 and B3 and from 1.15 in B1; the largest is B2 at 1.3, +154.5 %. Always report morning and evening next to the overall number.
+  Decisions (user): only the repetitions are resampled; bug fixes are logged in the protocol, not in the paper; all work is on the branch `final-project`.
+
+### S28b: Why our method loses in heavy up-peak 🔄 (needs S28; user request, 2026-12-28)
+- **Goal:** explain with measurements from inside the runs why our method starts to lose to Zoning in the morning, and keep the numbers that the paper needs.
+- **Read:** the S28 Handoff, `ours.py`, `zoning.py`, `official.py`, `external/liftsim/liftsim/` (the simulator).
+- **Done:** the cause is measured, not guessed, and the user understood it; data file and script committed. The settings and the official results do not change.
 - **Handoff:**
 
 ### S29: Charts ⬜ (needs S28)
@@ -357,6 +366,6 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S29, S30, S31, S25, S14b
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S28b, S29, S30, S31, S25, S14b
 
 S26 to S31 are the final project (branch `final-project`). S25 and S14b come last, but they are part of assignment 3 and must be done: switch to `main` before starting them.
