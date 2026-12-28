@@ -3,6 +3,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 from string import Template
+from textwrap import fill
 
 import matplotlib
 matplotlib.use("Agg")
@@ -40,6 +41,7 @@ NOTES = [
         f"{b.name} has {b.cars} cars for {b.cap} people each" for b in BUILDINGS)
         + ". The speeds differ too."),
 ]
+PAPER_WIDTH = 6.7       # inches, the width of the text on an A4 page with 20 mm margins
 INK, INK2, GRID = "#191919", "#666666", "#e7e7e7"
 
 plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 9,
@@ -170,19 +172,21 @@ def surface_html(data):
     (OUT / "rt900-surface.html").write_text(page, encoding="utf-8")
 
 
-def heatmap_png(data):
+def heatmap_png(data, file, paper=False):
+    """paper: drawn at the width of the text on an A4 page, without the notes (the caption explains it)."""
     limit = 40      # percent; larger differences get the same, strongest colour
     colors = LinearSegmentedColormap.from_list("difference", ["#1757ac", "#84b9f3", "#efefef", "#f9b590", "#b8480f"])
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.1), facecolor="white")
+    fig, axes = plt.subplots(1, 2, figsize=(PAPER_WIDTH, 2.45) if paper else (11, 4.1), facecolor="white")
     for ax, (pattern, title) in zip(axes, PATTERNS.items()):
         z = np.array([[difference(data, b, pattern, load) for load in LOADS] for b in FLOORS])
         # white lines between the cells
         image = ax.pcolormesh(z, cmap=colors, vmin=-limit, vmax=limit, edgecolors="white", linewidth=2)
         for (row, col), value in np.ndenumerate(z):
             ax.text(col + 0.5, row + 0.5, f"{value:+.1f}".replace("-", "\u2212"), ha="center", va="center",
-                    fontsize=10, color="white" if abs(value) > 0.78 * limit else INK)
+                    fontsize=8 if paper else 10, color="white" if abs(value) > 0.78 * limit else INK)
         ax.set_title(f"{title}\n", color=INK, fontsize=11)
-        ax.text(0.5, 1.03, f"mean {z.mean():+.1f} %, our method faster in {(z < 0).sum()} of {z.size}"
+        name = "ours" if paper else "our method"
+        ax.text(0.5, 1.03, f"mean {z.mean():+.1f} %, {name} faster in {(z < 0).sum()} of {z.size}"
                 .replace("-", "\u2212"), transform=ax.transAxes, ha="center", color=INK2)
         ax.set(xticks=np.arange(len(LOADS)) + 0.5, xticklabels=[f"{load * 100:.0f}" for load in LOADS],
                yticks=np.arange(len(FLOORS)) + 0.5, yticklabels=[f"{b}, {f}" for b, f in FLOORS.items()],
@@ -191,28 +195,33 @@ def heatmap_png(data):
         ax.tick_params(length=0)
         ax.spines[:].set_visible(False)
     axes[0].set_ylabel("Building, floors")
-    fig.subplots_adjust(left=0.075, right=0.89, top=0.84, bottom=0.4, wspace=0.14)
-    bar = fig.colorbar(image, cax=fig.add_axes([0.915, 0.4, 0.013, 0.44]), extend="both", ticks=[-40, -20, 0, 20, 40])
+    bottom, height = (0.19, 0.61) if paper else (0.4, 0.44)
+    fig.subplots_adjust(left=0.1 if paper else 0.075, right=0.89, top=bottom + height, bottom=bottom,
+                        wspace=0.22 if paper else 0.14)
+    bar = fig.colorbar(image, cax=fig.add_axes([0.905 if paper else 0.915, bottom, 0.013, height]), extend="both", ticks=[-40, -20, 0, 20, 40])
     bar.set_ticklabels(["\u221240 %\nor less", "\u221220 %", "0", "+20 %", "+40 %\nor more"])
     bar.outline.set_visible(False)
     bar.ax.tick_params(length=0)
     how = ("How to read", "Each cell is the difference in RT900 in percent, our method against Dynamic Zoning, from the "
                           "means of 20 runs.\nBlue, below 0: our method is faster. Orange, above 0: Dynamic Zoning is "
                           f"faster. Beyond {limit} % the colour no longer changes; read the number.")
-    write_notes(fig, [how] + [n for n in NOTES if n[0] in ("RT900", "Load")], top=0.24)
-    fig.savefig(OUT / "rt900-difference.png", dpi=200)
+    if not paper:
+        write_notes(fig, [how] + [n for n in NOTES if n[0] in ("RT900", "Load")], top=0.24)
+    fig.savefig(OUT / file, dpi=300 if paper else 200)
     plt.close(fig)
 
 
-def cause_png(names, file):
-    """Why our method loses in the morning: one row per building, one step of the explanation per column."""
+def cause_png(names, file, paper=False):
+    """Why our method loses in the morning: one row per building, one step of the explanation per column.
+    paper: see heatmap_png."""
     steps = [("up_stops", "1. More target floors per departure", "Floors", 1),
              ("cycle", "2. Longer round trips", "Seconds", 0),
              ("carried", "3. Fewer people taken from the lobby", "People per 5 minutes", 0)]
     data = {column: means("official-diagnosis.csv", column) for column in ["arriving"] + [s[0] for s in steps]}
     x = [load * 100 for load in LOADS]
-    height = 2.45 * len(names) + 1.75       # inches; the lower 1.75 hold the legend and the notes
-    fig, axes = plt.subplots(len(names), 3, figsize=(11, height), facecolor="white", squeeze=False)
+    below = 0.85 if paper else 1.75         # inches for the legend and, outside the paper, the notes
+    height = (2.35 if paper else 2.45) * len(names) + below
+    fig, axes = plt.subplots(len(names), 3, figsize=(PAPER_WIDTH if paper else 11, height), facecolor="white", squeeze=False)
     for n, (row, name) in enumerate(zip(axes, names)):
         for ax, (column, title, unit, digits) in zip(row, steps):
             ends = {}
@@ -237,22 +246,27 @@ def cause_png(names, file):
             ax.spines[["top", "right", "left"]].set_visible(False)
             ax.spines["bottom"].set_color("#c2c2c2")
             if n == 0:
-                ax.set_title(title, color=INK, fontsize=10.5, loc="left", pad=22)
+                ax.set_title(fill(title, 24) if paper else title, color=INK, fontsize=9.5 if paper else 10.5,
+                             loc="left", pad=8 if paper else 22)
             if n == len(names) - 1:
                 ax.set_xlabel("Load (% of capacity)")
-        row[0].text(0, 1.05, f"{name}, {FLOORS[name]} floors", transform=row[0].transAxes, color=INK2)
-    fig.subplots_adjust(left=0.06, right=0.985, top=1 - 0.55 / height, bottom=1.75 / height, wspace=0.22, hspace=0.35)
+        if not paper:                       # there the caption names the building
+            row[0].text(0, 1.05, f"{name}, {FLOORS[name]} floors", transform=row[0].transAxes, color=INK2)
+    left, right, wspace = (0.07, 0.955, 0.42) if paper else (0.06, 0.985, 0.22)
+    fig.subplots_adjust(left=left, right=right, top=1 - 0.55 / height, bottom=below / height,
+                        wspace=wspace, hspace=0.35)
     fig.legend(handles=[Line2D([], [], color=COLORS[m], lw=2, marker="o", ms=6, mec="white", label=METHODS[m])
                         for m in METHODS]
                + [Line2D([], [], color=INK, lw=1.2, dashes=(5, 3), label="People arriving in the lobby (column 3)")],
-               loc="center", bbox_to_anchor=(0.5, 1.12 / height), ncols=3, frameon=False, handlelength=2.6)
-    write_notes(fig, [
-        ("How to read", "Morning traffic only, means of 20 runs. More target floors make the round trip longer, and full "
-                        "cars then take fewer people.\nWhere the solid line stays below the dashed one, the queue in the "
-                        "lobby keeps growing."),
-        ("Target floors", "Different floors chosen by the people who board in the lobby, per departure of a car."),
-        ("Round trip", "Time from one lobby departure of a car to its next one.")], top=0.88 / height)
-    fig.savefig(OUT / file, dpi=200)
+               loc="center", bbox_to_anchor=(0.5, (0.17 if paper else 1.12) / height), ncols=3, frameon=False, handlelength=2.6)
+    if not paper:
+        write_notes(fig, [
+            ("How to read", "Morning traffic only, means of 20 runs. More target floors make the round trip longer, and "
+                            "full cars then take fewer people.\nWhere the solid line stays below the dashed one, the "
+                            "queue in the lobby keeps growing."),
+            ("Target floors", "Different floors chosen by the people who board in the lobby, per departure of a car."),
+            ("Round trip", "Time from one lobby departure of a car to its next one.")], top=0.88 / height)
+    fig.savefig(OUT / file, dpi=300 if paper else 200)
     plt.close(fig)
 
 
@@ -261,8 +275,10 @@ if __name__ == "__main__":
     rt900 = means("official.csv", "RT900")
     surface_png(rt900)
     surface_html(rt900)
-    heatmap_png(rt900)
+    heatmap_png(rt900, "rt900-difference.png")
+    heatmap_png(rt900, "rt900-difference-paper.png", paper=True)
     cause_png(["B2"], "uppeak-cause-b2.png")
+    cause_png(["B2"], "uppeak-cause-b2-paper.png", paper=True)
     cause_png(list(FLOORS), "uppeak-cause-all.png")
     for key in [("B2", "uppeak", 1.3), ("B1", "uppeak", 1.3), ("B3", "downpeak", 1.3)]:
         print(*key, {m: round(rt900[*key, m], 1) for m in METHODS})
