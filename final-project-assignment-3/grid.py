@@ -36,7 +36,7 @@ GRID = list(product(HEIGHTS, CARS, TRAFFIC, LOADS))
 PRICES = (0.0, 0.02, 0.05, 0.1, 0.15, 0.25, 0.5, 1.0)
 PROJECT_PRICE, OTHER_PRICE = 0.25, 0.1           # third price of the check, see PROTOCOL-DCS.md
 REPS = 20
-SEED_KEY = {"search": 4001, "check": 4002, "verify": 4003}              # never the paper's 2027
+SEED_KEY = {"search": 4001, "check": 4002, "verify": 4003, "why": 4004}  # never the paper's 2027
 RESAMPLES, BOOTSTRAP_SEED = 10_000, 1
 
 
