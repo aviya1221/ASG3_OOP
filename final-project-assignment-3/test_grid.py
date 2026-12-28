@@ -110,3 +110,10 @@ def test_results_survive_the_file(tmp_path, monkeypatch):
     data = [r | {"R600": 1 / 3, "trips": 7} for r in rows()]
     grid.save(tmp_path / "search", data)
     assert grid.load_rows("search") == data
+
+
+@pytest.mark.skipif(not grid.results_file("search").exists(), reason="needs the results of the search")
+def test_the_patterns_describe_the_search():
+    """They were written from it, so they must all hold there."""
+    found = list(grid.patterns(grid.load_rows("search")))
+    assert len(found) == 10 and all(holds for _, _, holds in found)

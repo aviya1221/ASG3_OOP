@@ -222,6 +222,51 @@ def report_price(rows, price):
     print("\nverdict:", decision)
 
 
+def patterns(rows):
+    """The patterns written down after the search and before the check (PROTOCOL-DCS.md, section 9):
+    (name, measured, does it hold?)."""
+    prices, rt = table(rows, "RT900")
+    wait = table(rows, "R900")[1]                                        # same cap as RT900
+    ours, project = prices.index(0.15), prices.index(0.25)
+    diff, samples = difference(rt), resampled(rt)
+    diff_wait, ride = difference(wait)[:, ours], difference(rt - wait)[:, ours]
+    traffic, load = np.array([sc[2] for sc in GRID]), np.array([sc[3] for sc in GRID])
+    normal, morning = load <= 1, traffic == "uppeak"
+
+    def mean(pick, high=ours, low=0):
+        """Mean difference between two prices over the picked scenarios, with its 95 % interval."""
+        lo, hi = np.percentile((samples[:, pick, high] - samples[:, pick, low]).mean(axis=1), [2.5, 97.5])
+        return (diff[pick, high] - diff[pick, low]).mean(), lo, hi
+
+    def text(m):
+        return f"{m[0]:+.1f}% ({m[1]:+.1f} to {m[2]:+.1f})"
+
+    def grows(column, names):
+        steps = [diff[normal & np.array([sc[column] == n for sc in GRID]), ours].mean() for n in names]
+        return " ".join(f"{v:+.1f}" for v in steps), all(b < a for a, b in zip(steps, steps[1:]))
+
+    everything = mean(np.full(len(GRID), True))
+    yield "1 faster than DCS overall", text(everything), everything[2] < 0
+    cells = [diff[(traffic == t) & (load == x), ours].mean() for t in ("lunch", "downpeak") for x in LOADS]
+    yield ("2 faster at lunch and in the evening, at every load",
+           f"{min(cells):+.1f} to {max(cells):+.1f}%, {(diff[~morning, ours] < 0).sum()} of 240 won", max(cells) < 0)
+    low, high = mean(morning & normal), mean(morning & ~normal)
+    yield "3a faster in the morning up to load 1.0", text(low), low[2] < 0
+    yield "3b slower in the morning above load 1.0", text(high), high[1] > 0
+    yield "4a up to load 1.0, the gain grows with the floors", *grows(0, HEIGHTS)
+    yield "4b up to load 1.0, the gain grows with the cars", *grows(1, CARS)
+    low, high = mean(load <= 0.85, project, ours), mean(morning & ~normal, project, ours)
+    yield "5a up to load 0.85, 0.25 is better than 0.15", text(low), low[2] < 0
+    yield "5b in the morning above load 1.0, 0.25 is worse than 0.15", text(high), high[1] > 0
+    parts = [(diff_wait[normal & (traffic == t)].mean(), ride[normal & (traffic == t)].mean()) for t in TRAFFIC]
+    yield ("6 up to load 1.0: a shorter wait and a longer ride, in all traffic",
+           "; ".join(f"wait {w:+.1f}%, ride {r:+.1f}%" for w, r in parts), all(w < 0 < r for w, r in parts))
+    worst = [GRID[i] for i in diff[:, ours].argsort()[::-1][:5]]
+    yield ("7 the 5 largest losses: morning, load 1.3, 6 or 8 cars",
+           "; ".join(f"{sc[0]}x{sc[1]} {sc[2]} {sc[3]}" for sc in worst),
+           all(sc[1] >= 6 and sc[2:] == ("uppeak", 1.3) for sc in worst))
+
+
 def report(stage):
     rows = load_rows(stage)
     prices = sorted({r["price"] for r in rows})
@@ -234,6 +279,9 @@ def report(stage):
     else:
         for price in prices[1:]:
             report_price(rows, price)
+    print("\nPatterns written down before the check")
+    for name, measured, holds in patterns(rows):
+        print(f"{'holds' if holds else 'DOES NOT HOLD':15}{name}: {measured}")
 
 
 def run(stage):
