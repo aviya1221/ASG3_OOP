@@ -3,3 +3,5 @@ external/
 __pycache__/
 # papers by others: read locally, not republished
 dynamic-zoning-*.pdf
+# built from core.cpp
+build/
