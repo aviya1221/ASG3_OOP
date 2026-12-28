@@ -44,17 +44,9 @@ def passengers(b, s, rep):
     return generate_arrivals(BUILDINGS[b].floors, PATTERNS[pattern], rate, T_END, (9999, b, s, rep))
 
 
-def job(args):
-    """One run of one method."""
-    b, s, rep, method = args
+def measure(b, s, rep, method, sim):
+    """Run a prepared simulation; one line of the results file."""
     _, pattern, load = SCEN[s]
-    stream = passengers(b, s, rep)
-    if method.startswith("ours"):                                       # "ours" or "ours-<load price>"
-        price = float(method.partition("-")[2] or LOAD_PRICE)
-        sim = OurSim(BUILDINGS[b], stream, T_END, load_price=price)
-    else:
-        rule = ZONING_RULE if method == "zoning" else method
-        sim = ZoningSim(BUILDINGS[b], stream, T_END, pattern, rule)
     table = sim.run().passenger_table()
     res = summarise(table, T_END)["all"]
     measured = (table["t"] >= 300) & (table["t"] < 3600)
@@ -62,6 +54,19 @@ def job(args):
     return {"building": BUILDINGS[b].name, "pattern": pattern, "load": load, "rep": rep,
             "method": method, "n": res["n"], "RT900": res["RT900"], "R600": res["R600"],
             "over_900": 1 - arrived_in_900[measured].mean()}
+
+
+def job(args):
+    """One run of one method."""
+    b, s, rep, method = args
+    stream = passengers(b, s, rep)
+    if method.startswith("ours"):                                       # "ours" or "ours-<load price>"
+        price = float(method.partition("-")[2] or LOAD_PRICE)
+        sim = OurSim(BUILDINGS[b], stream, T_END, load_price=price)
+    else:
+        rule = ZONING_RULE if method == "zoning" else method
+        sim = ZoningSim(BUILDINGS[b], stream, T_END, SCEN[s][1], rule)
+    return measure(b, s, rep, method, sim)
 
 
 def run(mode):
@@ -78,17 +83,17 @@ def results_file(mode):
     return ROOT / "results" / f"pilot-{mode}.csv"
 
 
-def save(mode, rows):
-    results_file(mode).parent.mkdir(exist_ok=True)
-    with open(results_file(mode), "w", newline="", encoding="utf-8") as fh:
+def save(path, rows):
+    path.parent.mkdir(exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, rows[0])
         writer.writeheader()
         writer.writerows(rows)
 
 
-def load_rows(mode):
+def load_rows(path):
     text = ("building", "pattern", "method")
-    with open(results_file(mode), encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         return [{k: v if k in text else float(v) for k, v in r.items()} for r in csv.DictReader(fh)]
 
 
@@ -158,7 +163,7 @@ def report_prices(rows):
     """The new prices next to 0.25 and Zoning, which come from the `compare` results."""
     methods = ("zoning", "ours-0.1", "ours", "ours-0.5", "ours-1.0")
     names = ("0.1", "0.25", "0.5", "1.0")
-    rows = rows + load_rows("compare")
+    rows = rows + load_rows(results_file("compare"))
     scenarios, values = table(rows, "RT900", methods)
     rt = values.mean(axis=1)
     over = 100 * table(rows, "over_900", methods)[1].mean(axis=(0, 1))
@@ -186,6 +191,6 @@ if __name__ == "__main__":
     parser.add_argument("--report", action="store_true", help="only print the saved results")
     args = parser.parse_args()
     if not args.report:
-        save(args.mode, run(args.mode))
+        save(results_file(args.mode), run(args.mode))
     reports = {"rules": report_rules, "compare": report_compare, "prices": report_prices}
-    reports[args.mode](load_rows(args.mode))
+    reports[args.mode](load_rows(results_file(args.mode)))
