@@ -84,11 +84,12 @@ def write_notes(fig, notes, top):
         top -= 0.222 / fig.get_figheight() * (1 + text.count("\n"))
 
 
-def surface_png(data):
-    fig = plt.figure(figsize=(11, 6), facecolor="white")
+def surface_png(data, file, paper=False):
+    """paper: see heatmap_png; one panel above the other, so that each gets the full width."""
+    fig = plt.figure(figsize=(PAPER_WIDTH, 7.6) if paper else (11, 6), facecolor="white")
     x, y = np.array(LOADS) * 100, list(FLOORS.values())
     for n, (pattern, title) in enumerate(PATTERNS.items(), 1):
-        ax = fig.add_subplot(1, 2, n, projection="3d", computed_zorder=False)
+        ax = fig.add_subplot(*((2, 1) if paper else (1, 2)), n, projection="3d", computed_zorder=False)
         # one collection for both methods, so that crossing surfaces hide each other correctly
         polygons, colors = [], []
         for method in METHODS:
@@ -113,10 +114,13 @@ def surface_png(data):
         ax.view_init(elev=22, azim=-125)
         ax.set_box_aspect((1.2, 1, 0.9), zoom=1.0)
     fig.legend(handles=[Patch(color=COLORS[m], label=METHODS[m]) for m in METHODS],
-               loc="center", bbox_to_anchor=(0.5, 0.235), ncols=2, frameon=False)
-    write_notes(fig, NOTES, top=0.19)
-    fig.subplots_adjust(left=0.02, right=0.97, top=1.0, bottom=0.24, wspace=0.05)
-    fig.savefig(OUT / "rt900-surface.png", dpi=200)
+               loc="center", bbox_to_anchor=(0.5, 0.015 if paper else 0.235), ncols=2, frameon=False)
+    if paper:
+        fig.subplots_adjust(left=0.02, right=0.98, top=1.0, bottom=0.04, hspace=0.02)
+    else:
+        write_notes(fig, NOTES, top=0.19)
+        fig.subplots_adjust(left=0.02, right=0.97, top=1.0, bottom=0.24, wspace=0.05)
+    fig.savefig(OUT / file, dpi=300 if paper else 200)
     plt.close(fig)
 
 
@@ -273,7 +277,8 @@ def cause_png(names, file, paper=False):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     rt900 = means("official.csv", "RT900")
-    surface_png(rt900)
+    surface_png(rt900, "rt900-surface.png")
+    surface_png(rt900, "rt900-surface-paper.png", paper=True)
     surface_html(rt900)
     heatmap_png(rt900, "rt900-difference.png")
     heatmap_png(rt900, "rt900-difference-paper.png", paper=True)
