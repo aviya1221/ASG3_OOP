@@ -339,21 +339,25 @@ Cards S26 to S31 are the paper comparison in `final-project-assignment-3/` (user
   Losses: up-peak only, from load 1.0 in B2 and B3 and from 1.15 in B1; the largest is B2 at 1.3, +154.5 %. Always report morning and evening next to the overall number.
   Decisions (user): only the repetitions are resampled; bug fixes are logged in the protocol, not in the paper; all work is on the branch `final-project`.
 
-### S28b: Why our method loses in heavy up-peak 🔄 (needs S28; user request, 2026-12-28)
+### S28b: Why our method loses in heavy up-peak ✅ (needs S28; user request, 2026-12-28)
 - **Goal:** explain with measurements from inside the runs why our method starts to lose to Zoning in the morning, and keep the numbers that the paper needs.
 - **Read:** the S28 Handoff, `ours.py`, `zoning.py`, `official.py`, `external/liftsim/liftsim/` (the simulator).
 - **Done:** the cause is measured, not guessed, and the user understood it; data file and script committed. The settings and the official results do not change.
-- **Handoff:**
+- **Handoff:** `diagnose.py` repeats the official runs with a log of every lobby departure (1,440 of 1,440 equal the official results); data in `results/official-diagnosis.csv`, explanation and English wording in `notes/why-we-lose.md`.
+  Cause: in the morning our cars leave the lobby with more target floors (B2 at 1.3: 6.6 against 3.6), so a round trip is longer (156 s against 109 s) and full cars take 99 people per 5 minutes while 111 arrive. The queue grows. In the evening Zoning loses because its top zone is overloaded (B2 at 1.3: RT900 337 s against 68 s in its best zone).
+  Not proven: that repeated choices after a full car break the grouping. The analysis was made after the results were seen; say so in the paper.
 
 ### S29: Charts ⬜ (needs S28)
 - **Goal:** the 3D chart (load, floors, RT900; one surface per method, one panel per pattern) as PNG and interactive HTML, and a heat map of the difference per scenario.
-- **Read:** the S28 Handoff and results; use the `dataviz` skill.
+- **Also:** one figure of the cause of the up-peak losses, by load: target floors per departure, round-trip time, people taken from the lobby against people arriving (user, 2026-12-28).
+- **Read:** the S28 and S28b Handoffs and results, `notes/why-we-lose.md`; use the `dataviz` skill.
 - **Done:** the user approved the charts; every value comes from the results file.
 - **Handoff:**
 
 ### S30: The paper ⬜ (needs S29)
 - **Goal:** 4 to 6 pages in English, Word and PDF, in `final-project-assignment-3/paper/`: outline first, then section by section with the user.
-- **Read:** the S28 and S29 Handoffs, the assumptions file, the Zoning PDF.
+- **Must include (user, 2026-12-28):** why the gap appears, as a main finding with its own section: when each method is better and through which mechanism. That zoning raises up-peak capacity is known; claim only the measurement.
+- **Read:** the S28, S28b and S29 Handoffs, `notes/why-we-lose.md`, the assumptions file, the Zoning PDF.
 - **Done:** all assumptions declared; both papers cited with verified details; every number comes from the results file; links added in `README.md`.
 - **Handoff:**
 

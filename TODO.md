@@ -66,7 +66,7 @@ Folder: `final-project-assignment-3/`; one ROADMAP card per item.
 - [x] S26: benchmark reproduced, our rule and Dynamic Zoning running in one simulator
 - [x] S27: pilot, settings for both methods
 - [x] S28: protocol and official run
-- [ ] S28b: why our method loses in heavy up-peak
+- [x] S28b: why our method loses in heavy up-peak
 - [ ] S29: 3D chart and heat map
 - [ ] S30: the short paper
 - [ ] S31: addition on the load price (ours against DCS)
