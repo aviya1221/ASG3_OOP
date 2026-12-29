@@ -16,14 +16,14 @@ def chosen():
 
 
 def test_example_is_the_situation_that_the_notes_describe(chosen):
-    scenario, passenger = lessons.EXAMPLE
-    stream = passengers("why", *scenario, 0)
-    sim = FastSim(building(*scenario[:2]), stream, T_END, load_price=why.PRICE)
-    assert (sim.ao[passenger], sim.ad[passenger]) == (0, 3)
     mu, cars = chosen
-    assert mu == pytest.approx(0.35)                             # 7 people, 3 cars, load price 0.15
-    assert min(cars, key=lambda c: c["DCS"])["car"] == 1
-    assert min(cars, key=lambda c: c["ours"])["car"] == 2
+    assert mu == pytest.approx(0.15)                             # 3 people, 3 cars, load price 0.15
+    assert min(cars, key=lambda c: c["DCS"])["car"] == lessons.CAR_B
+    assert min(cars, key=lambda c: c["ours"])["car"] == lessons.CAR_A
+    a, b = cars[lessons.CAR_A], cars[lessons.CAR_B]
+    assert [f for f, _ in a["stops"]] == [4, 4, 0]               # it stops on floor 4 anyway
+    assert [f for f, _ in b["stops"]] == [4, 0] and b["end_before"] == 0          # it has nothing to do
+    assert a["others"] == b["others"] == 0
 
 
 def test_example_adds_up(chosen):
@@ -32,11 +32,21 @@ def test_example_adds_up(chosen):
         assert c["DCS"] == pytest.approx(c["own"] + c["others"])
         assert c["ours"] == pytest.approx(c["DCS"] + mu * c["longer"])
         assert c["longer"] == pytest.approx(c["end_after"] - c["end_before"])
-        assert c["stops"] == sorted(c["stops"], key=lambda s: s[1])
-    joins, new_trip = cars[2], cars[1]
-    assert [f for f, _ in new_trip["stops"]] == [9, 0, 3]
-    assert [f for f, _ in joins["stops"]] == [0, 0, 3, 4, 5]
-    assert round(joins["others"], 1) == 19.0 and new_trip["others"] == 0      # two people, 9.5 s each
+
+
+def test_story_is_complete():
+    """Nobody's time changes before the choice; the run with car A is the run of our method; and the
+    two runs become the same again long before the end."""
+    scenario, rep, first = lessons.EXAMPLE
+    people = lessons.story()
+    assert [p["passenger"] for p in people[:2]] == [first, first + 1] and len(people) == 8
+    assert (people[0]["from"], people[0]["to"]) == (4, 0) and people[1]["from"] == 0
+    assert people[-1]["call"] < 200
+    sim = FastSim(building(*scenario[:2]), passengers("why", *scenario, rep), T_END, load_price=why.PRICE).run()
+    for p in people:
+        assert sim.alight_t[p["passenger"]] - sim.at[p["passenger"]] == pytest.approx(p["total_A"])
+    slower = [p["passenger"] for p in people if p["total_A"] > p["total_B"]]
+    assert slower == [first]                                     # only the first passenger pays
 
 
 def test_queue_file_holds_the_same_runs_as_the_explanation():

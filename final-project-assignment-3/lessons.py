@@ -18,11 +18,13 @@ import numpy as np
 import grid
 import why
 from bench import ROOT, T_END, summarise
+from fast import FastSim
 from grid import CARS, GRID, HEIGHTS, LOADS, SCENARIO, TRAFFIC, building, difference, passengers, save
 from ours import DOWN, UP
 
 WORKERS = 6
-EXAMPLE = ((10, 3, "uppeak", 1.0), 377)          # a passenger of the first repetition, in building B1
+EXAMPLE = ((10, 3, "lunch", 0.5), 9, 363)        # scenario, repetition, passenger; building B1
+CAR_A, CAR_B = 2, 1                              # the cars that ours and DCS choose for this passenger
 QUEUE = (10, 8, "uppeak", 1.3)                   # the largest loss of the check
 STEP = 300                                       # seconds between two points of the queue chart
 TRIP_GRID = [(f, c, "uppeak", x) for f, c, x in product(HEIGHTS, CARS, (1.0, 1.3))]
@@ -63,14 +65,38 @@ class ExampleSim(why.BothSim):
 
 
 def example():
-    """(people-seconds for one second of route, one line for each car)"""
-    scenario, wanted = EXAMPLE
-    sim = ExampleSim(building(*scenario[:2]), passengers("why", *scenario, 0), T_END, load_price=why.PRICE)
+    """(price of one second of route, one line for each car)"""
+    scenario, rep, wanted = EXAMPLE
+    sim = ExampleSim(building(*scenario[:2]), passengers("why", *scenario, rep), T_END, load_price=why.PRICE)
     sim.wanted = wanted
     try:
         sim.run()
     except Found:
         return sim.mu, sim.example
+
+
+class OneChoiceSim(FastSim):
+    """Our method, but one passenger gets the car that we say."""
+    car = None
+
+    def _choose(self, i, exclude):
+        return self.cars[self.car] if i == EXAMPLE[2] and exclude < 0 else super()._choose(i, exclude)
+
+
+def story():
+    """The same run twice. Only the car of the example's passenger differs: car B, the choice of DCS,
+    or car A, our choice. One line for each passenger whose time changes."""
+    scenario, rep, first = EXAMPLE
+    stream, runs = passengers("why", *scenario, rep), []
+    for car in (CAR_B, CAR_A):
+        sim = OneChoiceSim(building(*scenario[:2]), stream, T_END, load_price=why.PRICE)
+        sim.car = car
+        runs.append(sim.run())
+    call, board, alight = np.array(runs[0].at), *(np.array([getattr(s, k) for s in runs]) for k in ("board_t", "alight_t"))
+    return [{"passenger": int(i), "call": call[i] - call[first], "from": runs[0].ao[i], "to": runs[0].ad[i],
+             "wait_B": board[0, i] - call[i], "wait_A": board[1, i] - call[i],
+             "total_B": alight[0, i] - call[i], "total_A": alight[1, i] - call[i]}
+            for i in np.flatnonzero(np.abs(alight[1] - alight[0]) > 1e-6)]
 
 
 # ---------------------------------------------------------------- one building over the hour
@@ -217,6 +243,12 @@ def report():
     for c in cars:
         print("  ", {k: round(float(v), 1) for k, v in c.items() if k != "stops"},
               "stops", [(f, round(float(t), 1)) for f, t in c["stops"]])
+    people = story()
+    print("Everybody whose time changes, if this passenger gets car B (DCS) or car A (ours):")
+    for p in people:
+        print(f"   calls at {p['call']:+6.1f} s, {p['from']} -> {p['to']}: wait {p['wait_B']:.1f} or {p['wait_A']:.1f}, "
+              f"to the target {p['total_B']:.1f} or {p['total_A']:.1f}")
+    print(f"   all together: {sum(p['total_A'] - p['total_B'] for p in people):+.1f} s with car A")
 
     rows = load_rows("queue")
     print(f"\nOne building over the hour: {QUEUE}, mean of 10 runs, every {STEP} s")
