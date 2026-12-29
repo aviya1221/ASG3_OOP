@@ -108,3 +108,14 @@ def test_by_state_covers_the_morning():
     prices, rt = grid.table(grid.load_rows("check"), "RT900")
     lost = grid.difference(rt)[[sc[2] == "uppeak" for sc in GRID], prices.index(why.PRICE)] > 0
     assert sum(line[3] for line in lines) == lost.sum()
+
+
+def test_dcs_in_the_rush_changes_only_the_overloaded_morning():
+    prices, rt = grid.table(grid.load_rows("check"), "RT900")
+    ours = grid.difference(rt)[:, prices.index(why.PRICE)]
+    rush = np.array([sc[2] == "uppeak" and sc[3] > 1 for sc in GRID])
+    mean, faster, slower, worst = lessons.dcs_in_the_rush()
+    assert rush.sum() == 40
+    assert mean == pytest.approx(ours[~rush].sum() / len(GRID))
+    assert faster + slower + 40 == len(GRID)
+    assert worst == pytest.approx(ours[~rush].max())

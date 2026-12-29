@@ -250,6 +250,16 @@ def best_price():
     return out
 
 
+def dcs_in_the_rush():
+    """New passengers: our method, but DCS (load price 0) in the morning above load 1.0. Known before
+    each run, so this is what a timetable could reach if it switched at the right hour.
+    Returns (mean difference against DCS, scenarios faster, slower, largest loss)."""
+    prices, rt = grid.table(grid.load_rows("check"), "RT900")
+    rush = np.array([sc[2] == "uppeak" and sc[3] > 1 for sc in GRID])
+    diff = np.where(rush, 0.0, difference(rt)[:, prices.index(why.PRICE)])
+    return diff.mean(), (diff < 0).sum(), (diff > 0).sum(), diff.max()
+
+
 def by_state():
     """Morning, new passengers: our loss against how full DCS itself is, that is its RT900 divided by
     its RT900 at load 0.5 in the same building. Lines: (from, to, scenarios, lost, mean difference)."""
@@ -319,6 +329,9 @@ def report():
     print("Morning, by how full DCS is (its time / its time at load 0.5)")
     for low, high, count, lost, mean in by_state():
         print(f"   {low:g} to {high:g}: {count} scenarios, {lost} lost, mean {mean:+.1f} %")
+    mean, faster, slower, worst = dcs_in_the_rush()
+    print(f"With DCS in the morning above load 1.0 and ours otherwise: mean {mean:+.1f} %, faster in {faster}, "
+          f"slower in {slower}, largest loss {worst:+.1f} %")
 
 
 def run():
