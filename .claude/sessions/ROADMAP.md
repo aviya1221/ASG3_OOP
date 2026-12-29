@@ -389,23 +389,21 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   Second review: the result was recomputed without `grid.py`, and 70 of 70 repeated runs of the original Python code were equal. Price 0 was compared with the original DCS on samples and on all published runs, not on every run of the grid.
   For S34: the results files also hold door openings, lobby trips, people and target floors per trip, and the number of choices. The mechanism is described but not isolated yet; no chart was made.
 
-### S34: Patterns and the effect of the weight 🔄 (work done, waits for the user's approval)
+### S34: Patterns and the effect of the weight ✅ (needs S33)
 - **Goal:** find what repeats over buildings, loads and traffic patterns, and explain with measurements how the load price causes it (stops per trip, round-trip time, wait against ride).
 - **Read:** the S33 Handoff, `diagnose.py`, `charts.py`; use the `dataviz` skill.
 - **Done:** the user approved the findings and the charts; what was found after seeing the results is marked as such.
-- **Handoff:** Summary with four charts, captions and wording for the paper: `notes/dcs-patterns.md`. Code: `why.py`, `charts_dcs.py`; results: `results/why-rules.csv.gz`, `results/why-choices.csv.gz`. Seven predictions were committed before the run on new passengers (key 4004); all seven held.
-  Why ours wins: where the methods differ, our choice extends the car's route by about 31 s less, so the cars have 13 to 16 % less route left when the next passenger calls. Why it loses: the price of a second grows with the queue, and in overloaded up-peak the cars leave with 6 to 7 % more target floors. With an upper limit on the price the loss above load 1.0 disappears (+9.7 % becomes -1.9 %).
-  Seen only after the results, and marked so: the loss sits where the building just becomes full, not at a fixed load.
-  **User's review (2026-12-29):** the reasons were not clear enough, the map was hard to read, the method needs a fuller explanation in the paper, and the summary of the paper should name the regularities that repeated and the directions for improvement that they suggest. Done: `notes/method-explained.md` (both methods step by step on one real choice), sections 3 to 5 of `notes/dcs-patterns.md` rewritten, code `lessons.py`.
-  **Second review (2026-12-29):** the example felt cut off, and nobody would read the colored table; a chart that the reader does not read is only a burden. Now four charts with one message each: `dcs-example.png` (a real choice as a story, with everybody it affected), `dcs-overview.png` (replaces the map), `dcs-weight.png` and `dcs-queue.png`. The map, `dcs-gain.png` and `dcs-loss.png` were removed (in Git history); their numbers are in the text and in the reports. `dcs-weight.png` shows the search stage only: in the paper it belongs to the description of the experiment, before the results, as the answer to "why 0.15?" (the comparison itself uses 0.15 everywhere).
-  **Decided (user, 2026-12-29):** the method stays as it is. The limit on the price is in the paper as the explanation of the loss, and in the summary as a direction for further work.
-  New, seen only after the results: where the methods differ on a lobby passenger (up-peak, load 1.0), DCS starts a new trip in 88 % and ours in 5 %; the best price depends on traffic and load and hardly on the building (about -8 % if both were known, -5.1 % with one price).
-  Open: the user's approval of the revised text and charts.
+- **Handoff:** Approved by the user on 2026-12-29. Texts with captions and wording for the paper: `notes/method-explained.md` (both methods, one real choice told to the end) and `notes/dcs-patterns.md` (reasons, regularities, directions for the summary). Numbers: `why.py report`, `lessons.py report`; charts: `charts_dcs.py`.
+  Why ours wins: it adds a passenger to a planned trip where DCS starts a new one (up-peak, load 1.0: new trip in 5 % against 88 % of the different choices). Why it loses: when the cars already leave full, sharing only adds stops, and the price grows with the queue; with a limit on the price, +9.7 % above load 1.0 becomes -1.9 %. All seven predictions held on new passengers (key 4004).
+  Decided: the method stays as it is; the limit is the explanation of the loss and, in the summary, a direction for further work. Regularities seen only after the results are marked so.
+  Charts (user): one message each, simple enough that a reader really reads them; four are left (`dcs-example`, `dcs-overview`, `dcs-weight`, `dcs-queue`). `dcs-weight` shows the search stage and belongs before the results, as the answer to "why 0.15?".
 
 ### S35: Both methods on the ESP32 ⬜ (needs S32; needs the user, the board and a camera)
 - **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
 - **Decided (user, 2026-12-28):** the board runs our algorithm and the algorithm of the paper. It is therefore connected to `liftsim`, with the shared cost function on the board and the load price selecting the method; our own simulator does not contain the DCS of the paper.
-- **Read:** `firmware/README.md`, `firmware/lib/alloc/`, `_plan` and `_alloc_dcs` in `external/liftsim/liftsim/sim.py`, `ours.py`.
+- **Read:** `firmware/README.md`, `firmware/lib/alloc/`, `_plan` and `_alloc_dcs` in `external/liftsim/liftsim/sim.py`, `ours.py`, `core.cpp`, `fast.py`, `test_fast.py`.
+- **Start from:** `core.cpp` is already a C++ copy of the shared cost function in 64-bit floats, checked against Python (`test_fast.py`); load price 0 is DCS. Its tables are sized for the PC (8,192 items per car, about 200 KB for each car) and must become much smaller for the board, which has about 300 KB of RAM. The present firmware holds the methods of our own simulator, not these.
+- **To decide with the user:** which building and passengers to record. Proposal: 10 floors and 3 cars, lunch, load 0.5, which contains the example of `notes/method-explained.md`.
 - **Done:** 100 % of the choices equal the PC for both methods; log, response times and video saved. This card does not replace S25.
 - **Handoff:**
 

@@ -2,7 +2,7 @@
 
 # הדפוסים, ולמה הם קורים (S34)
 
-**מצב: תוקן לפי ההערות מ-29.12, ממתין לאישור.** התוצאות עצמן נמצאות ב-[dcs-results.md](dcs-results.md) ולא השתנו. כאן מוסבר למה הן כאלה. איך כל שיטה בוחרת מעלית: [method-explained.md](method-explained.md). מינוס = השיטה שלנו מהירה יותר.
+**מצב: אושר ב-29.12.2026.** התוצאות עצמן נמצאות ב-[dcs-results.md](dcs-results.md) ולא השתנו. כאן מוסבר למה הן כאלה. איך כל שיטה בוחרת מעלית: [method-explained.md](method-explained.md). מינוס = השיטה שלנו מהירה יותר.
 
 הגרפים: `python charts_dcs.py`. הטבלאות: `python why.py report` ו-`python lessons.py report`.
 
