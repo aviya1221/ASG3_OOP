@@ -13,11 +13,11 @@ The `liftsim` simulator runs on the PC. For every choice of a car it sends the s
 
 Limits: 8 cars, 64 levels, 128 planned stops for each car, 4,096 bytes for each message. Anything larger is answered with an error, never with a wrong car. The tables take 47 KB.
 
-This is a separate program from [`firmware/`](../../firmware/README.md) of assignment 3. The board holds one of them at a time.
+This is a separate program from [the firmware of assignment 3](https://github.com/aviya1221/ASG3_OOP/tree/main/firmware). The board holds one of them at a time.
 
 ## Run it
 1. In `final-project-assignment-3/`: `.venv/Scripts/python -m pip install platformio==6.2.0`.
-2. The WiFi settings are those of assignment 3 (`firmware/include/secrets.h` in the repository root; how to write it: [Station mode](../../firmware/README.md#station-mode-the-board-joins-an-existing-network)). Without that file the board opens its own network, `elevator-esp32`.
+2. To connect the board to your WiFi, copy [`include/secrets.example.h`](include/secrets.example.h) to `include/secrets.h` in this folder, set `LINK_WIFI_STATION` to 1 and write the name and password of the network (2.4 GHz, WPA2). Git ignores `secrets.h`. Without that file the board opens its own network, `elevator-esp32`.
 3. Connect the board by USB and, in this folder, run `../.venv/Scripts/python -m platformio run -t upload`.
 4. `../.venv/Scripts/python -m platformio device monitor` prints the address every 5 seconds while no PC is connected.
 5. In `final-project-assignment-3/`: `.venv/Scripts/python board.py run --address <address>:3333`.

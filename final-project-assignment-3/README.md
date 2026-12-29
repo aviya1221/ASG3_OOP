@@ -6,8 +6,8 @@ Two methods choose the elevator for each passenger: DCS, the method of Vallavara
 You need Python 3.13, Git and an internet connection. We tested on Windows 11.
 
 ```powershell
-git clone --branch final-project https://github.com/aviya1221/ASG3_OOP.git
-cd ASG3_OOP/final-project-assignment-3
+git clone https://github.com/aviya1221/final-project-assignment-3.git
+cd final-project-assignment-3
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python demo.py
@@ -42,6 +42,6 @@ The passengers are drawn at random from fixed seeds, so everybody gets the same 
 | [record.py](record.py), [demo_page.html](demo_page.html) | the recording and the page |
 | [board.py](board.py), [live.py](live.py), [firmware/](firmware/README.md) | the ESP32 chooses the cars |
 
-`python -m pytest` runs the tests. The tests of `core.cpp` need the library that `demo.py --full` builds.
+`python -m pytest` runs the tests. The tests of `core.cpp` need the library that `demo.py --full` builds. One test compares our price with the code of [the earlier project](https://github.com/aviya1221/ASG3_OOP) and is skipped when that code is not in the folder above.
 
 The simulator is downloaded at a fixed version and used unchanged. Its code has the MIT licence, its data CC BY 4.0.

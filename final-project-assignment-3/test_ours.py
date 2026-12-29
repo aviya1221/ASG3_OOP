@@ -11,12 +11,6 @@ from bench import BUILDINGS, Sim
 from liftsim import PATTERNS, flight_time_table, generate_arrivals, handling_capacity
 from ours import OurSim
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.elevator_sim.config import WeightedConfig          # noqa: E402
-from app.elevator_sim.route import PlanStop                 # noqa: E402
-from app.elevator_sim.state import BuildingState, ElevatorState   # noqa: E402
-from app.elevator_sim.weighted import WeightedAllocator     # noqa: E402
-
 T_END = 2400.0
 CASES = [(b, p, x) for b in range(3) for p in ("uppeak", "lunch", "downpeak") for x in (0.5, 1.3)]
 
@@ -109,7 +103,15 @@ def test_route_end_by_hand():
 
 @pytest.mark.parametrize("load_price", [0.1, 0.25, 1.0])
 def test_same_price_as_our_project(load_price):
-    """mu equals WeightedAllocator.price of the project for the same people in the building."""
+    """mu equals WeightedAllocator.price of the project for the same people in the building.
+    Skipped when the code of the earlier project is not in the folder above this one."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    pytest.importorskip("app.elevator_sim", reason="needs the code of github.com/aviya1221/ASG3_OOP")
+    from app.elevator_sim.config import WeightedConfig
+    from app.elevator_sim.route import PlanStop
+    from app.elevator_sim.state import BuildingState, ElevatorState
+    from app.elevator_sim.weighted import WeightedAllocator
+
     s = OurSim(BUILDINGS[0], passengers(0, "lunch", 1.0), 900.0, load_price=load_price).run()
     cars = tuple(ElevatorState(f"E{c.i}", c.floor, c.floor, 0, c.load,
                                tuple(PlanStop(f, d, len(w), 0) for (f, d), w in c.pick.items()))

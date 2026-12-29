@@ -1,6 +1,14 @@
 .venv/
 external/
 __pycache__/
+.pytest_cache/
+.vscode/
+# ESP32 build output, and the WiFi password
+.pio/
+secrets.h
+credentials.h
+# outside reviews of the paper: local only
+paper/reviews/
 # papers by others: read locally, not republished
 dynamic-zoning-*.pdf
 # built from core.cpp
