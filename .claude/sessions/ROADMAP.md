@@ -409,11 +409,14 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 - **Done:** 100 % of the choices equal the PC for both methods; log, response times and video saved. This card does not replace S25.
 - **Handoff:**
 
-### S36: Run it on the customer's PC ⬜ (needs S33)
+### S36: Run it on the customer's PC ✅ (needs S33)
 - **Goal:** one command that repeats the results of the paper, and a page that shows both methods side by side on the same passengers.
 - **For S35:** the same display must later be able to show a live run in which the board chooses the cars, at one simulated second per second. A good first run to show is the example of `notes/method-explained.md` (`lessons.py`: `EXAMPLE`, `both_runs`).
 - **Done:** works from a fresh clone; the page draws recorded runs of the real simulator.
-- **Handoff:**
+- **Handoff:** `demo.py` repeats 120 runs in plain Python and compares them with the saved results; `demo.py --full` builds `core.cpp` and repeats both stages. Instructions: `final-project-assignment-3/README.md`. On 2026-12-29 a fresh clone repeated all 79,200 runs in 79 minutes, equal in every column. The README clones from GitHub, so it works for the customer only after a push.
+  `record.py` records runs made at that moment and puts them into `demo_page.html` (result: `build/demo.html`, one file, not in Git). Three tabs: the example, lunch 16x4 at 0.85, and our largest loss (morning, 10x8 at 1.3); the two hours play as films of about 36 s with a result screen. The user approved the design.
+  Decided by the user: exact package versions; no copy of liftsim in our repository; the page is an illustration, the proof is the repeated experiment.
+  For S35: `Recorded` in `record.py` collects flights, stops and boardings from any subclass of the simulator; the page now plays finished recordings only, a live run must feed it during the run. In a full DCS run the example's passengers need 33 and 53 s, not 36 and 57 s: in the notes only one choice differs.
 
 ### S37: The paper ⬜ (needs S34, S35, S36)
 - **Goal:** the paper in English, section by section with the user, in the structure that the lecturer gave:

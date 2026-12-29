@@ -1,7 +1,7 @@
 """Repeat our experiment on this computer and compare every run with the saved results.
 
     python demo.py           a sample of the runs, in plain Python; no compiler needed
-    python demo.py --full    all 79,200 runs of both stages (about an hour on our computer)
+    python demo.py --full    all 79,200 runs of both stages (about 80 minutes on our computer)
 
 At the end both open a page that shows the two methods side by side. It is recorded from runs made
 at that moment. The saved results are only read; everything new is written to build/.
@@ -125,7 +125,7 @@ def full():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Repeat our experiment and compare it with the saved results.")
-    parser.add_argument("--full", action="store_true", help="all 79,200 runs, about an hour")
+    parser.add_argument("--full", action="store_true", help="all 79,200 runs, about 80 minutes")
     parser.add_argument("--no-browser", action="store_true", help="write the page, but do not open it")
     args = parser.parse_args()
     good = full() if args.full else sample()

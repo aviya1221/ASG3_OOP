@@ -74,7 +74,7 @@ S30 and S31 were stopped on 2026-12-28: the comparison is now with DCS of `lifts
 - [x] S33: large-scale run
 - [x] S34: patterns and the effect of the weight
 - [ ] S35: both methods on the ESP32, with a recorded real-time run
-- [ ] S36: one command and a side-by-side page for the customer's PC
+- [x] S36: one command and a side-by-side page for the customer's PC
 - [ ] S37: the paper, in the lecturer's structure
 
 ## To Do 12: Conclusion

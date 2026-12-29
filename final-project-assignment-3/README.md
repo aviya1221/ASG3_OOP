@@ -16,7 +16,7 @@ python -m venv .venv
 | Command | What it repeats | Time on our computer |
 |---|---|---|
 | `demo.py` | 120 of the 21,600 runs of the check | about 2 minutes |
-| `demo.py --full` | the whole experiment, 79,200 runs | about an hour |
+| `demo.py --full` | the whole experiment, 79,200 runs | about 80 minutes |
 
 Both commands compare every repeated run with the saved results, column by column, and say if anything is different. They print the result table and then open a page that shows the two methods side by side. The runs on the page are recorded at that moment, on your computer.
 
