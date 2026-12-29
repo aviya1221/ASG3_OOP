@@ -199,3 +199,180 @@ Passenger 2 reaches the target floor in 29 s instead of 57 s. Passenger 1 needs 
 The weight decides this case. Here any weight above about 0.035 gives car A, and any smaller one gives car B, as DCS does.
 
 We chose this example because it is easy to follow, and not every decision ends so well. In both runs all other decisions were made by our method. If DCS makes all decisions of the run, passengers 1 and 2 need 33 s and 52 s. The comparison in Chapter 4 uses complete runs of each method.
+
+## 4. Experiments and results
+
+This chapter describes the simulator, the buildings and the traffic, and the course of the experiment. It then gives the results, explains them, and shows how the experiment can be repeated on any computer. The last section describes the experiment with the ESP32.
+
+### 4.1 The simulator
+
+We used liftsim, an open-source simulator that Vallavaraj [1] wrote for his study. We did not change it. We only added the price of Equation (7) to the calculation of the cost.
+
+The simulator imitates a building over time. It moves from one event to the next: a passenger calls, a car arrives at a floor, the doors have opened, a passenger has got in, the doors have closed. For every event it updates the positions of the cars and the people in them. At the end we know for each passenger the time of the call, the time at which the car was open, and the time at which the passenger got out.
+
+The time for a ride depends on the distance *d*, the rated speed *v* and the acceleration *a* of the car:
+
+$$t(d) = 0.5 + \begin{cases} d/v + v/a & \text{if } d \ge v^2/a \\ 2\sqrt{d/a} & \text{otherwise} \end{cases} \qquad (8)$$
+
+The 0.5 s are the delay at the start. On a long ride the car reaches its rated speed, which is the first case; on a short ride it has to brake before that, which is the second case. The floors are 3.6 m apart. In the example of Section 3.3, a ride over four floors is 14.4 m long and takes 0.5 + 14.4 / 1.6 + 1.6 / 1.0 = 11.1 s.
+
+At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.2 s to get in or out. A car takes people up to 80 % of its rated load. This is the number of places *Q* in Equation (3).
+
+**Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [1]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared. To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
+
+### 4.2 Buildings, traffic and load
+
+**Buildings.** We studied 20 buildings: every combination of five heights and four numbers of cars. Three of them (10 floors with 3 cars, 16 with 4, and 24 with 6) come from the study of Vallavaraj, and the other 17 are our own. Taller buildings have larger and faster cars, as Table 4 shows.
+
+**Table 4.** The buildings. The capacity is the number of people whom the cars can carry up from the lobby in five minutes.
+
+| Floors above the lobby | Places per car | Speed (m/s) | Acceleration (m/s²) | Capacity with 3 / 4 / 6 / 8 cars |
+|---|---|---|---|---|
+| 10 | 10 | 1.6 | 1.0 | 75 / 100 / 150 / 200 |
+| 16 | 13 | 2.5 | 1.0 | 76 / 101 / 151 / 202 |
+| 24 | 16 | 3.5 | 1.2 | 77 / 102 / 153 / 205 |
+| 32 | 16 | 5.0 | 1.2 | 74 / 98 / 147 / 196 |
+| 40 | 16 | 6.0 | 1.2 | 71 / 94 / 141 / 188 |
+
+**Traffic.** Each passenger makes one of three kinds of trip: from the lobby to another floor, from another floor to the lobby, or between two other floors. The three kinds of traffic differ in how often each trip occurs. All floors are equally likely.
+
+**Table 5.** The kinds of traffic, with the shares of the trips.
+
+| Traffic | From the lobby | To the lobby | Between other floors |
+|---|---|---|---|
+| Morning | 85 % | 10 % | 5 % |
+| Lunch | 40 % | 40 % | 20 % |
+| Evening | 5 % | 85 % | 10 % |
+
+**Load.** The same number of passengers can be few for one building and many for another. We therefore measure the load relative to the capacity of the building:
+
+$$\text{load} = \frac{\text{people who call in five minutes, on average}}{\text{capacity of the building in five minutes}} \qquad (9)$$
+
+The capacity comes from the classical calculation, in which every car leaves the lobby full, stops at the expected number of floors and returns empty [2]. The building with 10 floors and 3 cars has a capacity of 75 people. At a load of 50 %, about 37 people call in five minutes, and at 130 % about 97.
+
+We used the six load levels of Vallavaraj's study: 50, 70, 85, 100, 115 and 130 %. A load of 100 % is a reference and not a fixed limit. At lunch, for example, the cars carry people in both directions, and even 130 % can still be served.
+
+The 20 buildings, three kinds of traffic and six load levels give 20 · 3 · 6 = 360 scenarios.
+
+### 4.3 The course of the experiment
+
+**One run.** A run simulates 75 minutes. The first five minutes are not measured, because the building is still empty at the start. We measure everyone who calls between minute 5 and minute 60. The last 15 minutes are there so that each of these passengers can be followed for at least 900 s, the limit in Equation (1).
+
+**The same passengers for all methods.** In every repetition, each method gets exactly the same passengers, who call at the same times on the same floors. A difference between the methods therefore cannot come from one of them having easier passengers. Each scenario was repeated 20 times with different passengers.
+
+**Two stages.** If we chose the weight and measured its success with the same passengers, the result could look better than it is. We therefore separated the two:
+
+1. **Search.** We tried eight weights, from 0 (DCS) to 1, in all scenarios: 360 · 8 · 20 = 57,600 runs. The rule for the choice was fixed in advance: we take the weight with the best mean over all scenarios.
+2. **Check.** We ran the chosen weight on new passengers, together with DCS and with a third weight, 0.25, the value from our earlier project: 360 · 3 · 20 = 21,600 runs. All results in Section 4.4 come from this stage.
+
+We wrote the rules of the experiment down before the runs. We already knew from an earlier test, with the passengers that Vallavaraj published, that a weight of 0.1 was 3.9 % faster than DCS in 36 scenarios. This is one more reason why we used only new passengers here.
+
+**The measure.** For each scenario *s*, we compare the mean time of the two methods:
+
+$$\Delta_s = 100 \cdot \left( \frac{\text{RT900 of our method in } s}{\text{RT900 of DCS in } s} - 1 \right) \qquad (10)$$
+
+A value of −5 means that our method is 5 % faster, and +5 that it is 5 % slower. The main result is the mean of Δ over all 360 scenarios, so that every scenario counts the same.
+
+**The choice of the weight.** Figure 3 shows the result of the search. A small weight helps almost everywhere. In a busy morning, a large weight does great harm; in the other scenarios the time continues to fall up to a weight of 0.25. The best mean over all scenarios belongs to 0.15 (−5.1 %), and we used this weight in the check. The weight 0.1 was almost as good (−5.0 %), so we do not claim that 0.15 is the best possible value.
+
+![Figure 3](../charts/dcs-weight.png)
+
+**Figure 3.** The effect of the weight in the search stage. The blue line shows the 40 scenarios with morning traffic and a load above 100 %, the grey line all others. Below 0, our method is faster than DCS. The horizontal axis is not to scale.
+
+### 4.4 Results
+
+**Over all scenarios**, our method shortened the time from call to target floor by 5.2 %.
+
+**Table 6.** The main result, on new passengers. The first two columns are means over all scenarios. The last one is the mean of the differences in the single scenarios, so it is not exactly the ratio of the first two.
+
+| | DCS | Our method | Mean difference |
+|---|---|---|---|
+| Time from call to target floor (RT900) | 113.3 s | 108.3 s | −5.2 % |
+| Wait, up to 600 s | 62.0 s | 55.9 s | −14.4 % |
+| Passengers who needed more than 900 s | 0.51 % | 0.43 % | |
+
+Because the passengers are random, another set of passengers would give a slightly different number. We estimated this uncertainty by drawing the 20 repetitions of each scenario again at random, 10,000 times. In 95 % of the draws the result was between −5.4 % and −5.0 %, so chance does not explain the difference.
+
+**The gain comes from the wait.** Up to a load of 100 %, the wait became shorter in all 240 scenarios, while the ride became slightly longer in 232 of them. This is what we expect from the method: more people share a car, so the cars stop more often on the way, but a car is free sooner for the next passenger.
+
+**The result depends on the traffic and the load.** Our method was faster in 330 of the 360 scenarios: in all 120 at lunch, in all 120 in the evening, and in 90 of the 120 in the morning. Figure 4 shows where the losses are. In the morning, our method was 4.6 % faster up to a load of 100 %, but 9.3 % slower above it. The largest loss was 67 %, in the building with 10 floors and 8 cars at a load of 130 %.
+
+![Figure 4](../charts/dcs-overview.png)
+
+**Figure 4.** Mean difference in the time from call to target floor between our method and DCS, over the 20 buildings. On average, our method is faster everywhere except in the morning above a load of 100 %.
+
+**The gain grows with the building.** Up to a load of 100 %, it rose from 5.1 % with 10 floors to 7.7 % with 40 floors, and from 4.9 % with 3 cars to 7.6 % with 8 cars. The height includes the larger and faster cars of the tall buildings, so we cannot separate these effects.
+
+**The best weight depends on the load.** The third weight, 0.25, was better than 0.15 by 1.7 percentage points up to a load of 85 %, but worse by 22 points in the morning above 100 %. No single weight is therefore best everywhere.
+
+### 4.5 Why the weight helps, and when it does harm
+
+**Why it helps.** To see what the weight changes, we asked both methods for their choice in exactly the same situation. Table 7 shows the passengers who called in the lobby in the morning, at a load of 100 %. The methods disagreed in 39 % of these choices.
+
+**Table 7.** What the chosen car does when the two methods disagree (lobby, morning, load 100 %).
+
+| The chosen car | DCS | Our method |
+|---|---|---|
+| starts a new trip for this passenger | 88 % | 5 % |
+| already stops at the target floor | 0 % | 27 % |
+| already makes a trip and gets one more stop | 12 % | 67 % |
+
+DCS usually starts a new trip, because this delays nobody who has already called. Our method usually adds the passenger to a trip that is already planned. Over all three kinds of traffic at this load, when the methods disagreed, our choice made the route 31 s shorter than the choice of DCS and picked up the new passenger 25 s earlier. In return, the other passengers of the car were delayed by 24 s more, all of them together. The next passenger benefits: the cars had 13 to 16 % less route left when somebody called.
+
+**When it does harm.** Adding passengers to a planned trip helps as long as the cars have free places. When every car leaves the lobby full, it cannot carry more people. It only adds stops, and every trip takes longer. Table 8 shows this for our largest loss.
+
+**Table 8.** The building with 10 floors and 8 cars, morning, load 130 %, from minute 5 to minute 60. Means of 10 runs.
+
+| | DCS | Our method |
+|---|---|---|
+| Target floors per trip from the lobby | 3.6 | 4.4 |
+| Trips from the lobby | 243 | 230 |
+| People per trip (10 places) | 9.7 | 10.0 |
+| People who left the lobby | 2,360 | 2,290 |
+| People waiting at minute 60 | 102 | 171 |
+
+The price makes this worse, because it grows with the number of people, *N* in Equation (7). More people arrive than the cars can carry, so the queue grows. The price of one second then rises, in this building from 1.0 after five minutes to 4.1 after an hour. A new trip looks more and more expensive, more stops are added to the existing trips, and the queue grows faster still.
+
+**A test of this explanation.** If the growing price is the cause, the loss should disappear when the price cannot grow without limit. We therefore ran our method once more with an upper limit: for the price, the number of people per car was counted only up to half of the places in a car. Nothing else was changed. In the morning above a load of 100 %, our method without the limit was 9.7 % slower than DCS, and with the limit it was 1.9 % faster. Up to a load of 100 %, the limit changed the result by less than one percentage point. Figure 5 shows the queue in the building of Table 8.
+
+![Figure 5](../charts/dcs-queue.png)
+
+**Figure 5.** People waiting in the building with our largest loss (10 floors, 8 cars, morning, load 130 %), mean of 10 runs. With an upper limit on the price, the queue is similar to that of DCS and shorter at the end of the hour.
+
+This test used a third set of passengers, which is why the loss is 9.7 % here and 9.3 % in Section 4.4. We designed it after we had seen the losses, but we wrote down the expected result before the run. The limit explains the loss. It is not part of our method, and the results in Section 4.4 do not include it.
+
+Above a load of 100 %, the numbers also depend on the length of the run. If more people arrive than the cars can carry, the queue grows for as long as the run lasts. These results therefore hold for the 55 minutes that we measured.
+
+### 4.6 Repeating the experiment on your own computer
+
+Everyone can repeat the experiment and see the results. The code, the saved results and the instructions are public [3]. A computer with Python 3.13, Git and an internet connection is enough. After the installation, one command is needed:
+
+```
+python demo.py
+```
+
+It repeats 120 of the 21,600 runs of the check, which takes about two minutes on our computer, and compares every value with the saved results. The command `python demo.py --full` repeats the whole experiment, 79,200 runs, in about 80 minutes. We did this once with a fresh copy of the project, and all 79,200 runs were equal to the saved ones. This is possible because the random passengers are always created from the same starting numbers.
+
+At the end, a page opens in the browser. It shows the same building twice, side by side, once with DCS and once with our method, with the same passengers. The reader can watch three runs that were recorded on this computer a moment before: the example of Section 3.3, a lunch hour, and our largest loss.
+
+![Figure 6](images/page-lunch.png)
+
+**Figure 6.** The page that opens after the experiment, here with a lunch hour in a building with 16 floors and 4 cars at a load of 85 %. Both buildings have the same passengers. The picture shows minute 25; the small chart at the bottom shows how many people wait during the whole hour, and that this number is sometimes higher with our method. Over the hour, the mean time was 82 s with DCS and 76 s with our method.
+
+### 4.7 The experiment with the ESP32
+
+In a building, the method would have to run on a small controller and not on a PC. We therefore checked whether both methods also run on an ESP32, a cheap microcontroller. We used a Waveshare ESP32-S3-Zero.
+
+**The setup.** The simulator runs on the PC and plays the building. When a passenger calls, the PC sends the state of all cars to the ESP32 over WiFi. The ESP32 plans the routes, calculates the cost of every car and answers with the number of the chosen car. The simulated time stands still during the question, so the speed of the board does not influence the results. The board runs the same C++ code as the PC. One program serves both methods, because they differ only in the weight: 0 for DCS and 0.15 for our method.
+
+**The memory.** The program on the PC uses large tables, about 200 KB for each car. The board has far less memory, so we reduced them to 47 KB for all cars together. The board can therefore serve at most 8 cars and 64 floors, including the lobby, which is enough for all our buildings.
+
+**The result.** The ESP32 made all decisions in 122 complete runs: 60 scenarios, three for each of the 20 buildings, and the example of Section 3.3, each with both methods. We compared every decision with that of the PC. All 242,191 were the same.
+
+The ESP32 needed 1 to 3.3 ms for one decision, depending on the building (median of each run), and never more than 4.3 ms. With the message over WiFi and back, it took 5 to 9 ms, and 106 ms in the slowest case. A passenger does not notice this.
+
+In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. This is only one run for each scenario, so our conclusions rest on the larger experiment. The board shows that the methods also work on real hardware. A recording of a live run, in which the ESP32 chooses the cars for both methods side by side, is part of the project [3].
+
+![Figure 7](images/esp32-live.png)
+
+**Figure 7.** A picture from the recording of the live run, 16 s after passenger 1 of Section 3.3 has called. With DCS, passenger 2 is waiting in the lobby; with our method, passenger 2 is already on the way up in car B. The ESP32 chose the cars in both buildings, and the times on the page include the message over WiFi. Here each method makes all decisions of its run, so the left building differs slightly from Figure 2.
