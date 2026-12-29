@@ -6,6 +6,7 @@ import threading
 
 import pytest
 
+import board
 from bench import BUILDINGS
 from board import PROGRAM, Board, BoardError, BoardSim, Program, logged
 from ours import OurSim
@@ -149,3 +150,26 @@ def test_no_board_is_a_clear_error():
         port = free.getsockname()[1]
     with pytest.raises(BoardError, match="no reply"):
         Board(f"127.0.0.1:{port}", timeout=0.2, tries=2, pause=0.0).ask(b"{}\n")
+
+
+class TimedProgram(Program):
+    """Answers like the ESP32: with the time of the calculation."""
+    repeated = 0
+
+    def ask(self, line):
+        return super().ask(line).replace(b"}", b',"us":1000}')
+
+
+def test_the_buildings_go_on_where_they_stopped(tmp_path, monkeypatch):
+    jobs = [((10, 3, "lunch", 0.5), 0, price) for price in (0.0, 0.15)]
+    path = tmp_path / "buildings.csv"
+    with TimedProgram() as link:
+        monkeypatch.setattr(board, "building_jobs", lambda: jobs[:1])
+        first = board.buildings_board(link, path)
+        monkeypatch.setattr(board, "building_jobs", lambda: jobs)
+        rows = board.buildings_board(link, path)
+        asked = path.read_bytes()
+        assert board.buildings_board(link, path) == rows and path.read_bytes() == asked
+    assert rows[:1] == first and [r["price"] for r in rows] == [0.0, 0.15]
+    assert board.report(rows)
+    assert not board.report([{**rows[0], "different": 1.0}, rows[1]])

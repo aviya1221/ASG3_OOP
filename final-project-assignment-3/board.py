@@ -8,7 +8,10 @@ stands still while it waits, so the results do not depend on the speed of the bo
                                     the ESP32 chooses, in a whole run of each method; every choice
                                     is compared with the Python code and saved with its times
     python board.py run --program   the same without a board: its code as a program on the PC
-    python board.py buildings       that program: compare its choices with the PC in all 20 buildings
+    python board.py buildings --address 192.168.1.50:3333
+                                    the ESP32 in all 20 buildings, 60 runs of each method: one line
+                                    of results/board-buildings.csv for each run; goes on where it stopped
+    python board.py buildings --program   that program: compare its choices with the PC in all 20 buildings
 The PC side there is core.dll, for speed; `grid.py verify` compares core.dll with the Python code,
 and test_board.py compares the board's code with the Python code directly.
 
@@ -189,18 +192,32 @@ def logged(simulator):
     return Logged
 
 
-def compare(job):
-    """One run on the PC and one with the board's program. Returns choices, differences, longest line."""
+def compare(job, link=None):
+    """One run on the PC and one with `link` (default: the board's program), as one line of results."""
+    from bench import summarise
     from fast import FastSim
-    from grid import T_END, building, passengers
+    from grid import SCENARIO, T_END, building, passengers
     scenario, rep, price = job
     b, stream = building(*scenario[:2]), passengers("verify", *scenario, rep)
     pc = logged(FastSim)(b, stream, T_END, load_price=price).run()
-    with Program() as link:
+    if link is None:
+        with Program() as program:
+            board = logged(BoardSim)(b, stream, T_END, program, load_price=price).run()
+    else:
+        repeated = link.repeated
         board = logged(BoardSim)(b, stream, T_END, link, load_price=price).run()
     different = sum(x != y for x, y in zip(pc.choices, board.choices))
     different += abs(len(pc.choices) - len(board.choices))
-    return job, len(pc.choices), different, board.longest
+    rt900 = [summarise(s.passenger_table(), T_END)["all"]["RT900"] for s in (pc, board)]
+    line = dict(zip(SCENARIO, scenario)) | {
+        "price": price, "rep": rep, "choices": len(board.choices), "different": different,
+        "RT900_pc": rt900[0], "RT900_board": rt900[1], "longest_message": board.longest}
+    if link is not None:
+        trip, calc = (sorted(x[k] for x in board.log) for k in ("round_trip_ms", "board_ms"))
+        line |= {"repeated": link.repeated - repeated,
+                 "round_trip_ms_median": trip[len(trip) // 2], "round_trip_ms_max": trip[-1],
+                 "board_ms_median": calc[len(calc) // 2], "board_ms_max": calc[-1]}
+    return line
 
 
 def percentiles(values):
@@ -240,28 +257,59 @@ def run(link, scenario, stage, rep, folder):
     return equal
 
 
-def buildings():
-    from grid import CARS, HEIGHTS, LOADS, TRAFFIC, WORKERS
-    # every building with every traffic pattern; the loads take turns, both methods in each
-    jobs = [((f, c, p, LOADS[(i + i // 6) % len(LOADS)]), 0, price)
+def building_jobs():
+    """Every building with every traffic pattern; the loads take turns, both methods in each."""
+    from grid import CARS, HEIGHTS, LOADS, TRAFFIC
+    return [((f, c, p, LOADS[(i + i // 6) % len(LOADS)]), 0, price)
             for i, (f, c, p) in enumerate((f, c, p) for f in HEIGHTS for c in CARS for p in TRAFFIC)
-            for price in (0.0, 0.15)]
-    jobs.sort(key=lambda j: -j[0][0] * j[0][1] * j[0][3])          # the long ones first
-    total = {0.0: [0, 0, 0], 0.15: [0, 0, 0]}
-    longest = 0
+            for _, price in METHODS]
+
+
+def buildings_program():
+    from grid import WORKERS
+    jobs = sorted(building_jobs(), key=lambda j: -j[0][0] * j[0][1] * j[0][3])      # the long ones first
     with ProcessPoolExecutor(WORKERS) as pool:
-        for job, choices, different, line in pool.map(compare, jobs):
-            t = total[job[2]]
-            t[0] += 1
-            t[1] += choices
-            t[2] += different
-            longest = max(longest, line)
-            if different:
-                print("DIFFERENT:", job, different, flush=True)
-    for price, name in ((0.0, "DCS"), (0.15, "ours")):
-        runs, choices, different = total[price]
-        print(f"{name}: {runs} runs, {choices:,} choices, {different} different from the PC")
-    print(f"longest message: {longest} of {MAX_LINE} bytes")
+        return list(pool.map(compare, jobs))
+
+
+def buildings_board(link, path=ROOT / "results" / "board-buildings.csv"):
+    """One run after the other: there is one board. Every run is saved when it ends."""
+    def read():
+        if not path.exists():
+            return []
+        with path.open(newline="", encoding="utf-8") as fh:
+            return [{k: v if k == "pattern" else float(v) for k, v in row.items()} for row in csv.DictReader(fh)]
+
+    def name(row):
+        return (row["floors"], row["cars"], row["pattern"], row["load"]), row["rep"], row["price"]
+    done, jobs = {name(row) for row in read()}, building_jobs()
+    for k, job in enumerate(jobs, 1):
+        if job in done:
+            continue
+        row = compare(job, link)
+        new = not path.exists()
+        with path.open("a", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, row)
+            if new:
+                writer.writeheader()
+            writer.writerow(row)
+        print(f"{k}/{len(jobs)}", job, f"{row['choices']:,} choices, {row['different']} different, "
+              f"{row['round_trip_ms_median']:.1f} ms", flush=True)
+    return read()
+
+
+def report(rows):
+    """Print the totals. True if every choice and every result is equal."""
+    for name, price in METHODS:
+        mine = [r for r in rows if r["price"] == price]
+        print(f"{name}: {len(mine)} runs, {sum(r['choices'] for r in mine):,.0f} choices, "
+              f"{sum(r['different'] for r in mine):.0f} different from the PC")
+    print(f"longest message: {max(r['longest_message'] for r in rows):.0f} of {MAX_LINE} bytes")
+    if "repeated" in rows[0]:
+        print(f"questions repeated: {sum(r['repeated'] for r in rows):.0f}; slowest calculation on the board "
+              f"{max(r['board_ms_max'] for r in rows):.1f} ms, slowest round trip "
+              f"{max(r['round_trip_ms_max'] for r in rows):.0f} ms")
+    return all(not r["different"] and r["RT900_pc"] == r["RT900_board"] for r in rows)
 
 
 def main():
@@ -274,8 +322,14 @@ def main():
                         help="default: the run with the example of the paper")
     args = parser.parse_args()
     if args.mode == "buildings":
-        buildings()
-        return
+        if args.program:
+            rows = buildings_program()
+        else:
+            with Board(args.address) as link:
+                rows = buildings_board(link)
+        equal = report(rows)
+        print("ALL EQUAL" if equal else "NOT EQUAL")
+        raise SystemExit(0 if equal else 1)
     scenario, rep = EXAMPLE[:2]
     if args.scenario:
         f, c, pattern, load = args.scenario
