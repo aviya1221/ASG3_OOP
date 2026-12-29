@@ -21,44 +21,37 @@
 
 ## 1. איפה כל שיטה מהירה יותר
 
-![מפה של 360 התרחישים](../charts/dcs-map.png)
+![ההפרש מול DCS לפי העומס](../charts/dcs-overview.png)
 
-**איך קוראים:** כל משבצת היא בניין אחד בעומס אחד. המספר הוא ההפרש באחוזים, והצבע רק מדגיש אותו. כחול ומינוס = אנחנו מהירים יותר, כתום ופלוס = DCS מהירה יותר.
+**בממוצע אנחנו מהירים יותר בכל מקום, חוץ מבבוקר מעל עומס 100%.** כל נקודה היא ממוצע של 20 בניינים (בצהריים ובערב, 40 תרחישים).
 
 - **צהריים וערב:** ניצחון בכל 240 התרחישים.
+- **בוקר:** ניצחון ב-90 מתוך 120.
 - **היתרון גדל עם הבניין** (עד עומס 100%): עם יותר מעליות יש יותר אפשרויות, והשיטות חלוקות ביותר בחירות: 19% מהבחירות עם 3 מעליות, 31% עם 8 (עומס 70% ו-100%).
 - **ההפסד יושב בנקודה שבה הבניין מתמלא, ולא בעומס קבוע.** בבניין של 10 קומות עם 4 מעליות הוא ב-115% (‎+30%) ונעלם ב-130% (‎-1%). עם 8 מעליות עוד מנצחים ב-115% (‎-3%), וההפסד מגיע ב-130% (‎+67%). הרבה אחרי הנקודה הזאת שתי השיטות תקועות וההפרש נעלם.
 
-> **Caption:** Difference in mean RT900 between our method (load price 0.15) and DCS, in percent, for the 360 scenarios of the check (20 runs each). Each cell is one building at one load. Minus and blue: our method is faster. Plus and orange: DCS is faster. The values are rounded; the color of a 0 shows which method is slightly ahead.
+> **Caption:** Mean difference in the time to destination (RT900) between our method and DCS, over the 20 buildings. On average, our method is faster everywhere except in morning traffic above 100 % load.
 
 ## 2. ההשפעה של המשקל
 
 ![ההפרש מול DCS לפי מחיר העומס](../charts/dcs-weight.png)
 
-הנקודה מסמנת את המחיר הטוב ביותר בכל עומס. הנתונים הם משלב החיפוש, הציר האופקי לא בקנה מידה, וקווים שיוצאים מהמסגרת ממשיכים לעלות.
-
-| המחיר הטוב ביותר בעומס | 50% | 70% | 85% | 100% | 115% | 130% |
-|---|---|---|---|---|---|---|
-| **בוקר** | 0.5 | 0.25 | 0.25 | 0.1 | 0.05 | 0.02 |
-| **צהריים** | 0.5 | 0.5 | 0.5 | 0.25 | 0.25 | 0.15 |
-| **ערב** | 0.25 | 0.25 | 0.25 | 0.25 | 0.25 | 0.15 |
-
-- **בבוקר המחיר הנכון יורד מהר כשהעומס עולה.** בצהריים ובערב הוא יורד הרבה פחות.
+- **משקל קטן עוזר בכל מקום.**
+- **בבוקר עמוס, משקל גדול מזיק מאוד.** בשאר התרחישים הוא דווקא ממשיך לעזור, עד 0.25.
+- **0.15 הוא פשרה.** אין משקל אחד שטוב לכולם. בבוקר המשקל הטוב ביותר יורד מ-0.5 (בעומס 50%) ל-0.02 (ב-130%). בצהריים הוא יורד מ-0.5 ל-0.15, ובערב מ-0.25 ל-0.15.
 - **טעות כלפי מעלה יקרה מטעות כלפי מטה.** מחיר נמוך מדי מקטין את הרווח, ומחיר גבוה מדי הופך אותו להפסד גדול.
 
-> **Caption:** Effect of the load price: difference in mean RT900 against DCS, mean of the 20 buildings, for six loads (search passengers, 20 runs per scenario). The dot marks the best price at each load. The horizontal axis is not to scale, and lines that leave the frame continue upwards.
+> **Caption:** Effect of the load price on the time to destination, relative to DCS (load price 0). A small price helps everywhere; a high price does great harm in morning traffic above 100 % load (40 of the 360 scenarios). Search passengers, 20 runs per scenario; the horizontal axis is not to scale.
 
 ## 3. למה אנחנו מהירים יותר
 
-### צעד א: בחירה אחת
-![הבחירה: המסלול של כל מעלית והציון שלה](../charts/dcs-example.png)
+### צעד א: בחירה אחת, עד הסוף
+![הסיפור: הקריאה, הבחירה של DCS והבחירה שלנו](../charts/dcs-example.png)
 
-נוסע בלובי רוצה לקומה 3. מעלית A כבר בדרך ללובי לאסוף שני אנשים. מעלית B עומדת להתפנות.
+- **DCS שולחת את B**, כי כך נוסע 1 מגיע 0.7 שנייה מוקדם יותר (לפי התכנון). 8 שניות אחר כך מגיע ללובי נוסע 2, ו-B כבר איננה.
+- **אנחנו מצרפים את נוסע 1 ל-A**, שעוצרת שם בכל מקרה. B מחכה בלובי, ונוסע 2 נכנס אליה מיד.
 
-- **DCS שולחת את B**, כי שם הנוסע לא מפריע לאף אחד. אבל B תהיה תפוסה 44 שניות יותר, בשביל אדם אחד.
-- **אנחנו מצרפים אותו ל-A.** היא תפוסה רק 9.5 שניות יותר, ו-B נשארת פנויה.
-
-החישוב המלא: [method-explained.md](method-explained.md).
+נוסע 1 משלם 7 שניות, ונוסע 2 מגיע כמעט בחצי מהזמן (29 שניות במקום 57). החישוב המלא: [method-explained.md](method-explained.md).
 
 ### צעד ב: זה מה שקורה כמעט תמיד
 בדקנו מה כל שיטה הייתה בוחרת **באותו מצב בדיוק**, לנוסעים שמחכים בלובי בבוקר, בעומס 100%. הן חלוקות ב-39% מהבחירות. כשהן חלוקות:
@@ -70,8 +63,6 @@
 | מצרפת לסבב ומוסיפה לו קומה | 12% | **67%** |
 
 ### צעד ג: מה זה נותן
-![מה משתנה בבחירה אחת](../charts/dcs-gain.png)
-
 הממוצע בעומס 100%, בכל סוגי התנועה, כשהשיטות חלוקות:
 
 - הנוסע החדש נאסף 25 שניות מוקדם יותר.
@@ -80,8 +71,6 @@
 
 ### צעד ד: מי מרוויח
 **הנוסע הבא.** כשהוא מקיש, לכל מעלית נשאר מסלול קצר ב-13% עד 16%, והיא מתפנה אליו מוקדם יותר. לכן ההמתנה מתקצרת. הנסיעה מתארכת מעט, כי יש יותר עצירות בדרך.
-
-> **Caption:** Why our method is faster, at load 100 %. Left: both methods choose a car in the same situation; where the choices differ, the bars show the planned effect of our choice relative to that of DCS (mean of the three traffic patterns). Right: time until a car finishes its present route when a new passenger calls. Mean of the 20 buildings.
 
 ## 4. למה אנחנו מפסידים בבוקר עמוס
 
@@ -111,8 +100,6 @@
 **ולמה זה לא קורה בעומס 100%?** באותו בניין יוצאים אז רק 6.9 אנשים בכל סבב. יש מקום, ולכן הצירוף חוסך סבבים בלי ליצור תור.
 
 ### צעד ג: אותו דבר ב-20 הבניינים
-![המחיר, קומות היעד והזמן בבוקר](../charts/dcs-loss.png)
-
 בעומס 100% שנייה של מסלול עולה 1.2, ובעומס 130% היא עולה 4.9. מעל 100% יש 6% עד 7% יותר קומות יעד בכל יציאה. בעומס 115% יש 3.6% פחות יציאות מהלובי.
 
 ### צעד ד: איך אנחנו יודעים שהמחיר הוא הסיבה
@@ -129,9 +116,7 @@
 
 **ולמה לא בצהריים ובערב?** בערב כמעט כולם נוסעים ללובי, ולכן צירוף נוסע לא מוסיף קומת יעד. זה ההסבר הסביר בעינינו, אבל לא בדקנו אותו בניסוי נפרד.
 
-> **Caption (one building):** The largest loss, over the hour: 10 floors, 8 cars, morning traffic at 130 % load, mean of 10 runs. The queue raises the price of a second (1). Cars then leave the lobby with more target floors (2), the rounds take longer, and the queue grows faster (3). With an upper limit on the price this does not happen.
-
-> **Caption (all buildings):** Why our method loses in overloaded morning traffic (mean of the 20 buildings, 10 runs per scenario). The price of one second of route time, mu, grows with the queue. Cars then leave the lobby with more target floors, and near the capacity limit the time to destination rises. With an upper limit on the price the loss disappears.
+> **Caption:** People waiting during our largest loss: 10 floors, 8 cars, morning traffic at 130 % load, mean of 10 runs. The queue raises our price, cars leave the lobby with more target floors, and the queue grows faster. With an upper limit on the price this does not happen.
 
 ## 5. מה חזר בכל התרחישים, ולאן זה מכוון
 **החלק הזה מיועד לפרק הסיכום של המאמר.** הכול כאן נראה אחרי התוצאות. הוא מציע מה לבדוק הלאה, והוא לא הוכחה.
@@ -190,7 +175,8 @@
 - לא "חצי מעלית הוא הגבול הטוב ביותר": הוא נבחר כדי לבודד את הסיבה. על נוסעי החיפוש נוסו עוד שלושה גבולות.
 - לא "‎-8% אפשרי בפועל": זו תקרה, כשסוג התנועה והעומס ידועים וקבועים.
 - לא "בעומס 130% ההפרש הוא X" בלי הסתייגות: מעל 100% הוא תלוי באורך הריצה.
-- השניות של הדוגמה ושל צעד ג בחלק 3 הן **תכנון ברגע הבחירה**, לא זמנים שקרו בפועל. טבלת הסבבים והגרף של צעד ג הם מחזרה אחת לכל תרחיש.
+- לא "כל בחירה נגמרת כמו בדוגמה": היא נבחרה כי קל לעקוב אחריה. הזמנים שבציור נמדדו בפועל.
+- השניות של צעד ג בחלק 3 הן **תכנון ברגע הבחירה**, לא זמנים שקרו בפועל. הן וטבלת הסבבים של צעד ב הן מחזרה אחת לכל תרחיש.
 - לא "גילינו שקיבוץ קומות מגדיל קיבולת בבוקר": זה ידוע. החידוש הוא המדידה של המחיר ומתי הוא מזיק.
 
 ## נוסח למאמר
