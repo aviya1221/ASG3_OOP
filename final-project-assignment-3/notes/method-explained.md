@@ -18,15 +18,50 @@
 
 הנוסע מקבל את המעלית עם **הציון הנמוך ביותר**. ההבדל בין השיטות הוא רק בציון.
 
-## 3. הדוגמה
-זו בחירה אמיתית מהריצות: בניין של 10 קומות, צהריים, עומס 50%. **נוסע 1** עומד בקומה 4 ורוצה לרדת ללובי.
-
-- **מעלית A** בקומה 9, בדרך למטה. היא תעצור בקומה 4 **בכל מקרה**, כי נוסע שלה יורד שם.
-- **מעלית B** עומדת ריקה בלובי.
+## 3. הדוגמה: מה קורה, שלב אחר שלב
+זה מקרה אמיתי מהריצות: בניין של 10 קומות, צהריים, עומס 50%. קודם רואים מה קורה, ובחלקים 4 עד 6 מוסבר למה כל שיטה בחרה כך.
 
 ![הסיפור: הקריאה, הבחירה של DCS והבחירה שלנו](../charts/dcs-example.png)
 
-(בבניין יש גם מעלית שלישית. היא נוסעת למעלה ויקרה יותר בשתי השיטות, ולכן היא לא בציור.)
+### המצב ברגע הקריאה (הציור השמאלי)
+- **נוסע 1** עומד בקומה 4, רוצה לרדת ללובי, ומקיש.
+- **מעלית A** בקומה 9, עם אדם אחד שיורד **בקומה 4**. כלומר היא תעצור ליד נוסע 1 בכל מקרה, ואחרי זה אין לה מה לעשות.
+- **מעלית B** בלובי. האדם האחרון יוצא ממנה, והיא ריקה.
+
+השאלה: איזו מעלית תיקח את נוסע 1?
+
+### מה קורה עם DCS (הציור האמצעי)
+| שנייה | מה קורה |
+|---|---|
+| 0 | נוסע 1 מקיש. DCS נותנת לו את **B**. |
+| 4 | B עוזבת את הלובי **ריקה** ועולה לקומה 4. |
+| 8 | **נוסע 2** מגיע ללובי, בדרך לקומה 8. B יצאה לפני 4 שניות, והוא מחכה. |
+| 15 | **A ו-B נפתחות שתיהן בקומה 4, כמעט באותו רגע.** מ-A יוצא אדם, ול-B נכנס נוסע 1. |
+| 21 | שתיהן יוצאות מקומה 4. **A ריקה.** |
+| 33 | B חוזרת ללובי. נוסע 1 יוצא, ונוסע 2 נכנס אחרי 25 שניות של המתנה. |
+| 64 | נוסע 2 מגיע לקומה 8. |
+
+**הבזבוז:** שתי מעליות הגיעו לאותה קומה באותו זמן, כשאחת הספיקה. בינתיים הלובי נשאר בלי מעלית.
+
+### מה קורה אצלנו (הציור הימני)
+| שנייה | מה קורה |
+|---|---|
+| 0 | נוסע 1 מקיש. אנחנו נותנים לו את **A**, שבדרך אליו ממילא. B נשארת בלובי. |
+| 8 | **נוסע 2** מגיע ללובי. B עומדת שם, והוא **נכנס מיד**. |
+| 15 | A נפתחת בקומה 4. האדם שלה יוצא, ונוסע 1 נכנס. |
+| 22 | הדלתות של A נפתחות שוב, כי עוד אדם הגיע לקומה 4 ורוצה ללובי. |
+| 37 | נוסע 2 מגיע לקומה 8. |
+| 43 | נוסע 1 מגיע ללובי. |
+
+### מה יצא מזה
+| מהקריאה עד היעד | DCS | שלנו |
+|---|---|---|
+| נוסע 1 | 36 שניות | 43 שניות |
+| **נוסע 2** | **57 שניות** | **29 שניות** |
+
+נוסע 1 הפסיד 7 שניות, רובן בגלל האדם שהצטרף בשנייה 22. נוסע 2 הגיע כמעט בחצי מהזמן.
+
+(בבניין יש מעלית שלישית, שאינה בציור. ברגע הקריאה היא בדיוק בקומה 4, אבל היא עולה לקומה 8, ולכן הייתה מביאה את נוסע 1 ללובי מאוחר יותר.)
 
 ## 4. הציון של DCS
 DCS מחברת שני דברים:
@@ -59,7 +94,7 @@ DCS מחברת שני דברים:
 > `mu` = מחיר העומס × מספר האנשים במערכת / מספר המעליות
 
 - **האנשים במערכת** הם כל מי שמחכה או נוסע עכשיו. כשיש הרבה אנשים, כנראה יגיעו עוד, ולכן מעלית פנויה שווה יותר. בבניין ריק המחיר קרוב ל-0.
-- **מחיר העומס** הוא מספר קבוע שאנחנו בוחרים. בהשוואה הוא 0.15. הוא ה"משקל" של השיטה.
+- **מחיר העומס** הוא ה"משקל" של השיטה: מספר קבוע שאנחנו בוחרים. בהשוואה הוא 0.15 **בכל התרחישים**. מה שמשתנה במהלך הריצה הוא מספר האנשים, ולכן גם `mu`.
 
 בדוגמה יש 3 אנשים ו-3 מעליות, ולכן `mu` = 0.15 × 3 / 3 = 0.15.
 
@@ -72,19 +107,8 @@ DCS מחברת שני דברים:
 
 **אנחנו בוחרים ב-A**, ומעלית B נשארת בלובי.
 
-## 7. מה קרה אחר כך
-הרצנו את אותה ריצה פעמיים, ושינינו **רק את הבחירה הזאת**. 8 שניות אחריה הגיע ללובי **נוסע 2**, בדרך לקומה 8:
-
-| מהקריאה עד היעד | אם B נשלחה (DCS) | אם A נבחרה (שלנו) |
-|---|---|---|
-| נוסע 1 | 36 שניות | 43 שניות |
-| **נוסע 2** | **57 שניות** | **29 שניות** |
-
-- **עם DCS** נוסע 2 מגיע ללובי ומעלית B כבר איננה. הוא מחכה לה 25 שניות.
-- **אצלנו** מעלית B עומדת מולו, והוא נכנס מיד.
-- **נוסע 1 משלם על זה 7 שניות.** (התכנון היה פחות משנייה. בפועל עוד נוסע נכנס ל-A באותה קומה, והיא התעכבה.)
-
-**וזה הסוף של הסיפור:** הבחירה שינתה את הזמן של 8 אנשים בסך הכול. נוסע 1 הגיע מאוחר יותר, כל שבעת האחרים הגיעו מוקדם יותר, וביחד נחסכו 34 שניות. אחר כך שתי הריצות זהות.
+## 7. האם זה באמת השתלם?
+הרצנו את אותה ריצה פעמיים, ושינינו **רק את הבחירה הזאת**. היא שינתה את הזמן של 8 אנשים בסך הכול: נוסע 1 הגיע מאוחר יותר, כל שבעת האחרים הגיעו מוקדם יותר, וביחד נחסכו 34 שניות. אחר כך שתי הריצות זהות.
 
 לא כל בחירה נגמרת כל כך טוב, ובחרנו את הדוגמה כי קל לעקוב אחריה. מה שקובע הוא הממוצע על כל התרחישים ([התוצאות](dcs-results.md)).
 
@@ -110,7 +134,7 @@ DCS מחברת שני דברים:
 >
 > *E_c* and *E'_c* are the times at which the car finishes its route without and with the new passenger, *N* is the number of people who wait or ride, *C* is the number of cars, and *p* is the load price, a constant (0.15 in our comparison). With *p* = 0 the method is DCS.
 >
-> **Example.** Figure X shows one choice from the simulation (10 floors, three cars, lunch traffic at 50 % load). Passenger 1 on floor 4 wants to go down to the lobby. Car A is on its way down and stops on floor 4 anyway. Car B is empty in the lobby. DCS sends car B, because the passenger then arrives 0.7 s sooner (32.5 against 33.2 s). However, this keeps car B busy for 38.7 s, while the route of car A becomes only 18.5 s longer. With three people in the system, one second of route costs 0.15, and our method chooses car A (36.0 against 38.3). Eight seconds later passenger 2 calls in the lobby. With the choice of DCS, car B has just left and passenger 2 needs 57 s to the target floor; with our choice, car B is still there and the trip takes 29 s. Passenger 1 needs 43 s instead of 36 s. We repeated the run with only this choice changed: it affected eight passengers and saved 34 s in total.
+> **Example.** Figure X shows one choice from the simulation (10 floors, three cars, lunch traffic at 50 % load). Passenger 1 on floor 4 wants to go down to the lobby. Car A is on its way down and stops on floor 4 anyway. Car B is empty in the lobby. DCS sends car B, because the passenger then arrives 0.7 s sooner (32.5 against 33.2 s). However, this keeps car B busy for 38.7 s, while the route of car A becomes only 18.5 s longer. With three people in the system, one second of route costs 0.15, and our method chooses car A (36.0 against 38.3). Eight seconds later passenger 2 calls in the lobby. With the choice of DCS, car B left the lobby empty four seconds before. Both cars then open on floor 4 at almost the same time, car A continues empty, and passenger 2 waits 25 s for car B and needs 57 s to the target floor. With our choice, car B is still in the lobby, and passenger 2 needs 29 s. Passenger 1 needs 43 s instead of 36 s. We repeated the run with only this choice changed: it affected eight passengers and saved 34 s in total.
 
 > **Caption:** One choice in which the methods differ, and what follows from it. The times are measured in two runs that differ only in this choice. The example was chosen because it is easy to follow; the comparison itself uses the mean of all scenarios. The third car of the building is not shown.
 
