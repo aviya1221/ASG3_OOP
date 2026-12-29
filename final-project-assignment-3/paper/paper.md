@@ -401,7 +401,7 @@ python demo.py
 
 It repeats 120 of the 21,600 runs of the check, which takes about two minutes on our computer, and compares every value with the saved results. The command `python demo.py --full` repeats the whole experiment, 79,200 runs, in about 80 minutes. We did this once with a fresh copy of the project, and all 79,200 runs were equal to the saved ones. This is possible because the random passengers are always created from the same starting numbers.
 
-At the end, a page opens in the browser. It shows the same building twice, side by side, once with DCS and once with our method, with the same passengers. The reader can watch three runs that were recorded on this computer a moment before: the example of Section 3.3, a lunch hour, and our largest loss.
+At the end, a page opens in the browser (Figure 6). It shows the same building twice, side by side, once with DCS and once with our method, with the same passengers. The reader can watch three runs that were recorded on this computer a moment before: the example of Section 3.3, a lunch hour, and our largest loss.
 
 ![Figure 6](images/page-lunch.png)
 
@@ -419,7 +419,7 @@ In a building, the method would have to run on a small controller and not on a P
 
 The ESP32 needed 1 to 3.3 ms for one decision, depending on the building (median of each run), and never more than 4.3 ms. With the message over WiFi and back, it took 5 to 9 ms, and 106 ms in the slowest case. A passenger does not notice this.
 
-In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. This is only one run for each scenario, so our conclusions rest on the larger experiment. The board shows that the methods also work on real hardware. A recording of a live run, in which the ESP32 chooses the cars for both methods side by side, is part of the project [12].
+In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. This is only one run for each scenario, so our conclusions rest on the larger experiment. The board shows that the methods also work on real hardware. A recording of a live run, in which the ESP32 chooses the cars for both methods side by side, is part of the project [12] (Figure 7).
 
 ![Figure 7](images/esp32-live.png)
 
