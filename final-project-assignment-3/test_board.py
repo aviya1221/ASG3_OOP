@@ -1,11 +1,13 @@
 """The board's code (built as a PC program) must choose exactly as the Python code does."""
 import json
 import random
+import socket
+import threading
 
 import pytest
 
 from bench import BUILDINGS
-from board import PROGRAM, BoardError, BoardSim, Program, logged
+from board import PROGRAM, Board, BoardError, BoardSim, Program, logged
 from ours import OurSim
 from test_fast import assert_same
 from test_ours import CASES, T_END, passengers
@@ -105,3 +107,45 @@ def test_a_wrong_reply_stops_the_run():
             return b""
     with pytest.raises(BoardError):
         BoardSim(BUILDINGS[0], passengers(0, "lunch", 0.5), T_END, Silent())
+
+
+class NetworkBoard(threading.Thread):
+    """The program behind a TCP port, like the ESP32. Every `drop`-th question is lost: the
+    connection closes without an answer, and the program restarts, so it has forgotten hello."""
+    def __init__(self, drop):
+        super().__init__(daemon=True)
+        self.drop, self.asked = drop, 0
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.address = "127.0.0.1:%d" % self.server.getsockname()[1]
+
+    def run(self):
+        while True:
+            try:
+                connection, _ = self.server.accept()
+            except OSError:
+                return
+            with connection, connection.makefile("rb") as lines, Program() as program:
+                for line in lines:
+                    self.asked += 1
+                    if self.asked % self.drop == 0:
+                        break
+                    connection.sendall(program.ask(line))
+
+
+def test_a_lost_connection_does_not_change_the_run():
+    a = passengers(0, "lunch", 0.5)
+    server = NetworkBoard(drop=50)
+    server.start()
+    with Board(server.address, pause=0.0) as link:
+        sim = logged(BoardSim)(BUILDINGS[0], a, T_END, link, load_price=0.15).run()
+        assert link.repeated > 3
+    server.server.close()
+    assert_same(logged(OurSim)(BUILDINGS[0], a, T_END, load_price=0.15).run(), sim)
+    assert [(x["passenger"], x["car"]) for x in sim.log] == sim.choices
+
+
+def test_no_board_is_a_clear_error():
+    with socket.create_server(("127.0.0.1", 0)) as free:
+        port = free.getsockname()[1]
+    with pytest.raises(BoardError, match="no reply"):
+        Board(f"127.0.0.1:{port}", timeout=0.2, tries=2, pause=0.0).ask(b"{}\n")
