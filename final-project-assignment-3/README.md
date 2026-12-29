@@ -37,6 +37,7 @@ The passengers are drawn at random from fixed seeds, so everybody gets the same 
 | [notes/dcs-results.md](notes/dcs-results.md) | the results (Hebrew, with a summary in English) |
 | `results/grid-search.csv.gz`, `results/grid-check.csv.gz` | every run of the two stages |
 | [grid.py](grid.py) | the experiment and its statistics |
+| [tail.py](tail.py) | two later checks: the slowest passengers, and a smaller weight in the busy morning |
 | [ours.py](ours.py), [core.cpp](core.cpp) | our method in Python, and the choice of the car in C++ |
 | [record.py](record.py), [demo_page.html](demo_page.html) | the recording and the page |
 | [board.py](board.py), [live.py](live.py), [firmware/](firmware/README.md) | the ESP32 chooses the cars |
