@@ -396,7 +396,10 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 - **Handoff:** Summary with four charts, captions and wording for the paper: `notes/dcs-patterns.md`. Code: `why.py`, `charts_dcs.py`; results: `results/why-rules.csv.gz`, `results/why-choices.csv.gz`. Seven predictions were committed before the run on new passengers (key 4004); all seven held.
   Why ours wins: where the methods differ, our choice extends the car's route by about 31 s less, so the cars have 13 to 16 % less route left when the next passenger calls. Why it loses: the price of a second grows with the queue, and in overloaded up-peak the cars leave with 6 to 7 % more target floors. With an upper limit on the price the loss above load 1.0 disappears (+9.7 % becomes -1.9 %).
   Seen only after the results, and marked so: the loss sits where the building just becomes full, not at a fixed load.
-  Open, for the user: approve the findings and the charts; decide about the limit. Recommendation: keep the method as it is and present the limit as the explanation and a possible improvement, because it was designed after the losses were seen.
+  **User's review (2026-12-29):** the reasons were not clear enough, the map was hard to read, the method needs a fuller explanation in the paper, and the summary of the paper should name the regularities that repeated and the directions for improvement that they suggest. Done: `notes/method-explained.md` (both methods step by step on one real choice), sections 3 to 5 of `notes/dcs-patterns.md` rewritten, a number in every cell of the map, two new charts (`dcs-example.png`, `dcs-queue.png`), code `lessons.py`.
+  **Decided (user, 2026-12-29):** the method stays as it is. The limit on the price is in the paper as the explanation of the loss, and in the summary as a direction for further work.
+  New, seen only after the results: where the methods differ on a lobby passenger (up-peak, load 1.0), DCS starts a new trip in 88 % and ours in 5 %; the best price depends on traffic and load and hardly on the building (about -8 % if both were known, -5.1 % with one price).
+  Open: the user's approval of the revised text and charts.
 
 ### S35: Both methods on the ESP32 ⬜ (needs S32; needs the user, the board and a camera)
 - **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
@@ -414,9 +417,9 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 - **Goal:** the paper in English, section by section with the user, in the structure that the lecturer gave:
   1. **Introduction:** an eye-catching illustration; the problem, well defined; a short literature review; the motivation (people do not like to wait); the structure of the paper at the end.
   2. **Technical chapter:** the environment (smart elevator, building); the algorithm in general terms; our conditions at a high level; the objective function.
-  3. **The two methods:** each algorithm in detail, separately (DCS with the two lines on DCS-P0, then ours).
+  3. **The two methods:** each algorithm in detail, separately (DCS with the two lines on DCS-P0, then ours). The user wants this fuller than in the protocol: start from `notes/method-explained.md` and its example.
   4. **Experiments and results:** the simulator, the course of the experiment, buildings, elevator and load; how to run the results on the customer's PC; the process and experiment with the ESP32.
-  5. **Summary:** conclusions from the comparison and a summary of the paper.
+  5. **Summary:** conclusions from the comparison and a summary of the paper. The user wants here the regularities that repeated in the scenarios and what they suggest for a better method, including the limit on the price (draft: `notes/dcs-patterns.md`, section 5 and the last text).
 - **Done:** all assumptions declared; every number comes from a results file; sources verified.
 - **Handoff:**
 
