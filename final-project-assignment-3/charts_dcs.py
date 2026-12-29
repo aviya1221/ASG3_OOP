@@ -82,7 +82,7 @@ def overview_png():
 
 
 def weight_png():
-    """The effect of the load price: the overloaded morning against everything else."""
+    """The effect of the weight (load price in the code): the overloaded morning against everything else."""
     diff = difference(grid.table(grid.load_rows("search"), "RT900")[1])
     crowded = np.array([sc[2] == "uppeak" and sc[3] > 1 for sc in GRID])
     fig, ax = plt.subplots(figsize=(WIDTH, 2.6))
@@ -99,7 +99,7 @@ def weight_png():
     ax.set(xticks=x, xticklabels=[f"{p:g}" for p in PRICES], xlim=(-0.3, len(PRICES) - 0.7), ylim=(-15, 40),
            yticks=(-10, 0, 10, 20, 30))
     ax.set_yticklabels([f"{number(v)} %" if v else "0" for v in (-10, 0, 10, 20, 30)])
-    ax.set_xlabel("Load price")
+    ax.set_xlabel("Weight")
     ax.set_ylabel("Time against DCS")
     plain(ax)
     ax.tick_params(labelsize=8.5)
