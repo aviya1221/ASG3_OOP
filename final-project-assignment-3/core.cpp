@@ -4,12 +4,19 @@
 // passengers who are all equal. Every quantity is a double and every sum keeps Python's
 // order of operations, so the chosen car is the same one; test_fast.py checks it.
 // Build with -ffp-contract=off (no fused multiply-add). The command is in fast.py.
+// The ESP32 compiles this same file, with smaller tables (firmware/lib/choose/service.cpp).
 #include <limits>
+
+#ifndef CORE_LEVELS
+#define CORE_LEVELS 128
+#define CORE_CARS 32
+#define CORE_ITEMS 8192
+#endif
 
 namespace {
 
 enum Status { IDLE, MOVING, OPENING, TRANSFER, CLOSING };   // the numbers of sim.py
-const int MAX_LEVELS = 128, MAX_CARS = 32, MAX_ITEMS = 8192;
+const int MAX_LEVELS = CORE_LEVELS, MAX_CARS = CORE_CARS, MAX_ITEMS = CORE_ITEMS;
 
 struct Item {          // people who board together, or who leave together
   bool pickup;
@@ -213,22 +220,32 @@ double route_end(const Core& k, const Car& c, const Plan& p, double now) {
 #define API extern "C" __attribute__((visibility("default")))
 #endif
 
-API void* core_new(int nlev, int ncars, int cap, double t_open, double t_close, double t_p,
-                   const double* tf, const double* ds) {
-  if (nlev > MAX_LEVELS || ncars > MAX_CARS) return nullptr;
-  Core* k = new Core();
+// The building. False if it does not fit in the tables.
+static bool core_init(Core* k, int nlev, int ncars, int cap, double t_open, double t_close, double t_p,
+                      const double* tf, const double* ds) {
+  if (nlev > MAX_LEVELS || ncars > MAX_CARS) return false;
   k->nlev = nlev; k->ncars = ncars; k->cap = cap;
   k->t_open = t_open; k->t_close = t_close; k->t_p = t_p;
   for (int i = 0; i < nlev; i++) { k->tf[i] = tf[i]; k->ds[i] = ds[i]; }
-  return k;
+  return true;
+}
+
+API void* core_new(int nlev, int ncars, int cap, double t_open, double t_close, double t_p,
+                   const double* tf, const double* ds) {
+  Core* k = new Core();
+  if (core_init(k, nlev, ncars, cap, t_open, t_close, t_p, tf, ds)) return k;
+  delete k;
+  return nullptr;
 }
 
 API void core_free(void* core) { delete static_cast<Core*>(core); }
 
 // The state of one car. v = status, floor, dir, serve, s, target, load, queue, pickups;
 // then the riders per target floor; then for each pickup: floor, dir, people and the target
-// floor of each of them. Returns 0, or 1 if the car has too many stops.
-API int core_car(void* core, int index, const int* v, double t0, double door_t) {
+// floor of each of them. With counted = true (the ESP32) the people of a pickup are given as
+// groups instead: the number of groups, then target floor and people of each group, in the
+// order in which the floors first appear. Returns 0, or 1 if the car has too many stops.
+static int read_car(void* core, int index, const int* v, double t0, double door_t, bool counted) {
   Core& k = *static_cast<Core*>(core);
   Car& c = k.car[index];
   c.status = v[0]; c.floor = v[1]; c.dir = v[2]; c.serve = v[3]; c.s = v[4]; c.target = v[5];
@@ -239,7 +256,9 @@ API int core_car(void* core, int index, const int* v, double t0, double door_t) 
   c.planned = false;
   c.people = c.load;
   v += 9;
-  int n = 0;
+  int n = 0, riders = 0;
+  for (int f = 0; f < k.nlev; f++) riders += v[f] != 0;
+  if (riders + pickups + 2 > MAX_ITEMS) return 1;   // two items are kept for the new passenger
   for (int f = 0; f < k.nlev; f++) if (v[f]) c.item[n++] = {false, f, 0, v[f], 0, 0};
   v += k.nlev;
   c.start = n + pickups;
@@ -247,21 +266,28 @@ API int core_car(void* core, int index, const int* v, double t0, double door_t) 
   for (int j = 0; j < pickups; j++) {
     int floor = v[0], dir = v[1], people = v[2];
     v += 3;
-    if (drop + k.nlev + 2 > MAX_ITEMS) return 1;
     int where[MAX_LEVELS];
     for (int f = 0; f < k.nlev; f++) where[f] = -1;
     int first = drop;
-    for (int p = 0; p < people; p++) {              // one item per target floor, in order
-      int g = v[p];
-      if (where[g] < 0) { where[g] = drop; c.item[drop++] = {false, g, 0, 0, 0, 0}; }
-      c.item[where[g]].people++;
+    int groups = counted ? *v++ : people;
+    for (int p = 0; p < groups; p++) {              // one item per target floor, in order
+      int g = *v++;
+      if (where[g] < 0) {
+        if (drop + 3 > MAX_ITEMS) return 1;
+        where[g] = drop;
+        c.item[drop++] = {false, g, 0, 0, 0, 0};
+      }
+      c.item[where[g]].people += counted ? *v++ : 1;
     }
-    v += people;
     c.item[n++] = {true, floor, dir, people, first, drop};
     c.people += people;
   }
   c.n = drop;
   return 0;
+}
+
+API int core_car(void* core, int index, const int* v, double t0, double door_t) {
+  return read_car(core, index, v, t0, door_t, false);
 }
 
 // The car for a passenger from src to dst (`_alloc_dcs`). core_car must have been called for
