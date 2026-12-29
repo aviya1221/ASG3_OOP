@@ -161,7 +161,7 @@ class BoardSim(OurSim):
             raise BoardError(f"the message has {len(line)} bytes, the board reads {MAX_LINE}")
         start = time.perf_counter()
         text = self.link.ask(line)
-        self.took = time.perf_counter() - start
+        self.took = getattr(self.link, "took", None) or time.perf_counter() - start
         try:
             reply = json.loads(text)
         except ValueError:
@@ -226,6 +226,16 @@ def percentiles(values):
         *(values[min(len(values) - 1, int(len(values) * q))] for q in (0.5, 0.95, 1)))
 
 
+def save_log(sim, path):
+    """Every choice of a run with its times."""
+    path.parent.mkdir(exist_ok=True)
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, sim.log[0])
+        writer.writeheader()
+        writer.writerows(sim.log)
+    return path
+
+
 def run(link, scenario, stage, rep, folder):
     """A whole run of each method in which `link` chooses every car. True if all is equal."""
     from bench import summarise
@@ -246,13 +256,8 @@ def run(link, scenario, stage, rep, folder):
         print("  round trip:", percentiles([x["round_trip_ms"] for x in sim.log]))
         if sim.log[0]["board_ms"] != "":
             print("  calculation on the board:", percentiles([x["board_ms"] for x in sim.log]))
-        folder.mkdir(exist_ok=True)
         path = folder / f"board-{name}-{scenario[0]}x{scenario[1]}-{scenario[2]}-{scenario[3]}.csv.gz"
-        with gzip.open(path, "wt", newline="", encoding="utf-8") as fh:
-            writer = csv.DictWriter(fh, sim.log[0])
-            writer.writeheader()
-            writer.writerows(sim.log)
-        print("  saved:", path)
+        print("  saved:", save_log(sim, path))
     print("ALL EQUAL" if equal else "NOT EQUAL")
     return equal
 

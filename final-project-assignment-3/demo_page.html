@@ -44,6 +44,10 @@ const T=[
    [[-9,"Car A is on its way to floor 4. Car B is in the lobby."],[0,"Passenger 1 calls on floor 4. We use car A, which stops there anyway."],[8,"Passenger 2 comes. Car B is there and opens."],[15,"Car A opens on floor 4 for passenger 1."],[37,"Passenger 2 arrives after 29 seconds."],[43,"Passenger 1 arrives after 43 seconds."]]]},
  {tab:"Busy lunch",h:"At lunch, our method is faster",sub:"16 floors, 4 cars, 85 % load. The same passengers in both buildings.",sp:[1,10,30,60],d:10,sky:"day",sign:["DCS","OURS"]},
  {tab:"Overloaded morning",h:"In an overloaded morning, our method is slower",sub:"10 floors, 8 cars, 130 % load. Our largest loss in 360 scenarios.",sp:[1,10,30,60],d:10,sky:"sunrise",sign:["DCS","OURS"]}];
+const LIVE=D[0].live;              /* live.py: the runs come from /state while the board chooses */
+if(LIVE)T.splice(0,3,{tab:"Live",h:"Live: the ESP32 chooses every car",sub:"The same passengers with both methods, one second per second."+(LIVE=="ESP32"?"":" This is "+LIVE+"."),sp:[],d:1,sky:"dusk",sign:["DCS","OURS"],
+ note:"The simulator on the PC sends the state of all cars to the board over WiFi, and the board answers with a car. Passengers 1 and 2 are those of the example in the paper."});
+const took=p=>!p||t<p[1]?null:(p[6]==null?t:Math.min(t,p[6]))-p[1],floor=f=>f?"floor "+f:"the lobby";
 const SKY={dusk:{s:["#131b3d","#3a4481","#b0668a","#ffac72"],far:"#39396e",near:"#20264e",win:"#ffd68a",stars:1,sun:[.5,.71,"#ffd9a0"],walls:["#ffe3b3","#ffd7b0","#fbe7c0","#f5d6bd"],glass:"#5b5f9c",shade:.1},
  day:{s:["#1f78cf","#56aeea","#a9dcf6","#e6f6fb"],far:"#8fc3e2",near:"#5f9cc7",win:"#d9f1fb",stars:0,sun:[.5,.24,"#fffbe0"],walls:["#fff0d4","#dff2ea","#ffe2d6","#e3eafc"],glass:"#9fdcff",shade:0},
  sunrise:{s:["#33589c","#8a86bd","#f3a18c","#ffdc9c"],far:"#a987a8",near:"#66608f",win:"#ffe3a6",stars:0,sun:[.5,.6,"#fff0b8"],walls:["#ffe9cc","#ffdccb","#f4ead2","#ecdff0"],glass:"#ffc9a6",shade:.04}};
@@ -125,10 +129,22 @@ function tower(g,i,dt,clock){const l=L,R=S.runs[i],X0=l.bx(i),ex=S.kind=="exampl
 function draw(dt=0){const[g,w,h,r]=size(cv);still(w,h,r);const ck=performance.now()/1000;g.drawImage(Lb.b,0,0,w,h);const e=t-S.zero;
  g.fillStyle=n==1?"rgba(255,255,255,.75)":"rgba(255,225,215,.2)";for(let k=0;k<5;k++)cloud(g,(rnd(k+40)*w+ck*(4+k)+k*260)%(w+260)-130,95+k*37%120,.6+rnd(k)*.7);g.drawImage(Lb.b2,0,0,w,h);
  const now=[tower(g,0,dt,ck),tower(g,1,dt,ck)];snap=false;
- S.runs.forEach((R,i)=>{if(S.kind=="example"){C[i].querySelector(".say").textContent=X.say[i].filter(z=>z[0]<=e).pop()[1];S.marked.forEach((id,m)=>{const p=R.people.find(q=>q[0]==id),v=t<p[1]?0:Math.min(t,p[6])-p[1];C[i].querySelectorAll("i")[m].style.width=v/60*100+"%";C[i].querySelectorAll("b")[m].textContent=t<p[1]?"–":Math.round(v-.001)+" s"})}else C[i].querySelector("b").textContent=now[i]});
+ S.runs.forEach((R,i)=>{if(S.kind=="example"){C[i].querySelector(".say").textContent=LIVE?chosen(R):X.say[i].filter(z=>z[0]<=e).pop()[1];S.marked.forEach((id,m)=>{const p=R.people.find(q=>q[0]==id),v=took(p);C[i].querySelectorAll("i")[m].style.width=Math.min(1,(v||0)/60)*100+"%";C[i].querySelectorAll("b")[m].textContent=v==null?"–":Math.round(v-.001)+" s"})}else C[i].querySelector("b").textContent=now[i]});
  $("clock").textContent=S.kind=="example"?(e<0?"−":"")+Math.abs(e).toFixed(1)+" s":`${String(Math.floor(t/60)).padStart(2,0)}:${String(Math.floor(t%60)).padStart(2,0)}`;$("t").value=t;chart()}
 function chart(){const c=$("lc");if(S.kind=="example")return;const[g,w]=size(c);g.clearRect(0,0,w,58);const A=8,B=w-8,x=v=>A+(B-A)*v/3600,y=v=>54-(v/S.max)*36;font(g,13);g.textBaseline="middle";g.textAlign="left";g.fillStyle="#c9d3e6";g.fillText("People waiting during the hour",A,8);let a=A+205;["DCS","Ours"].forEach((s,i)=>{g.fillStyle=RUN[i];g.fillRect(a,6,18,3);g.fillStyle="#fff";g.fillText(s,a+24,8);a+=66});
  S.wait.forEach((q,i)=>{g.strokeStyle=RUN[i];g.lineWidth=2;g.beginPath();q.forEach((v,k)=>g.lineTo(x(k*20),y(v)));g.stroke()});g.fillStyle="#fff";g.fillRect(x(t)-1,16,2,42)}
+/* ---- live: the page follows the clock of live.py, a little behind it ---- */
+const BEHIND=.4;let shift=null,phase="",ended=false,check=null;
+function chosen(R){const c=(R.choices||[]).filter(z=>z[0]<=t).pop();return c?`From ${floor(c[1])} to ${floor(c[2])}: the board chose car ${String.fromCharCode(65+S.order.indexOf(c[3]))} in ${c[4]<1?"less than 1":Math.round(c[4])} ms`:"\u00a0"}
+async function follow(){try{const s=await(await fetch("/state")).json();S.runs=s.runs;check=s.check;const d=s.t-performance.now()/1000;
+  if(s.phase=="live"){shift=shift==null?d:Math.max(shift,d);if(phase!="live"&&!ended){$("end").hidden=true;on=true;last=0}}
+  if(s.phase!=phase&&s.phase!="live"){const b=$("box"),ok=s.phase=="ready";b.innerHTML=`<h2></h2><p></p>`+(ok?`<button id="next">Start</button>`:"");
+   b.children[0].textContent={fast:"The board is choosing the first cars",ready:"Ready",error:"The run has stopped"}[s.phase];b.children[1].textContent={fast:"This part runs as fast as the board answers.",ready:"From here on: one second per second.",error:s.error}[s.phase];
+   if(ok)$("next").onclick=()=>fetch("/start",{method:"POST"});$("end").hidden=false}
+  phase=s.phase;$("count").textContent=`${S.runs[0].n+S.runs[1].n} choices by the board so far`;if(ended)verdict();else if(!on){snap=true;draw()}}catch(e){if(check)return}
+ setTimeout(follow,100)}
+function verdict(){const v=$("verdict");if(v)v.textContent=check?`${check.equal} of ${check.of} choices of the two whole runs are equal to the PC.`:"The rest of the hour runs now, and every choice is compared with the PC \u2026"}
+function startLive(){for(const i of["tabs","play","t","sp"])$(i).style.display="none";const c=document.createElement("span");c.id="count";c.style.fontSize="18px";$("mid").append(c);go(0);follow();requestAnimationFrame(tick)}
 /* ---- controls ---- */
 function setPlay(v){if(v&&t>=S.hi){if(film)return startFilm();t=S.lo;snap=true}on=v;$("play").textContent=v?"Pause":"Play";last=0;if(v)$("end").hidden=true}
 /* An hour as a film of about 40 seconds: first slowly enough to see the cars, then fast to see the queue. */
@@ -136,12 +152,13 @@ function startFilm(){film=true;ft=0;t=FILM.from;snap=true;$("end").hidden=true;b
 function filmSpeed(){const a=Math.min(1,Math.max(0,(ft-FILM.slow)/FILM.ease));return FILM.speed+(FILM.fast-FILM.speed)*a}
 function pill(){const p=$("pill");p.hidden=!film;if(film)p.textContent=ft<FILM.slow?`${FILM.speed}× speed`:"Fast forward to the end of the hour"}
 function ending(){const row=(name,v,u)=>`<span>${name}</span>`+v.map((x,i)=>`<b class="${x>v[1-i]?"lose":""}" style="color:${RUN[i]}">${Math.round(x-.001)} s</b>`).join(""),head=`<span></span><strong>DCS</strong><strong>Ours</strong>`;let h;
- if(S.kind=="example"){const v=S.marked.map(id=>S.runs.map(R=>{const p=R.people.find(q=>q[0]==id);return p[6]-p[1]}));h=`<h2>One choice, and passenger 2 arrives in half the time</h2><p>Time from the call to the target floor</p><div class="duel small">${head}${row("Passenger 1",v[0])}${row("Passenger 2",v[1])}</div>`}
+ if(S.kind=="example"){const v=S.marked.map(id=>S.runs.map(R=>{const p=R.people.find(q=>q[0]==id);return took(p)}));h=`<h2>${LIVE?"Every car was chosen by the board":"One choice, and passenger 2 arrives in half the time"}</h2><p>Time from the call to the target floor</p><div class="duel small">${head}${row("Passenger 1",v[0])}${row("Passenger 2",v[1])}</div>`}
  else{const v=S.runs.map(R=>R.RT900);h=`<h2>${v[1]<v[0]?"Our method is faster":"DCS is faster"}</h2><p>Mean time from the call to the target floor, all passengers of this hour</p><div class="duel">${head}${row("",v)}</div><p>All ${S.all.of} scenarios of the experiment: our method is faster in ${S.all.won}, and ${Math.abs(S.all.mean)} % ${S.all.mean<0?"faster":"slower"} on average.</p>`}
+ if(LIVE){ended=true;$("box").innerHTML=h+`<p id="verdict"></p>`;$("end").hidden=false;verdict();return}
  $("box").innerHTML=h+`<button id="again">Watch again</button>`+(n<2?`<button id="next">Next: ${T[n+1].tab}</button>`:"");$("end").hidden=false;$("pill").hidden=true;
  $("again").onclick=()=>open_(n);if(n<2)$("next").onclick=()=>open_(n+1)}
 function open_(i){go(i);if(calm)return;S.kind=="hour"?startFilm():setPlay(true)}
-function tick(z){const dt=last?Math.min(.1,(z-last)/1000):0;last=z;if(on){if(film){ft+=dt;speed=filmSpeed();pill()}t=Math.min(S.hi,t+dt*speed);draw(dt);if(t>=S.hi){setPlay(false);ending()}}requestAnimationFrame(tick)}
+function tick(z){const dt=last?Math.min(.1,(z-last)/1000):0;last=z;if(on){if(film){ft+=dt;speed=filmSpeed();pill()}t=LIVE?Math.max(t,Math.min(S.hi,z/1000+shift-BEHIND)):Math.min(S.hi,t+dt*speed);draw(dt);if(t>=S.hi){setPlay(false);ending()}}requestAnimationFrame(tick)}
 function setSpeed(v){film=false;speed=v;buttons()}
 function buttons(){pill();$("sp").innerHTML=(S.kind=="hour"?`<button aria-pressed="${film}" data-s="film">Short film</button>`:"")+X.sp.map(s=>`<button aria-pressed="${!film&&s==speed}" aria-label="Speed ${s}" data-s="${s}">${s}×</button>`).join("")}
 $("sp").onclick=e=>{const s=e.target.dataset.s;if(s=="film")startFilm();else if(s)setSpeed(+s)};$("play").onclick=()=>setPlay(!on);$("t").oninput=e=>{t=+e.target.value;snap=true;$("end").hidden=true;if(film)setSpeed(10);draw()};onresize=()=>{fit();draw()};
@@ -151,5 +168,5 @@ function go(i,at){n=i;S=D[i];X=T[i];K=SKY[X.sky];t=at??(S.kind=="hour"?600:S.lo)
  C.forEach((c,k)=>c.innerHTML=S.kind=="example"?`<p class="say"></p>`+[0,1].map(m=>`<div class="row"><span>Passenger ${m+1}</span><div class="track"><i style="background:${MTXT[m]}"></i></div><b></b></div>`).join(""):`<div class="big"><div><span>People waiting now</span><b></b></div><div><span>Mean time to the target, whole hour</span><b>${S.runs[k].RT900.toFixed(0)} s</b></div></div>`);
  if(S.kind=="hour"&&!S.wait){S.wait=S.runs.map(R=>{const a=[];for(let s=0;s<=3600;s+=20)a.push(R.people.filter(p=>p[1]<=s&&(p[5]==null||p[5]>s)).length);return a});S.max=Math.max(...S.wait.flat())}
  $("t").min=S.lo;$("t").max=S.hi;$("t").step=.1;$("note").textContent=X.note??`A dot above a person: orange after 1 minute of waiting, red after 2. Lit car: people inside. This hour is the one of 20 whose difference is closest to the mean of the scenario: ${S.rel>0?"+":"−"}${Math.abs(S.rel)} % here, ${S.mean>0?"+":"−"}${Math.abs(S.mean)} % on average.`;setSpeed(X.d);setPlay(false);fit();draw()}
-const q=location.hash.slice(1).split(",");if(q[1])go(+q[0],+q[1]+D[+q[0]].zero);else open_(+(q[0]||0));requestAnimationFrame(tick);
+if(LIVE)startLive();else{const q=location.hash.slice(1).split(",");if(q[1])go(+q[0],+q[1]+D[+q[0]].zero);else open_(+(q[0]||0));requestAnimationFrame(tick)}
 </script></body></html>
