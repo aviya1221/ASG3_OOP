@@ -127,7 +127,7 @@ We study the problem under the following conditions. They are the same for both 
 - **Passengers follow the instructions.** They enter the correct floor, take only the car that they were given, and do not give up, however long they wait.
 - **No detours.** A car never carries a passenger away from the target floor.
 - **Every car serves every floor.** No car is reserved for a part of the building.
-- **Free cars wait in the lobby.** A car with nothing to do returns to the lobby, in all kinds of traffic.
+- **Free cars wait in the lobby.** A car with nothing to do returns to the lobby, in all kinds of traffic. This rule comes from the study of Vallavaraj [2]. We use the simulator of that study, which moves the cars by this rule whichever method chooses them, so both methods follow it.
 - **The traffic is steady.** People call at random times and independently of each other, which is called a Poisson process. Within one run the average rate does not change. We study three kinds of traffic: morning, when most people go up from the lobby; lunch, when people go up and down in equal numbers; and evening, when most people go down to the lobby.
 - **Everything works.** No car is out of service, and nobody holds the doors open.
 
