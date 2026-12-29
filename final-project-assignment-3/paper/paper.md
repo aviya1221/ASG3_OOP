@@ -4,7 +4,39 @@ Aviya Cohen, Object-Oriented Programming, Ariel University
 
 ## Abstract
 
-When a passenger calls an elevator, a smart building must decide at once which car, the cabin of an elevator, will serve the call. We compare two algorithms that make this decision. DCS, a known method, chooses the car that costs the least time to the new passenger and to those who have already called. Our method, Load-Priced Allocation, adds a price for making a car's route longer, in order to consider the next passenger as well. A single weight sets the strength of this price, and we measure how it affects the result. In 360 simulated scenarios, the weight we chose shortened the time to the target floor by 5.2 % on average, but lengthened it in heavy morning traffic, when the cars are already full. No single weight therefore suits every situation. Both algorithms also ran on an ESP32 microcontroller.
+When a passenger calls an elevator, a smart building must decide at once which car, the cabin of an elevator, will serve the call. We compare two algorithms that make this decision. DCS, a known method, chooses the car that costs the least time to the new passenger and to those who have already called. Our method, Load-Priced Allocation, counts the same time and also a price for making a car's route longer, in order to consider the next passenger as well. A single weight sets the strength of this price, and we measure how it affects the result. In 360 simulated scenarios, the weight we chose shortened the time to the target floor by 5.2 % on average, but lengthened it in heavy morning traffic, when the cars are already full. No single weight therefore suits every situation. Both algorithms also ran on an ESP32 microcontroller.
+
+## 1. Introduction
+
+![Figure 1](images/lobby-waiting.jpg)
+
+**Figure 1.** Passengers wait for an elevator in the busy lobby of a smart building. The choice of a car for one of them also affects how long the others wait. Image generated with Google Flow.
+
+People do not like to wait. How a wait feels, and what makes it worse, has been studied for a long time [1]. In a tall building, many people wait for an elevator several times every day (Figure 1), and each of them wants the same thing: to arrive soon. More or faster elevators would help, but they are expensive and hard to add to a building that already exists. Better decisions need only a different program.
+
+**The problem.** In a smart building, passengers enter their target floor before they get in, and the system tells them at once which elevator to take. The cabin of an elevator is called a car. For every passenger, the system must choose one car immediately. The choice should be good for this passenger, for the people who are already on their way, and also for those who will call next. Nobody knows, however, who these will be. We look for a method that makes the time from call to target floor as short as possible, on average over all passengers. Chapter 2 defines this problem formally.
+
+**Earlier work.** In this paper we compare our method with DCS, a method from the study of Vallavaraj [2]. That study examines priority for passengers with special needs, and it comes with an open simulator. For each car, DCS adds the time that the new passenger will need to the delay that this passenger will cause to everyone else, and it takes the car with the smallest sum. This principle was known before. Smith and Peters [3] described it in 2002. Hiller and Tuchscherer [4] used a similar one in a method that is fast enough for small controllers, and a version of their method runs in real buildings.
+
+Other authors let the computer learn how to choose. Crites and Barto [5] trained a team of programs, one for each car, by trial and error in a simulation. The team did better than the best rule-based methods that the authors knew. Wan et al. [6] trained one neural network for several kinds of traffic together, so that no separate program is needed for the morning, for lunch and for the evening. It also did well in traffic that it had not seen in its training. Koehler and Ottiger [7] give an overview of artificial intelligence in the elevator industry and present a project that uses automatic planning.
+
+DCS and the methods of [3] and [4] count only people who have already called. Several authors therefore tried to include those who will call later. Nikovski and Brand [8] describe a typical situation. The only car in the lobby is sent up for one passenger, although another car above could serve this passenger almost as fast. The lobby is then left without a car, and the next people who arrive there wait much longer. Their method calculates, with a probability model, how each choice affects future passengers in the lobby. In their simulations of busy morning traffic, it shortened the wait by 5 % to 55 % compared with a conventional method.
+
+Sorsa et al. [9] describe future calls with random processes. They found that average values alone do not predict the situation accurately, and that a model in which passengers can arrive in groups gives better forecasts. Zhang et al. [10] do not even wait for the call. Their method follows people who walk on a floor, and a neural network predicts which of them are going to the elevators. In their simulations of afternoon traffic, the wait became about 15 % shorter at a medium load, and in the best cases more than 50 % shorter at a light load.
+
+These studies show that it is worth thinking of the next passenger. However, their methods need a statistical model of the future calls, a way to follow people in the building, or a long training. The programs of Crites and Barto, for example, trained for 60,000 hours of simulated operation for a single kind of traffic [8].
+
+**Our approach.** We ask how far a much simpler step can go, without any forecast. We developed our method, Load-Priced Allocation, in an earlier project [11], before we knew the study of Vallavaraj. It starts from the principle that Smith and Peters described: the time of the new passenger and the delay to the others. The difference is in what else counts. Their method asks only what a choice costs the people who have already called. Our method also asks how much longer the choice keeps the car busy, because a busy car is not free for the next passenger. It therefore adds a price for every second by which the car's route becomes longer.
+
+The strength of the price is set by one number, the weight, which we chose again for this study. With the weight 0 there is no price, and our method makes exactly the same choices as DCS. This allows us to measure what the weight alone changes.
+
+**What this paper contributes:**
+
+- a simple method with one weight, which takes the next passenger into account without a forecast;
+- a comparison with DCS in 360 scenarios, with the same passengers for both methods, which shows where the weight helps, where it does harm, and why;
+- an experiment that everyone can repeat on their own computer, and a test of both methods on an ESP32 microcontroller.
+
+**The structure of the paper.** Chapter 2 describes the elevators, the objective, our conditions and the general algorithm. Chapter 3 explains the two methods in detail and follows one decision step by step. Chapter 4 describes the experiments and their results, including the ESP32. Chapter 5 gives the summary and the conclusions, and suggests how the method can be improved.
 
 ## 2. The problem and the general algorithm
 
@@ -72,7 +104,7 @@ $$x_{ic} \in \{0, 1\} \qquad (4)$$
 
 One more constraint makes the problem hard. The decision for passenger *i* may use only what is known at time *A_i*, when this passenger calls. The controller does not know who will call later.
 
-**Why we measure the whole time.** People do not like to wait, and the wait is a common measure; it is, for example, the main one in the study of Vallavaraj [1]. However, a short wait is of little use if the ride is then very long. Suppose that a passenger can wait 10 s and ride 60 s with one car, or wait 20 s and ride 30 s with another. The first car has the shorter wait, but the second one brings the passenger to the target floor 20 s earlier. Equation (1) prefers the second car.
+**Why we measure the whole time.** People do not like to wait, and the wait is a common measure; it is, for example, the main one in the study of Vallavaraj [2]. However, a short wait is of little use if the ride is then very long. Suppose that a passenger can wait 10 s and ride 60 s with one car, or wait 20 s and ride 30 s with another. The first car has the shorter wait, but the second one brings the passenger to the target floor 20 s earlier. Equation (1) prefers the second car.
 
 **Why we stop at 900 s.** In a very busy building, some people have still not arrived when the measurement ends. If we left them out, a method could look better because it abandons people. We therefore count each of them as 900 s, which is 15 minutes.
 
@@ -131,7 +163,7 @@ Both methods follow Algorithm 1 and differ only in the cost *J*(*c*). Section 3.
 
 ### 3.1 DCS
 
-DCS, short for destination control system, comes from the study of Vallavaraj [1], who also wrote the simulator that we use. The study compares five basic methods. Four of them are for conventional buildings, where passengers only press a button for up or down. DCS is the only one in which the passenger enters the target floor and is given a car at once. It is therefore the only one of the five that fits the problem of Chapter 2, and we compare our method with it.
+DCS, short for destination control system, comes from the study of Vallavaraj [2], as does the simulator that we use. The study compares five basic methods. Four of them are for conventional buildings, where passengers only press a button for up or down. DCS is the only one in which the passenger enters the target floor and is given a car at once. It is therefore the only one of the five that fits the problem of Chapter 2, and we compare our method with it. The principle behind its cost was described earlier by Smith and Peters [3], and our method uses it too.
 
 The study also adds two rules to DCS, called DCS-P1 and DCS-P0. They give priority to passengers with disabilities, such as wheelchair users. Both can move other passengers to another car to make room for a passenger with priority, and DCS-P0 also ignores the delay that this passenger causes to others. All other passengers are treated exactly as in DCS. In our problem nobody has priority, so both rules would make the same choices as DCS, and we do not test them separately.
 
@@ -149,7 +181,7 @@ For example, suppose that a car would bring the new passenger to the target floo
 
 DCS counts only the time of people who have already called. Suppose that it sends an empty car from the lobby to a high floor for one passenger. The car has no other passengers, so nobody is delayed, and the cost contains only the time of this passenger. However, the car is now busy until it has finished this route. If somebody calls in the lobby in the meantime, this person has to wait until a car comes back. The cost of DCS does not include this wait.
 
-Our method takes it into account. It keeps the cost of DCS and adds a price for every second by which the route of the car becomes longer. Between two cars that are about equally good for the present passengers, it therefore prefers the one that will be free again sooner:
+Our method takes it into account. Its cost has two parts. The first is the one that DCS uses too: the time of the new passenger and the delay to the others. The second is a price for every second by which the route of the car becomes longer. Between two cars that are about equally good for the present passengers, it therefore prefers the one that will be free again sooner:
 
 $$J_{ours}(c) = J_{DCS}(c) + \underbrace{\mu\,(E'_c - E_c)}_{\text{price of the longer route}}, \qquad \mu = w \cdot \frac{N}{C} \qquad (7)$$
 
@@ -206,7 +238,7 @@ This chapter describes the simulator, the buildings and the traffic, and the cou
 
 ### 4.1 The simulator
 
-We used liftsim, an open-source simulator that Vallavaraj [1] wrote for his study. We did not change it. We only added the price of Equation (7) to the calculation of the cost.
+We used liftsim, the open-source simulator from the study of Vallavaraj [2]. We did not change it. It already calculates the cost of DCS, which is also the first part of our cost. To run our method, we therefore only had to add the price of Equation (7).
 
 The simulator imitates a building over time. It moves from one event to the next: a passenger calls, a car arrives at a floor, the doors have opened, a passenger has got in, the doors have closed. For every event it updates the positions of the cars and the people in them. At the end we know for each passenger the time of the call, the time at which the car was open, and the time at which the passenger got out.
 
@@ -218,7 +250,7 @@ The 0.5 s are the delay at the start. On a long ride the car reaches its rated s
 
 At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.2 s to get in or out. A car takes people up to 80 % of its rated load. This is the number of places *Q* in Equation (3).
 
-**Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [1]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared. To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
+**Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [2]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared. To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
 
 ### 4.2 Buildings, traffic and load
 
@@ -248,7 +280,7 @@ At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.
 
 $$\text{load} = \frac{\text{people who call in five minutes, on average}}{\text{capacity of the building in five minutes}} \qquad (9)$$
 
-The capacity comes from the classical calculation, in which every car leaves the lobby full, stops at the expected number of floors and returns empty [2]. The building with 10 floors and 3 cars has a capacity of 75 people. At a load of 50 %, about 37 people call in five minutes, and at 130 % about 97.
+The capacity comes from the classical calculation, in which every car leaves the lobby full, stops at the expected number of floors and returns empty [12]. The building with 10 floors and 3 cars has a capacity of 75 people. At a load of 50 %, about 37 people call in five minutes, and at 130 % about 97.
 
 We used the six load levels of Vallavaraj's study: 50, 70, 85, 100, 115 and 130 %. A load of 100 % is a reference and not a fixed limit. At lunch, for example, the cars carry people in both directions, and even 130 % can still be served.
 
@@ -345,7 +377,7 @@ Above a load of 100 %, the numbers also depend on the length of the run. If more
 
 ### 4.6 Repeating the experiment on your own computer
 
-Everyone can repeat the experiment and see the results. The code, the saved results and the instructions are public [3]. A computer with Python 3.13, Git and an internet connection is enough. After the installation, one command is needed:
+Everyone can repeat the experiment and see the results. The code, the saved results and the instructions are public [11]. A computer with Python 3.13, Git and an internet connection is enough. After the installation, one command is needed:
 
 ```
 python demo.py
@@ -371,7 +403,7 @@ In a building, the method would have to run on a small controller and not on a P
 
 The ESP32 needed 1 to 3.3 ms for one decision, depending on the building (median of each run), and never more than 4.3 ms. With the message over WiFi and back, it took 5 to 9 ms, and 106 ms in the slowest case. A passenger does not notice this.
 
-In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. This is only one run for each scenario, so our conclusions rest on the larger experiment. The board shows that the methods also work on real hardware. A recording of a live run, in which the ESP32 chooses the cars for both methods side by side, is part of the project [3].
+In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. This is only one run for each scenario, so our conclusions rest on the larger experiment. The board shows that the methods also work on real hardware. A recording of a live run, in which the ESP32 chooses the cars for both methods side by side, is part of the project [11].
 
 ![Figure 7](images/esp32-live.png)
 
@@ -381,7 +413,7 @@ In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. T
 
 ### 5.1 Summary
 
-A smart building has to decide at the moment of the call which car takes a passenger, without knowing who will call next. In this paper we compared two algorithms for this decision. DCS gives the passenger the car that costs the least time to the people who have already called. Our method, Load-Priced Allocation, adds a price for every second by which the route of the car becomes longer. One number, the weight, sets the strength of this price. With the weight 0 the two methods are the same, so we could measure exactly what the weight changes.
+A smart building has to decide at the moment of the call which car takes a passenger, without knowing who will call next. In this paper we compared two algorithms for this decision. DCS gives the passenger the car that costs the least time to the people who have already called. Our method, Load-Priced Allocation, comes from an earlier project of ours. It counts the same time, and also a price for every second by which the route of the car becomes longer. One number, the weight, sets the strength of this price. With the weight 0 the two methods are the same, so we could measure exactly what the weight changes.
 
 We ran both methods with the same passengers in 360 scenarios: 20 buildings, three kinds of traffic and six load levels. We chose the weight in a first stage and measured its effect on new passengers in a second one. Both methods also ran on an ESP32, which made the same decisions as the PC.
 
@@ -445,3 +477,29 @@ This is the limit that we used in Section 4.5 to test our explanation. In that t
 ### 5.6 Final remark
 
 A decision for one passenger also changes the time of the passengers who call later. DCS does not count this effect. A simple price on the route time is enough to include it, and one number controls how strong it is. Our experiment shows that this price shortens the time in most situations, and also where it must be limited: when the cars are already full.
+
+## References
+
+[1] R. C. Larson, "Perspectives on queues: Social justice and the psychology of queueing," *Operations Research*, vol. 35, no. 6, pp. 895–905, 1987. doi:10.1287/opre.35.6.895
+
+[2] A. I. B. Vallavaraj, "Priority boarding in lift group control: A simulation study of its cost to other passengers and of a priority-aware destination control rule," preprint, Preprints.org, 2026. doi:10.20944/preprints202611.1795.v1. Code: github.com/alanvallavaraj/liftsim (commit fbe61f0)
+
+[3] R. Smith and R. Peters, "ETD algorithm with destination dispatch and booster options," presented at ELEVCON Milan, 2002; also in *Elevator World*, July 2002. peters-research.com
+
+[4] B. Hiller and A. Tuchscherer, "Real-time destination-call elevator group control on embedded microcontrollers," in *Operations Research Proceedings 2007*, pp. 357–362. Springer, 2008. doi:10.1007/978-3-540-77903-2_55
+
+[5] R. H. Crites and A. G. Barto, "Elevator group control using multiple reinforcement learning agents," *Machine Learning*, vol. 33, no. 2–3, pp. 235–262, 1998. doi:10.1023/A:1007518724497
+
+[6] J. Wan, K. Lee and H. Shin, "Traffic pattern-aware elevator dispatching via deep reinforcement learning," *Advanced Engineering Informatics*, vol. 61, 102497, 2024. doi:10.1016/j.aei.2024.102497
+
+[7] J. Koehler and D. Ottiger, "An AI-based approach to destination control in elevators," *AI Magazine*, vol. 23, no. 3, pp. 59–78, 2002. doi:10.1609/aimag.v23i3.1657
+
+[8] D. N. Nikovski and M. Brand, "Marginalizing out future passengers in group elevator control," in *Proceedings of the 19th Conference on Uncertainty in Artificial Intelligence (UAI)*, pp. 443–450, 2003. arXiv:1212.2499
+
+[9] J. Sorsa, H. Ehtamo, J.-M. Kuusinen, M. Ruokokoski and M.-L. Siikonen, "Modeling uncertain passenger arrivals in the elevator dispatching problem with destination control," *Optimization Letters*, vol. 12, no. 1, pp. 171–185, 2018. doi:10.1007/s11590-017-1130-0
+
+[10] J. Zhang, A. Tsiligkaridis, H. Taguchi, A. Raghunathan and D. Nikovski, "Transformer networks for predictive group elevator control," 2022. arXiv:2208.08948
+
+[11] The code, results and instructions of this paper: github.com/aviya1221/ASG3_OOP, branch final-project, folder final-project-assignment-3. The earlier project, in which our method was developed, is in the same repository, branch main
+
+[12] G. Barney and L. Al-Sharif, *Elevator Traffic Handbook: Theory and Practice*, 2nd ed. Routledge, 2016. doi:10.4324/9781315723600
