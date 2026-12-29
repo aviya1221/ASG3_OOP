@@ -376,3 +376,72 @@ In these 60 scenarios our method was 5.2 % faster than DCS and won 56 of them. T
 ![Figure 7](images/esp32-live.png)
 
 **Figure 7.** A picture from the recording of the live run, 16 s after passenger 1 of Section 3.3 has called. With DCS, passenger 2 is waiting in the lobby; with our method, passenger 2 is already on the way up in car B. The ESP32 chose the cars in both buildings, and the times on the page include the message over WiFi. Here each method makes all decisions of its run, so the left building differs slightly from Figure 2.
+
+## 5. Summary and conclusions
+
+### 5.1 Summary
+
+A smart building has to decide at the moment of the call which car takes a passenger, without knowing who will call next. In this paper we compared two algorithms for this decision. DCS gives the passenger the car that costs the least time to the people who have already called. Our method, Load-Priced Allocation, adds a price for every second by which the route of the car becomes longer. One number, the weight, sets the strength of this price. With the weight 0 the two methods are the same, so we could measure exactly what the weight changes.
+
+We ran both methods with the same passengers in 360 scenarios: 20 buildings, three kinds of traffic and six load levels. We chose the weight in a first stage and measured its effect on new passengers in a second one. Both methods also ran on an ESP32, which made the same decisions as the PC.
+
+### 5.2 Conclusions from the comparison
+
+1. **The weight has a clear effect, and on average it helps.** With the weight 0.15, the mean time from call to target floor became 5.2 % shorter, and our method was faster than DCS in 330 of the 360 scenarios.
+2. **The gain comes from a shorter wait.** Our method adds a passenger to a trip that is already planned, where DCS usually starts a new one. The ride becomes slightly longer, but a car is free sooner for the next passenger.
+3. **The same weight does harm when the cars are already full.** In the morning above a load of 100 %, our method was 9.3 % slower than DCS. The price grows with the queue, the cars stop at more floors on each trip, and the queue grows further.
+4. **No single weight is best in every situation.** A larger weight was better at a low load and much worse in a busy morning. The value 0.15 is a compromise.
+
+DCS is therefore the better choice for a building whose elevators are often overloaded in the morning. In all other situations that we studied, our method was faster on average. This leads to a simple conclusion: the two methods can be combined, with DCS in the busy morning hours and our method during the rest of the day. Section 5.4 describes this.
+
+### 5.3 What repeated in the scenarios
+
+When we looked at all scenarios together, some patterns appeared again and again. We found them after we knew the results, mostly with the passengers of the search stage. They show what should be tested next, but they are not proven results.
+
+- **A small weight almost never does harm.** With the weight 0.05, our method was faster than DCS in 359 of the 360 scenarios, and in the remaining one it was only 1 % slower. The mean gain was smaller, 3.6 %.
+- **The busier the building, the smaller the best weight.** In 53 of the 60 combinations of building and traffic, the best weight at a load of 130 % was smaller than at 50 %.
+- **In the morning, the best price of one second hardly changes.** The price of one second is *μ* in Equation (7). With the best weight for each load, it stayed between about 0.6 and 1.4. In our method, with its fixed weight, it rises to 4.9 at a load of 130 %. This is another sign that the price becomes too high there, and not that a price is wrong in itself.
+- **The losses begin when DCS itself begins to fall behind.** In the morning, we compared the time of DCS at each load with its time at 50 % in the same building. As long as it was less than 1.5 times as long, our method lost in none of 46 scenarios. When it was 2 to 5 times as long, our method lost in 17 of 26.
+- **The best weight depends on the traffic and the load, and hardly on the building.** Table 9 shows this. For each row, we chose the weights with one half of the runs and measured the result with the other half.
+
+**Table 9.** What we gain if the weight may depend on the situation.
+
+| The weight is chosen for | Mean difference to DCS | Largest loss |
+|---|---|---|
+| all scenarios together (our method) | −5.1 % | 84 % |
+| each building | −5.4 % | 35 % |
+| each load | −7.0 % | 10 % |
+| each kind of traffic | −7.1 % | 4 % |
+| each kind of traffic and load | −8.2 % | 3 % |
+
+The largest loss of a method depends strongly on the passengers. It was 67 % with the passengers of Section 4.4, 84 % with those of Table 9, and 60 % with those of Section 4.5. The mean difference was almost the same each time (5.1 to 5.2 %).
+
+### 5.4 How the method can be improved
+
+The results suggest four improvements. We list them from the simplest to the most complex.
+
+**1. DCS in the busy hours, our method during the rest of the day.** Our method loses almost only when the cars are overloaded in the morning. If this happens at about the same time every day, the solution is simple. The operator can measure for some weeks when people call, and find the hours in which the load rises above 100 %. The controller then uses DCS during these hours and our method at all other times. This is easy to build, because DCS is our method with the weight 0: the program stays the same, and only one number changes with the time of day.
+
+Our results show what this can bring. If we take DCS in the 40 morning scenarios above a load of 100 % and our method in the other 320, the mean gain rises from 5.2 % to 6.3 %, and the largest loss falls from 67 % to 2 %. This calculation assumes that the switch always happens at the right time. A real test must also include the change from one method to the other during the day, and days on which the busy hours begin earlier or later than usual.
+
+**2. An upper limit on the price.** This solution needs no timetable. The number of people per car is counted only up to half of the places in the car:
+
+$$\mu = w \cdot \min\left(\frac{N}{C},\ \frac{Q}{2}\right) \qquad (11)$$
+
+This is the limit that we used in Section 4.5 to test our explanation. In that test it raised the mean gain from 5.2 % to 6.1 %, the number of scenarios won from 330 to 349, and reduced the largest loss from 60 % to 6 %. We chose half of the places in order to isolate the cause of the loss, so another limit may be better. The limited method must now be tested as a method of its own, on new passengers.
+
+**3. A weight that follows the traffic.** Instead of a fixed timetable, the controller can react to what happens. It sees where people call, where they want to go and how many of them are waiting. It could recognise the kind of traffic and the load from this and change the weight during the day. According to Table 9, the gain could reach about 8 %. This is an upper estimate, because in our experiment the traffic was known in advance and did not change.
+
+**4. Grouping by target floor when the cars are full.** If every car leaves the lobby full, it no longer helps to save trips. It is then more important that each trip has few stops, so passengers with the same target floor should travel together. The controller can recognise this situation, because it knows how full the cars are. We have not tried this yet.
+
+### 5.5 Limits of this study
+
+- **The results come from a simulator.** We did not test the methods with a real elevator. The ESP32 was real, but the building around it was simulated.
+- **The traffic was simple.** Within one run the average rate did not change, and all floors were equally likely. In a real building the traffic changes during the day, and some floors are busier than others.
+- **The people were simple too.** Everyone entered a target floor, took the correct car and needed the same time at the door. Passengers with special needs were not included.
+- **Not all buildings are realistic.** A building with 40 floors and only 3 cars, for example, would hardly be built. We included such cases to see the whole range. None of the buildings has floors below the lobby.
+- **We compared our method with one other method.** DCS fits our problem and its code is public, but there are other methods for destination control, and our results say nothing about them.
+
+### 5.6 Final remark
+
+A decision for one passenger also changes the time of the passengers who call later. DCS does not count this effect. A simple price on the route time is enough to include it, and one number controls how strong it is. Our experiment shows that this price shortens the time in most situations, and also where it must be limited: when the cars are already full.
