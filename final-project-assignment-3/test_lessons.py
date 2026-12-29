@@ -6,8 +6,10 @@ import grid
 import lessons
 import why
 from bench import T_END
-from fast import FastSim
+from fast import LIBRARY, FastSim
 from grid import GRID, building, passengers
+
+needs_library = pytest.mark.skipif(not LIBRARY.exists(), reason="build core.dll first (see fast.py)")
 
 
 @pytest.fixture(scope="module")
@@ -34,6 +36,7 @@ def test_example_adds_up(chosen):
         assert c["longer"] == pytest.approx(c["end_after"] - c["end_before"])
 
 
+@needs_library
 def test_story_is_complete():
     """Nobody's time changes before the choice; the run with car A is the run of our method; and the
     two runs become the same again long before the end."""
@@ -49,6 +52,7 @@ def test_story_is_complete():
     assert slower == [first]                                     # only the first passenger pays
 
 
+@needs_library
 def test_course_of_events_is_the_one_in_the_notes():
     dcs, ours = ([(round(t), c, what) for t, c, what in lessons.events(sim)] for sim in lessons.both_runs())
     assert (4, "B", "leaves floor 0, 0 inside") in dcs                 # empty, just before passenger 2 comes
