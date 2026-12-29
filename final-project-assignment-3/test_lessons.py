@@ -49,6 +49,15 @@ def test_story_is_complete():
     assert slower == [first]                                     # only the first passenger pays
 
 
+def test_course_of_events_is_the_one_in_the_notes():
+    dcs, ours = ([(round(t), c, what) for t, c, what in lessons.events(sim)] for sim in lessons.both_runs())
+    assert (4, "B", "leaves floor 0, 0 inside") in dcs                 # empty, just before passenger 2 comes
+    assert {(15, "A", "opens on floor 4, 1 inside"), (15, "B", "opens on floor 4, 0 inside")} <= set(dcs)
+    assert (21, "A", "leaves floor 4, 0 inside") in dcs                # both were there, and car A goes on empty
+    assert (8, "B", "opens on floor 0, 0 inside") in ours              # it is still there for passenger 2
+    assert [t for t, c, what in ours if c == "A" and what.startswith("opens on floor 4")] == [15, 22]
+
+
 def test_queue_file_holds_the_same_runs_as_the_explanation():
     rows, runs = lessons.load_rows("queue"), why.load_rows("rules")
     assert len(rows) == 3 * why.REPS * 13

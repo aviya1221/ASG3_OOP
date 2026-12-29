@@ -95,7 +95,7 @@ def weight_png():
     ax.text(-0.25, 1, "DCS", fontsize=8.5, color=INK2, va="bottom")
     chosen = PRICES.index(why.PRICE)
     ax.axvline(chosen, color="#c2c2c2", lw=1, dashes=(3, 3), zorder=1)
-    ax.text(chosen - 0.08, 38, "our price", ha="right", fontsize=8.5, color=INK2, va="top")
+    ax.text(chosen - 0.08, 38, "chosen", ha="right", fontsize=8.5, color=INK2, va="top")
     ax.set(xticks=x, xticklabels=[f"{p:g}" for p in PRICES], xlim=(-0.3, len(PRICES) - 0.7), ylim=(-15, 40),
            yticks=(-10, 0, 10, 20, 30))
     ax.set_yticklabels([f"{number(v)} %" if v else "0" for v in (-10, 0, 10, 20, 30)])

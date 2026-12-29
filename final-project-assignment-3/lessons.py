@@ -76,22 +76,47 @@ def example():
 
 
 class OneChoiceSim(FastSim):
-    """Our method, but one passenger gets the car that we say."""
+    """Our method, but one passenger gets the car that we say. Writes down what the doors do."""
     car = None
+
+    def run(self):
+        self.events = []
+        return super().run()
+
+    def _open(self, c, sd):
+        self.events.append((self.now, c.i, f"opens on floor {c.floor}, {c.load} inside"))
+        super()._open(c, sd)
+
+    def _start_move(self, c, d, n):
+        self.events.append((self.now, c.i, f"leaves floor {c.floor}, {c.load} inside"))
+        super()._start_move(c, d, n)
 
     def _choose(self, i, exclude):
         return self.cars[self.car] if i == EXAMPLE[2] and exclude < 0 else super()._choose(i, exclude)
 
 
-def story():
+def both_runs():
     """The same run twice. Only the car of the example's passenger differs: car B, the choice of DCS,
-    or car A, our choice. One line for each passenger whose time changes."""
-    scenario, rep, first = EXAMPLE
+    or car A, our choice."""
+    scenario, rep, _ = EXAMPLE
     stream, runs = passengers("why", *scenario, rep), []
     for car in (CAR_B, CAR_A):
         sim = OneChoiceSim(building(*scenario[:2]), stream, T_END, load_price=why.PRICE)
         sim.car = car
         runs.append(sim.run())
+    return runs
+
+
+def events(sim, until=65):
+    """What cars A and B do after the call of the example's passenger: (second, car, what)"""
+    start = sim.at[EXAMPLE[2]]
+    return [(t - start, "A" if c == CAR_A else "B", what) for t, c, what in sim.events
+            if 0 <= t - start < until and c in (CAR_A, CAR_B)]
+
+
+def story():
+    """One line for each passenger whose time changes between the two runs."""
+    first, runs = EXAMPLE[2], both_runs()
     call, board, alight = np.array(runs[0].at), *(np.array([getattr(s, k) for s in runs]) for k in ("board_t", "alight_t"))
     return [{"passenger": int(i), "call": call[i] - call[first], "from": runs[0].ao[i], "to": runs[0].ad[i],
              "wait_B": board[0, i] - call[i], "wait_A": board[1, i] - call[i],
@@ -243,6 +268,10 @@ def report():
     for c in cars:
         print("  ", {k: round(float(v), 1) for k, v in c.items() if k != "stops"},
               "stops", [(f, round(float(t), 1)) for f, t in c["stops"]])
+    for sim, name in zip(both_runs(), ("DCS sends car B", "ours uses car A")):
+        print(f"What happens if {name}:")
+        for t, c, what in events(sim):
+            print(f"   {t:5.1f} s  car {c} {what}")
     people = story()
     print("Everybody whose time changes, if this passenger gets car B (DCS) or car A (ours):")
     for p in people:
