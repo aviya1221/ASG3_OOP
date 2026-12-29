@@ -1,4 +1,6 @@
-numpy>=2.0
-matplotlib>=3.8
-plotly>=5.20
-pytest>=8.0
+# exact versions: the passengers are drawn by numpy, and another version could draw others
+numpy==2.5.5
+certifi==2026.11.20
+matplotlib==3.11.2
+plotly==7.3.0
+pytest==9.2.0
