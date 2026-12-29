@@ -398,7 +398,7 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   Decided: the method stays as it is; the limit is the explanation of the loss and, in the summary, a direction for further work. Regularities seen only after the results are marked so.
   Charts (user): one message each, simple enough that a reader really reads them; four are left (`dcs-example`, `dcs-overview`, `dcs-weight`, `dcs-queue`). `dcs-weight` shows the search stage and belongs before the results, as the answer to "why 0.15?".
 
-### S35: Both methods on the ESP32 ⬜ (needs S32, S36; needs the user and the board)
+### S35: Both methods on the ESP32 ✅ (needs S32, S36; needs the user and the board)
 - **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
 - **Decided (user, 2026-12-28):** the board runs our algorithm and the algorithm of the paper. It is therefore connected to `liftsim`, with the shared cost function on the board and the load price selecting the method; our own simulator does not contain the DCS of the paper.
 - **Read:** `firmware/README.md`, `firmware/lib/alloc/`, `_plan` and `_alloc_dcs` in `external/liftsim/liftsim/sim.py`, `ours.py`, `core.cpp`, `fast.py`, `test_fast.py`.
@@ -407,7 +407,10 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 - **Recording (proposal):** a screen recording of the display while the board chooses the cars, one simulated second per second, the same passengers once with DCS and once with our method; plus a few seconds of phone video with the board next to the screen.
 - **To decide with the user:** which building and passengers to record. Proposal: 10 floors and 3 cars, lunch, load 0.5, which contains the example of `notes/method-explained.md`.
 - **Done:** 100 % of the choices equal the PC for both methods; log, response times and video saved. This card does not replace S25.
-- **Handoff:**
+- **Handoff:** The board runs `core.cpp` itself with small tables (47 KB): `final-project-assignment-3/firmware/` (its README has all commands); the load price selects the method. PC side: `board.py`. The board chose in 122 whole runs (the example and all 20 buildings, both methods): 242,191 choices, 0 different from the PC, RT900 equal in every run (`results/board-*.csv*`).
+  Times for the paper: calculation 1 to 3.3 ms (median per run; slowest 4.3), question and answer over WiFi 5 to 9 ms (slowest 106). In these 60 scenarios ours is 5.2 % faster than DCS and better in 56, one run each: the conclusion rests on the 79,200 runs, the board shows that the methods work on real hardware.
+  `live.py` shows both runs side by side while one board chooses for both; recording: `video/esp32-live.mp4`, with its choices and times in `results/board-live-*.csv.gz`. In these full runs passengers 1 and 2 need 33 and 52 s with DCS, 43 and 29 s with ours; the notes (36 and 57 s) change one choice only, so say so in the paper.
+  The board now holds this firmware: flash `firmware/` of assignment 3 again before S25 and S14b. No phone video of the board was made (user: not necessary).
 
 ### S36: Run it on the customer's PC ✅ (needs S33)
 - **Goal:** one command that repeats the results of the paper, and a page that shows both methods side by side on the same passengers.
@@ -416,7 +419,7 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 - **Handoff:** `demo.py` repeats 120 runs in plain Python and compares them with the saved results; `demo.py --full` builds `core.cpp` and repeats both stages. Instructions: `final-project-assignment-3/README.md`. On 2026-12-29 a fresh clone repeated all 79,200 runs in 79 minutes, equal in every column. The README clones from GitHub, so it works for the customer only after a push.
   `record.py` records runs made at that moment and puts them into `demo_page.html` (result: `build/demo.html`, one file, not in Git). Three tabs: the example, lunch 16x4 at 0.85, and our largest loss (morning, 10x8 at 1.3); the two hours play as films of about 36 s with a result screen. The user approved the design.
   Decided by the user: exact package versions; no copy of liftsim in our repository; the page is an illustration, the proof is the repeated experiment.
-  For S35: `Recorded` in `record.py` collects flights, stops and boardings from any subclass of the simulator; the page now plays finished recordings only, a live run must feed it during the run. In a full DCS run the example's passengers need 33 and 53 s, not 36 and 57 s: in the notes only one choice differs.
+  For S35: `Recorded` in `record.py` collects flights, stops and boardings from any subclass of the simulator; the page now plays finished recordings only, a live run must feed it during the run. In a full DCS run the example's passengers need 33 and 52 s, not 36 and 57 s: in the notes only one choice differs.
 
 ### S37: The paper ⬜ (needs S34, S35, S36)
 - **Goal:** the paper in English, section by section with the user, in the structure that the lecturer gave:

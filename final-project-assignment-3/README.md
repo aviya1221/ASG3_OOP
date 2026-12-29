@@ -39,7 +39,7 @@ The passengers are drawn at random from fixed seeds, so everybody gets the same 
 | [grid.py](grid.py) | the experiment and its statistics |
 | [ours.py](ours.py), [core.cpp](core.cpp) | our method in Python, and the choice of the car in C++ |
 | [record.py](record.py), [demo_page.html](demo_page.html) | the recording and the page |
-| [board.py](board.py), [firmware/](firmware/README.md) | the ESP32 chooses the cars |
+| [board.py](board.py), [live.py](live.py), [firmware/](firmware/README.md) | the ESP32 chooses the cars |
 
 `python -m pytest` runs the tests. The tests of `core.cpp` need the library that `demo.py --full` builds.
 

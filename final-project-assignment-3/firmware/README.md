@@ -9,6 +9,7 @@ The `liftsim` simulator runs on the PC. For every choice of a car it sends the s
 | [`src/main.cpp`](src/main.cpp) | WiFi and the log on USB |
 | [`host/host.cpp`](host/host.cpp) | the board's code as a program on the PC, for checks without a board |
 | [`../board.py`](../board.py) | the PC side: asks the board, compares every choice, saves the times |
+| [`../live.py`](../live.py) | both methods side by side on a page while the board chooses |
 
 Limits: 8 cars, 64 levels, 128 planned stops for each car, 4,096 bytes for each message. Anything larger is answered with an error, never with a wrong car. The tables take 47 KB.
 
@@ -23,4 +24,11 @@ This is a separate program from [`firmware/`](../../firmware/README.md) of assig
 
 The last command runs both methods from beginning to end, on the passengers of the example in the paper. It compares every choice with the Python code and saves each choice with its times in `results/`. After a lost connection the question is asked again; the output says how often that happened.
 
-Without a board: build the program (command in [`board.py`](../board.py)), then `board.py run --program` or `board.py buildings`.
+`board.py buildings --address <address>:3333` does the same in all 20 buildings (120 runs, about half an hour) and goes on where it stopped.
+
+## See it live
+`.venv/Scripts/python live.py --address <address>:3333 --save` opens a page with both methods side by side while the board chooses the cars. The run is fast until 15 seconds before the example of the paper and then waits for the Start button. From there it takes 83 seconds, one second per second. The rest of the run is fast again, and the page ends with the comparison of all 1,028 choices with the PC. One board serves both runs: it gets the settings of the other method whenever the question comes from the other run.
+
+[`../video/esp32-live.mp4`](../video/esp32-live.mp4) is a recording of this page with the board. The choices and times of that same run are in `results/board-live-dcs.csv.gz` and `results/board-live-ours.csv.gz`.
+
+Without a board: build the program (command in [`board.py`](../board.py)), then add `--program` instead of `--address` to any of these commands.
