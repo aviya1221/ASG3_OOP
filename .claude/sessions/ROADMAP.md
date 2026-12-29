@@ -398,17 +398,20 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   Decided: the method stays as it is; the limit is the explanation of the loss and, in the summary, a direction for further work. Regularities seen only after the results are marked so.
   Charts (user): one message each, simple enough that a reader really reads them; four are left (`dcs-example`, `dcs-overview`, `dcs-weight`, `dcs-queue`). `dcs-weight` shows the search stage and belongs before the results, as the answer to "why 0.15?".
 
-### S35: Both methods on the ESP32 ⬜ (needs S32; needs the user, the board and a camera)
+### S35: Both methods on the ESP32 ⬜ (needs S32, S36; needs the user and the board)
 - **Goal:** the board chooses the car for DCS and for our method, and both runs are recorded in real time.
 - **Decided (user, 2026-12-28):** the board runs our algorithm and the algorithm of the paper. It is therefore connected to `liftsim`, with the shared cost function on the board and the load price selecting the method; our own simulator does not contain the DCS of the paper.
 - **Read:** `firmware/README.md`, `firmware/lib/alloc/`, `_plan` and `_alloc_dcs` in `external/liftsim/liftsim/sim.py`, `ours.py`, `core.cpp`, `fast.py`, `test_fast.py`.
 - **Start from:** `core.cpp` is already a C++ copy of the shared cost function in 64-bit floats, checked against Python (`test_fast.py`); load price 0 is DCS. Its tables are sized for the PC (8,192 items per car, about 200 KB for each car) and must become much smaller for the board, which has about 300 KB of RAM. The present firmware holds the methods of our own simulator, not these.
+- **Order (user, 2026-12-29):** S36 comes first, because its display is also what the recording shows.
+- **Recording (proposal):** a screen recording of the display while the board chooses the cars, one simulated second per second, the same passengers once with DCS and once with our method; plus a few seconds of phone video with the board next to the screen.
 - **To decide with the user:** which building and passengers to record. Proposal: 10 floors and 3 cars, lunch, load 0.5, which contains the example of `notes/method-explained.md`.
 - **Done:** 100 % of the choices equal the PC for both methods; log, response times and video saved. This card does not replace S25.
 - **Handoff:**
 
 ### S36: Run it on the customer's PC ⬜ (needs S33)
 - **Goal:** one command that repeats the results of the paper, and a page that shows both methods side by side on the same passengers.
+- **For S35:** the same display must later be able to show a live run in which the board chooses the cars, at one simulated second per second. A good first run to show is the example of `notes/method-explained.md` (`lessons.py`: `EXAMPLE`, `both_runs`).
 - **Done:** works from a fresh clone; the page draws recorded runs of the real simulator.
 - **Handoff:**
 
@@ -425,6 +428,6 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
 ---
 
 ## Recommended order
-S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S28b, S29, S32, S33, S34, S35, S36, S37, S25, S14b
+S0, S1, S2, S3, S6, S6b, S6c, S4, S5, S7, S9, S8, S8c, S10, S10b, S11, S11b, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S26, S27, S28, S28b, S29, S32, S33, S34, S36, S35, S37, S25, S14b
 
 S26 to S37 are the final project (branch `final-project`); S30 and S31 were stopped. S25 and S14b come last, but they are part of assignment 3 and must be done: switch to `main` before starting them.
