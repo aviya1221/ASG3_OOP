@@ -428,6 +428,7 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   3. **The two methods:** each algorithm in detail, separately (DCS with the two lines on DCS-P0, then ours). The user wants this fuller than in the protocol: start from `notes/method-explained.md` and its example.
   4. **Experiments and results:** the simulator, the course of the experiment, buildings, elevator and load; how to run the results on the customer's PC; the process and experiment with the ESP32.
   5. **Summary:** conclusions from the comparison and a summary of the paper. The user wants here the regularities that repeated in the scenarios and what they suggest for a better method, including the limit on the price (draft: `notes/dcs-patterns.md`, section 5 and the last text).
+- **Wording (user, 2026-12-29):** the pages and the video keep the word "car"; the paper explains it once, at its first use: a car is the cabin of an elevator.
 - **Done:** all assumptions declared; every number comes from a results file; sources verified.
 - **Handoff:**
 
