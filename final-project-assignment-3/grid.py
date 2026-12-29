@@ -53,8 +53,8 @@ def passengers(stage, floors, cars, pattern, load, rep):
                              T_END, seed)
 
 
-class CountedSim(FastSim):
-    """FastSim that also counts, between 300 and 3600 s, what the cars do. Changes nothing."""
+class Counted:
+    """Also counts, between 300 and 3600 s, what the cars do. Changes nothing."""
 
     def run(self):
         self.count = dict.fromkeys(("openings", "trips", "trip_people", "trip_floors"), 0)
@@ -73,12 +73,20 @@ class CountedSim(FastSim):
         super()._start_move(c, d, n)
 
 
-def job(args):
+class CountedSim(Counted, FastSim):
+    pass
+
+
+class CountedPython(Counted, OurSim):
+    """The same without core.cpp: slower, no compiler needed."""
+
+
+def job(args, simulator=CountedSim):
     """All load prices on the same passengers: one line of the results file for each price."""
     stage, scenario, rep, prices = args
     stream, rows = passengers(stage, *scenario, rep), []
     for price in prices:
-        sim = CountedSim(building(*scenario[:2]), stream, T_END, load_price=price).run()
+        sim = simulator(building(*scenario[:2]), stream, T_END, load_price=price).run()
         table = sim.passenger_table()
         res = summarise(table, T_END)["all"]
         measured = (table["t"] >= 300) & (table["t"] < 3600)
@@ -292,18 +300,24 @@ def run(stage):
     if stage == "check":
         searched, values = table(load_rows("search"), "RT900")
         prices = check_prices(choose(searched, difference(values)))
+    rows = simulate(stage, prices)
+    save(path, rows)
+    print(f"{len(rows)} runs saved to {path.name}; problems: {problems(rows, prices) or 'none'}")
+
+
+def simulate(stage, prices, work=job):
+    """All runs of one stage, in the order of the results file."""
     jobs = [(stage, sc, rep, prices) for sc, rep in product(GRID, range(REPS))]
     jobs.sort(key=lambda j: -j[1][0] * j[1][1] * j[1][3])                # slow first
     print(f"{len(jobs) * len(prices)} runs, load prices {prices}", flush=True)
     rows, start = [], time.time()
     with ProcessPoolExecutor(WORKERS) as pool:
-        for done, future in enumerate(as_completed([pool.submit(job, j) for j in jobs]), 1):
+        for done, future in enumerate(as_completed([pool.submit(work, j) for j in jobs]), 1):
             rows += future.result()
             if done % (len(jobs) // 20) == 0:
                 print(f"{100 * done // len(jobs)} % after {(time.time() - start) / 60:.1f} min", flush=True)
     rows.sort(key=lambda r: (*(r[c] for c in SCENARIO), r["rep"], r["price"]))
-    save(path, rows)
-    print(f"{len(rows)} runs saved to {path.name}; problems: {problems(rows, prices) or 'none'}")
+    return rows
 
 
 def verify_published(args):
