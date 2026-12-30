@@ -101,7 +101,7 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `Request` | `direction` is +1 up and −1 down; `check` returns the reason for a floor outside the building and for `src = dst`, and an empty string otherwise | TC-008, TC-009 |
 | `RequestSource` | Interface contract: both implementations return requests sorted by `time_s`, file order kept for equal times | TC-011 |
 | `CsvRequestReader` | Header must be exactly `request_id,time_s,src,dst`; bad rows (floor outside, `src = dst`, bad number, duplicate ID) are dropped and logged; good rows kept | TC-007..TC-009 |
-| `RequestGenerator` | Same seed gives the same list; traffic shares per profile; times inside the window; sorted output; `boarding_times` repeatable; `write_csv` header | TC-028..TC-032 |
+| `RequestGenerator` | Same seed gives the same list; traffic shares per profile; times inside the window; sorted output; `boarding_draws` repeatable; `write_csv` header | TC-028..TC-032 |
 | `SimulationEngine` | `step` advances the clock by `dt_s`; requests released at their call time in file order; `snapshot` matches the cars; listeners receive every event; run ends when all are delivered | TC-010, TC-011, TC-020, TC-027 |
 | `ElevatorCar` | `assign` adds the stops; `advance` moves with the speed and acceleration limits, opens and closes doors, boards only its own passengers; `can_board` for persons and weight; `state` | TC-021..TC-025, TC-048 |
 | `StopList` | `add` and `remove`; `next_stop` keeps the current direction while stops remain on that side, then turns; `floors` without duplicates | TC-022, TC-048 |
@@ -113,8 +113,8 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `View3D` | `on_step` moves each car to its position; waiting passengers show their elevator; `is_open` turns false when the window closes | TC-037, TC-038 |
 | `DoorState` | Values `CLOSED`, `OPENING`, `OPEN`, `CLOSING` follow the order of the state diagram | TC-048 |
 | `Allocator` | Interface contract run on every implementation: returns an existing elevator ID that serves `src` and `dst`; same input gives the same output | TC-017 |
-| `BaselineAllocator` | Picks the car the baseline rule names on hand-built states (ties broken by the lowest ID) | TC-018 |
-| `ProposedAllocator` | `cost` equals the hand-computed value on a small state; `allocate` returns the car with the lowest cost, ties by the lowest ID | TC-018 |
+| `NearestCarAllocator`, `EtaAllocator` | Picks the car the baseline rule names on hand-built states (ties broken by the lowest ID) | TC-018 |
+| `BestInsertionAllocator` | `cost` equals the hand-computed value on a small state; `allocate` returns the car with the lowest cost, ties by the lowest ID | TC-018 |
 | `WeightedAllocator` | Score equals $\Delta W$ for equal weights without the price; normalized weights; price grows with the people in the building; no detour when the switch is off; `planner` returns the insertion that was scored | TC-049..TC-052 |
 | `AllocatorRegistry` | `names` lists the baseline and proposed methods; `get` returns a working instance; an unknown name is an error | TC-004, TC-018 |
 | `BuildingState` | `car` by ID; `to_message` gives the `alloc` fields and stays under 4,096 bytes for 20 floors and 4 cars | TC-039 |
@@ -336,7 +336,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 ### TC-016: The allocation uses only the request and the known elevator state
 - **Verifies:** REQ-22, UC-01
 - **Preconditions:** None (works on the allocator alone).
-- **Steps:** 1. Inspection: check that `Allocator.allocate` and `ProposedAllocator.cost` read nothing but their `Request` and `BuildingState` arguments (no globals, files, clock or sensor input). 2. Build a `BuildingState` by hand, outside the simulator, and call `allocate`. 3. Run the same request and state through the simulator's snapshot.
+- **Steps:** 1. Inspection: check that `Allocator.allocate` and `BestInsertionAllocator.cost` read nothing but their `Request` and `BuildingState` arguments (no globals, files, clock or sensor input). 2. Build a `BuildingState` by hand, outside the simulator, and call `allocate`. 3. Run the same request and state through the simulator's snapshot.
 - **Input data:** hand-built `B2` state: car 1 at 2.0 going up with stops [6], car 2 idle at 8.0; request 0 → 4.
 - **Expected result:** step 1 finds no other input; steps 2 and 3 return the same elevator ID.
 
@@ -350,7 +350,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 ### TC-018: Baseline and proposed methods are available and correct on small cases
 - **Verifies:** REQ-24, REQ-25, REQ-08, UC-04
 - **Preconditions:** `AllocatorRegistry` filled.
-- **Steps:** 1. Read `names()`. 2. For each hand-built state, compute by hand the baseline choice and the proposed `cost` of each car (cost function of [07-allocation-method.md](07-allocation-method.md)). 3. Call `BaselineAllocator.allocate`, `ProposedAllocator.cost` and `ProposedAllocator.allocate`.
+- **Steps:** 1. Read `names()`. 2. For each hand-built state, compute by hand the baseline choice and the proposed `cost` of each car (cost function of [07-allocation-method.md](07-allocation-method.md)). 3. Call `NearestCarAllocator.allocate`, `EtaAllocator.allocate`, `BestInsertionAllocator.cost` and `BestInsertionAllocator.allocate`.
 - **Input data:** 5 hand-built `B2` states (idle cars, a car passing the source floor in the right direction, a car going the wrong way, a nearly full car, a tie).
 - **Expected result:** at least 1 baseline name and the proposed name are listed; the baseline returns the hand-computed car; `cost` equals the hand value within 0.01 s; the proposed method returns the car with the lowest hand-computed cost.
 
@@ -422,7 +422,7 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 - **Preconditions:** Run file with a `generator` section; `B20` simulation JSON with seed 42.
 - **Steps:** 1. Generate the list 10 times and write it with `RequestGenerator.write_csv`. 2. Compare the files byte by byte. 3. Generate once with seed 43.
 - **Input data:** seeds 42 and 43.
-- **Expected result:** the 10 files with seed 42 are byte-identical; `boarding_times` are identical too; the file with seed 43 differs.
+- **Expected result:** the 10 files with seed 42 are byte-identical; `boarding_draws` are identical too; the file with seed 43 differs.
 
 ### TC-029: Up-peak traffic share
 - **Verifies:** REQ-44, UC-03

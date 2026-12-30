@@ -48,7 +48,7 @@ All three methods (two baselines, one proposed) answer one request at a time, re
 
 ## Proposed Method
 
-**Best Insertion with an estimated-time-to-destination cost** (run-file name `best_insertion`, class `ProposedAllocator`).
+**Best Insertion with an estimated-time-to-destination cost** (run-file name `best_insertion`, class `BestInsertionAllocator`).
 
 **The method in one rule.** For each request $r = (t_r, s_r, d_r)$, when it arrives:
 
@@ -119,7 +119,7 @@ $$\Delta J_{e,i}(r) = J(\sigma'_{e,i}) - J(\sigma_e) + \mu\,\big(R'_{e,i} - R_e\
 
 ## Pseudocode
 
-The same procedure runs in `ProposedAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by the first three methods; the baselines replace only the score. `weighted` runs on both sides too, with its own search over the positions.
+The same procedure runs in `BestInsertionAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by the first three methods; the baselines replace only the score. `weighted` runs on both sides too, with its own search over the positions.
 
 ```text
 allocate(r, S):                               # r = (t, src, dst), S = state of all cars

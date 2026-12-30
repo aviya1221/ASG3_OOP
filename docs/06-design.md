@@ -414,7 +414,6 @@ classDiagram
     class RequestGenerator {
         +RequestGenerator(building: Building, config: GeneratorConfig)
         +requests() list~Request~
-        +boarding_times() dict~int,float~
         +write_csv(path: str) None
     }
     class SimulationEngine {
@@ -511,6 +510,8 @@ classDiagram
     EventListener <|.. View3D
 ```
 
+Three names in this diagram are roles, not Python classes. `StopList` is the list `ElevatorCar.stops` together with the functions of `route.py`. `RequestSource` and `EventListener` are interfaces that Python does not declare: every class with these methods can be used.
+
 Allocation, link and firmware (EDD-Allocator, EDD-Link, EDD-Firmware):
 
 ```mermaid
@@ -521,25 +522,29 @@ classDiagram
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
     }
-    class BaselineAllocator {
+    class NearestCarAllocator {
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
     }
-    class ProposedAllocator {
-        +ProposedAllocator(building: Building)
+    class EtaAllocator {
+        +name() str
+        +allocate(request: Request, state: BuildingState) ElevatorId
+    }
+    class BestInsertionAllocator {
+        +BestInsertionAllocator(building: Building, passenger_weight_kg: float)
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
         +cost(request: Request, car: ElevatorState) float
     }
     class WeightedAllocator {
-        +WeightedAllocator(building: Building, settings: WeightedConfig)
+        +WeightedAllocator(building: Building, passenger_weight_kg: float, settings: WeightedConfig)
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
         +planner(car: ElevatorState, request: Request, state: BuildingState) Insertion
     }
     class AllocatorRegistry {
-        +register(allocator: Allocator) None
-        +get(name: str, building: Building, settings: WeightedConfig) Allocator
+        +register(allocator_class: type) None
+        +get(name: str, building: Building, passenger_weight_kg: float, settings: WeightedConfig) Allocator
         +names() list~str~
     }
     class BuildingState {
@@ -603,8 +608,9 @@ classDiagram
         -allocator: Allocator
         +handle_line(line: str) str
     }
-    Allocator <|.. BaselineAllocator
-    Allocator <|.. ProposedAllocator
+    Allocator <|.. NearestCarAllocator
+    Allocator <|.. EtaAllocator
+    Allocator <|.. BestInsertionAllocator
     Allocator <|.. WeightedAllocator
     Allocator <|.. LinkClient
     AllocatorRegistry "1" o-- "1..*" Allocator
@@ -757,9 +763,9 @@ Covers §2.1 Run Controller, §2.3 Simulation Engine and §2.7 Output and Metric
 Covers §2.4 Allocator and §2.5 Allocation Gateway.
 
 - **`Allocator.allocate(request, state) → ElevatorId`** is the shared interface. Contract: the result is the ID of a car that serves both `src` and `dst`. The method reads only `request` and `state`, plus the building parameters given to its constructor. It keeps nothing between calls and uses no randomness, so the same input always gives the same ID (needed for NFR-03 and for safe resends).
-- **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`, `weighted`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
+- **`NearestCarAllocator`** and **`EtaAllocator`**: the two baselines. **`BestInsertionAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`, `weighted`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
 - **`WeightedAllocator`** (`weighted`, ADR-7): searches every insertion position of every car with the weights, the detour switch and the load price of the run file (`WeightedConfig`). Because it also chooses the stop order, the engine asks its `planner(car, request, state)` where to put the two stops in the chosen car. Both calls get the same snapshot, so the car drives exactly the route that was scored. It is the official method and the default of `config/run.json`. The other methods have no planner: their cars follow the direction rule of the route model. In HIL mode the ESP32 chooses the car with the same method, and the engine still asks the PC's `planner` for the stop order, because the reply holds only the elevator ID.
-- **`AllocatorRegistry.get(name, building, settings)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
+- **`AllocatorRegistry.get(name, building, passenger_weight_kg, settings)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
 - **`AllocationGateway.allocate`** calls its target, checks that the returned ID exists and serves both floors, and returns it. The engine then calls `ElevatorCar.assign`.
 
 ### EDD-Generator
@@ -767,7 +773,7 @@ Covers §2.4 Allocator and §2.5 Allocation Gateway.
 Covers §2.2 Request Source.
 
 - **`CsvRequestReader.requests()`**: reads a CSV whose header is exactly `request_id,time_s,src,dst`, sorts by `time_s` (stable, so file order breaks ties), and drops and logs every row with a floor outside the building, `src = dst`, a non-numeric field or a duplicate `request_id`.
-- **`RequestGenerator.requests()`**: makes the list from the run file's `generator` section with `Random(seed)`. Per request it draws the gap to the next call (Poisson process), then the call type (incoming, outgoing, inter-floor, by the profile's shares), then the floors. This is the seeding order in [08-data-formats.md](08-data-formats.md). `boarding_times()` draws each request's boarding duration with `Random(seed + 1)`, so every method sees the same passengers. `write_csv(path)` saves the list in the reader's format, so a generated list can be read back unchanged.
+- **`RequestGenerator.requests()`**: makes the list from the run file's `generator` section with `Random(seed)`. Per request it draws the gap to the next call (Poisson process), then the call type (incoming, outgoing, inter-floor, by the profile's shares), then the floors. This is the seeding order in [08-data-formats.md](08-data-formats.md). The module function `boarding_draws(requests, seed)` draws each request's boarding duration with `Random(seed + 1)`, so every method sees the same passengers. `write_csv(path)` saves the list in the reader's format, so a generated list can be read back unchanged.
 
 ### EDD-GUI
 
