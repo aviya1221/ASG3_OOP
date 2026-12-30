@@ -1,7 +1,7 @@
 """Allocation methods behind one interface (EDD-Allocator, doc 07).
 
-All three methods use the same route model (route.py) and differ only in the
-score; the lowest score wins, ties (within EPS) go to the car listed first
+The three methods of this file use the same route model (route.py) and differ only
+in the score; the lowest score wins, ties (within EPS) go to the car listed first
 (ADR-5). A method keeps nothing between calls and uses no randomness (REQ-23).
 """
 from __future__ import annotations
@@ -160,7 +160,8 @@ class AllocatorRegistry:
         return self._classes[name](building, passenger_weight_kg)
 
 
-BOARD_METHODS = ("nearest_car", "eta", "best_insertion")   # built in the ESP32 firmware
+BASELINE_METHODS = ("nearest_car", "eta", "best_insertion")    # compared with `weighted` (doc 07)
+BOARD_METHODS = BASELINE_METHODS                               # built in the ESP32 firmware
 REGISTRY = AllocatorRegistry()
 for _cls in (NearestCarAllocator, EtaAllocator, BestInsertionAllocator):
     REGISTRY.register(_cls)

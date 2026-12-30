@@ -16,7 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway
+from .allocation import BASELINE_METHODS, REGISTRY, AllocationGateway
 from .config import REPO_ROOT, Building, ConfigLoader, GeneratorConfig, LinkConfig, RunConfig
 from .engine import SimulationEngine
 from .requests import CsvRequestReader, Request, RequestGenerator, boarding_draws
@@ -104,10 +104,10 @@ def committed_cases() -> list[dict]:
     cases = [make_case(f"weighted-{p}-{profile}", TOWER, "weighted", p, profile, rate)
              for p in PRESETS for profile, rate in (("mixed", 10.0), ("up_peak", 20.0))]
     cases += [make_case(f"{m}-down_peak", TOWER, m, profile="down_peak", rate=20.0)
-              for m in BOARD_METHODS]
+              for m in BASELINE_METHODS]
     # full cars: 3 persons per car, so passengers are refused and press again
     cases += [make_case(f"{m}-full_car", TOWER, m, profile="up_peak", rate=20.0, minutes=8.0,
-                        max_persons=3) for m in BOARD_METHODS]
+                        max_persons=3) for m in BASELINE_METHODS]
     cases.append(make_case("weighted-balanced-full_car", TOWER, "weighted", "balanced", "up_peak",
                            20.0, minutes=8.0, max_persons=3))
     cases.append(make_case("weighted-change-during-run", TOWER, "weighted", "balanced", "inter_floor",
@@ -121,7 +121,7 @@ def committed_cases() -> list[dict]:
 
 def sweep_plan(seeds=(1,)) -> list[dict]:
     """`make_case` arguments: every method and preset x profile x load x seed, both buildings."""
-    methods = [(m, None) for m in BOARD_METHODS] + [("weighted", p) for p in PRESETS]
+    methods = [(m, None) for m in BASELINE_METHODS] + [("weighted", p) for p in PRESETS]
     return [dict(name=f"{tag}-{method}-{preset}-{profile}-{rate:.0f}-{seed}", path=path, method=method,
                  preset=preset, profile=profile, rate=rate, minutes=10.0, seed=seed)
             for path, tag, loads in ((TOWER, "tower", (10.0, 20.0)), (CLASSMATE, "classmate", (5.0, 10.0)))

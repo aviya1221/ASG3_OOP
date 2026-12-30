@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from .allocation import BOARD_METHODS, REGISTRY, AllocationGateway
+from .allocation import BASELINE_METHODS, REGISTRY, AllocationGateway
 from .config import Building, RunConfig
 from .engine import SimulationEngine
 from .output import MetricsCollector
@@ -26,7 +26,7 @@ from .requests import RequestGenerator, boarding_draws
 
 PROFILES = ("up_peak", "mixed", "down_peak", "inter_floor")     # doc 07 scenario order
 PROPOSED = "weighted"                                           # official method (doc 07 ADR-7)
-METHODS = (*BOARD_METHODS, PROPOSED)                            # doc 07 comparison
+METHODS = (*BASELINE_METHODS, PROPOSED)                         # doc 07 comparison
 LOADS = (10.0, 20.0)                                            # calls per minute
 METRICS = ("total_s", "mean_total_s", "max_total_s", "p95_total_s", "mean_wait_s",
            "mean_ride_s", "stops", "floors_travelled", "retries")

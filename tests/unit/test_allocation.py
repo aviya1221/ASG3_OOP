@@ -6,7 +6,7 @@ import math
 import pytest
 
 import app.elevator_sim.allocation as allocation_module
-from app.elevator_sim.allocation import (BOARD_METHODS, REGISTRY, AllocationError, AllocationGateway, Allocator,
+from app.elevator_sim.allocation import (BASELINE_METHODS, REGISTRY, AllocationError, AllocationGateway, Allocator,
                                          BestInsertionAllocator, stop_times)
 from app.elevator_sim.requests import Request
 from app.elevator_sim.route import PlanStop
@@ -62,7 +62,7 @@ def test_tc018_idle_cars():
 
 def test_tc018_busy_car_baselines_and_proposed_disagree():
     r = Request("R", 0.0, 2, 3)
-    nc, eta, bi = (REGISTRY.get(n, B2, 75) for n in BOARD_METHODS)
+    nc, eta, bi = (REGISTRY.get(n, B2, 75) for n in BASELINE_METHODS)
     assert nc.allocate(r, BUSY) == "E1"          # 2 floors against 3
     assert eta.allocate(r, BUSY) == "E1"         # 2*sqrt(2) + 2 = 4.83 s against 2*sqrt(3) + 2
     assert bi.allocate(r, BUSY) == "E2"          # 6 riders of E1 would be delayed
