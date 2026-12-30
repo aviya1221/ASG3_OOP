@@ -191,11 +191,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **(2) done (user decision, 2026-12-21: algorithm and simulator):** `Aviya_Cohen/` pushed to the class repo at `3207d4b`: `app/elevator_sim/` unchanged, `config/`, `schemas/`, `data/`, `results/`, its own README and `example.py`; no docs, tests or firmware. It is a copy: after a change to `app/elevator_sim/`, update it there too.
 - **Split:** (3) and (4) → S14b.
 
-### S14b: Demo day preparation ⬜ (last card: after S24, and S25 if it is done; needs S12, S11b; needs the user, the board and the demo network)
+### S14b: Demo day preparation ✅ (last card: after S24, and S25 if it is done; needs S12, S11b; needs the user, the board and the demo network)
 - **Goal:** record the 3D backup video (`python -m app.elevator_sim config/run.json --view --speed 60`); flash the board for the demo network (access point mode, never run on the board, or station mode); full rehearsal 2.
 - **Read:** `docs/10-demo-plan.md`, `firmware/README.md`, the S11b and S12 Handoffs.
 - **Done:** rehearsal 2 logged in doc 10 with the board on the demo network; the video plays on a second device; both items removed from "Open before submission" in doc 11.
-- **Handoff:**
+- **Handoff:** no live presentation (user, 2026-12-30), so the backup video, the flash for the demo room and the second device are dropped.
+  Rehearsal 2 (code at `4dd7ccc`): every command of the demo script gives the expected result; the ESP32 step ran with `--transport process`, because the laptop was away from the board's network (the board passed it earlier that day, S25).
+  Open outside the cards: the Gantt chart in doc 02 (needs the submission date) and the Quick Start on a second computer.
 
 ### S15: Classmate comparison and the reorder experiment ✅ (needs S13)
 - **Goal:** compare our results with a classmate's on their building and requests; test a middle way between the direction rule and free reordering.
