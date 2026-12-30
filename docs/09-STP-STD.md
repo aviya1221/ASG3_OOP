@@ -120,12 +120,12 @@ Every class of the two class diagrams in [06-design.md](06-design.md) (Module an
 | `BuildingState` | `car` by ID; `to_message` gives the `alloc` fields and stays under 4,096 bytes for 20 floors and 4 cars | TC-039 |
 | `ElevatorState` | `to_message` gives `pos`, `dir`, `load`, `stops` for one car | TC-039 |
 | `AllocationGateway` | Calls its one `Allocator` once per accepted request; rejects a request no car can serve; never changes an allocation | TC-014, TC-015 |
-| `LinkClient` | `open` sends `hello` and waits for `ready`; `allocate` sends `alloc` and reads `result`; drops replies with another message number; timeout, resend, retry limit, unknown elevator ID | TC-039, TC-041..TC-044 |
+| `LinkClient` | `open` sends `hello` (with the settings of `weighted` when it is the method) and waits for `ready`; `allocate` sends `alloc` and reads `result`; drops replies with another message number; timeout, resend, retry limit, unknown elevator ID | TC-039, TC-041..TC-044 |
 | `Transport` | Interface contract run on every implementation: `send_line` then `receive_line` round trip, `receive_line` times out with no data | TC-039 |
 | `ProcessTransport` | Runs the firmware's C++ core built for the PC; its replies equal the PC copy of `AllocationService` for every message type and bad line, and its allocations equal the PC methods on the evaluation scenarios (NFR-03) | TC-040, TC-043 |
 | `WifiTransport` | Connects to host and port, sends and receives one line split over TCP segments, times out with no data, reports a closed connection; on the board, reconnects after a TCP reset | TC-039, TC-040, TC-044 |
 | `LoopbackTransport` | Passes each line to `AllocationService.handle_line` and returns its answer, so link tests need no board | TC-039, TC-041 |
-| `AllocationService` | `handle_line` answers `hello`, `alloc` and malformed lines with `ready`, `result` and `error`; answers `error` with reason `too_long` for an oversized line | TC-039, TC-043 |
+| `AllocationService` | `handle_line` answers `hello`, `alloc` and malformed lines with `ready`, `result` and `error`; refuses `weighted` without its settings or with a weight of 0; answers `error` with reason `too_long` for an oversized line | TC-039, TC-043 |
 
 The browser engine has its own unit tests in `web/test/engine.test.js`; the classes it ports from Python are also covered by the replayed runs of TC-053.
 
@@ -202,6 +202,7 @@ The small buildings and invalid files live under `tests/fixtures/`. Generated re
 | S11b | Firmware tests on the board (TC-040, TC-044, TC-045) |
 | S12 | 3D view tests during the demo preparation (TC-037, TC-038) |
 | S21 | Browser engine tests (TC-053, TC-054) |
+| S25 | `weighted` in the firmware: link tests on the PC (TC-039, TC-043, TC-050), then the board (TC-040, TC-045) |
 | S22 | City view tests (TC-055, TC-056) |
 | S23 | Control panel and compare mode tests (TC-057..TC-059) |
 | S24 | Public page test (TC-060) |
@@ -496,9 +497,9 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 ### TC-039: PC to ESP32 messages carry the request and the elevator state
 - **Verifies:** REQ-61, REQ-62, REQ-63, UC-05
 - **Preconditions:** `LinkClient` with `LoopbackTransport` and the PC copy of `AllocationService`; a tap that records each line.
-- **Steps:** 1. `open` the link. 2. Allocate one request on a hand-built `B20` state. 3. Read the recorded lines.
+- **Steps:** 1. `open` the link. 2. Allocate one request on a hand-built `B20` state. 3. Read the recorded lines. 4. Repeat with `weighted` and the preset Smooth ride.
 - **Input data:** request 0 → 12; 4 cars with known position, direction, load and stops.
-- **Expected result:** `hello` answered by `ready`; one `alloc` line with the message number, `src`, `dst` and per car `pos`, `dir`, `load`, `stops` equal to the state; the line is at most 4,096 bytes; one `result` line with the same message number and an existing elevator ID, which `allocate` returns.
+- **Expected result:** `hello` answered by `ready`; one `alloc` line with the message number, `src`, `dst` and per car `pos`, `dir`, `load`, `stops` equal to the state; the line is at most 4,096 bytes; one `result` line with the same message number and an existing elevator ID, which `allocate` returns. Step 4: `hello` also carries the two weights, the detour switch and the load price of the preset, and the answer is the elevator of the PC method with the same settings.
 
 ### TC-040: ESP32 returns the same allocations as the PC
 - **Verifies:** NFR-03, REQ-07, REQ-60, UC-05
@@ -589,9 +590,9 @@ Default setup for all cases, unless a case says otherwise: PC-only mode, 3D view
 ### TC-050: Weights and settings of a run
 - **Verifies:** REQ-26, UC-02
 - **Preconditions:** `B2`; a run file with `allocator.method` = `weighted`.
-- **Steps:** 1. Run the same 60 requests with weights (0.5, 0.5) and (1, 1). 2. Run a file that sets all four settings. 3. Load files with a floor weight of 0, a cabin weight of 1.5, a negative load price and a detour switch that is not a boolean. 4. Load the file of step 2 with `esp32.enabled: true`.
+- **Steps:** 1. Run the same 60 requests with weights (0.5, 0.5) and (1, 1). 2. Run a file that sets all four settings. 3. Load files with a floor weight of 0, a cabin weight of 1.5, a negative load price and a detour switch that is not a boolean. 4. Run the file of step 2 with `esp32.enabled: true` and the PC copy of the firmware.
 - **Input data:** 60 random requests over floors 0..9 (seed 3).
-- **Expected result:** step 1: identical events with identical times. Step 2: the method gets exactly the values of the file. Step 3: every file is rejected with a message naming the field. Step 4: rejected, because the firmware does not have the method.
+- **Expected result:** step 1: identical events with identical times. Step 2: the method gets exactly the values of the file. Step 3: every file is rejected with a message naming the field. Step 4: `hello` carries exactly the settings of the file.
 
 ### TC-051: Detour switch
 - **Verifies:** REQ-27, UC-01, UC-07

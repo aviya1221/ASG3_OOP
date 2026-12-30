@@ -336,8 +336,8 @@ Status after the S10 test run, with the NFR-09 check added in S10b (`pytest`, 10
 | REQ-67 | UC-05 | SDD §2.6 | TC-043 | Passed (S11, link tests on the PC) |
 | NFR-01 | UC-03 | SDD §2.2 | TC-028 | Passed (S10) |
 | NFR-02 | UC-02 | SDD §2.7 | TC-035 | Passed (S10) |
-| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Passed (S11b, on the board) |
-| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Passed (S11b, on the board) |
+| NFR-03 | UC-05 | SDD §2.9 | TC-040 | Passed (S11b; S25 with `weighted`, on the board) |
+| NFR-04 | UC-05 | SDD §2.9 | TC-045 | Passed (S11b; S25 with `weighted`, on the board) |
 | NFR-05 | UC-02 | SDD §2.7 | TC-033 | Passed (S10) |
 | NFR-06 | UC-02 | SDD §2.3 | TC-046 | Passed (S10) |
 | NFR-07 | UC-06 | SDD §2.8 | TC-037 | Passed (S8c scripted check; demonstration in S12) |
