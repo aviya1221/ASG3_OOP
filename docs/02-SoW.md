@@ -97,37 +97,7 @@ Estimates use the three-point formula E = (O + 4M + P) / 6, in working hours (O 
 | M3 | ESP32 + BLE/WiFi, tests, demo, conclusion | D-6, D-7 | Hardware-in-the-loop run matches the PC run; tests pass; demo rehearsed | 20 | 35 | 60 | 36.7 |
 | M4 | Weighted allocation and browser simulator | D-3 (weights and detour switch), D-8 | The public page runs the measured method; the browser and Python runs match | 15 | 25 | 45 | 26.7 |
 
-Total expected effort: about 114 hours for M1 to M3, the original plan, and about 141 hours with M4. M4 was added on 2026-12-23, after the client's clarification of the goal.
-
-### Gantt Chart
-
-The plan had effort estimates and no dates, so the chart shows the actual dates, taken from the commit history. No work was committed between 2026-12-09 and 2026-12-17. The date on which each milestone was reached is in the [Conclusion](11-conclusion.md#time).
-
-```mermaid
-gantt
-    title Work on the project, December 2026
-    dateFormat YYYY-MM-DD
-    axisFormat %d/%m
-    tickInterval 2day
-    inclusiveEndDates
-    todayMarker off
-    section M1 Design
-    Scope, requirements, use cases (docs 02-04)   :2026-12-08, 2026-12-09
-    Problem, design, method, formats (docs 05-08) :2026-12-09, 2026-12-09
-    section M2 Simulation
-    Generator, simulator, allocation, output      :2026-12-09, 2026-12-09
-    3D view                                       :2026-12-17, 2026-12-17
-    section M3 ESP32, tests
-    Test plan (doc 09)                            :2026-12-09, 2026-12-09
-    Tests, evaluation, optimality gap             :2026-12-17, 2026-12-20
-    ESP32 firmware, WiFi link, board tests        :2026-12-20, 2026-12-21
-    Demo plan, conclusion, README                 :2026-12-20, 2026-12-21
-    section M4 Weights, browser
-    Experiments with other methods (ADR-6)        :2026-12-22, 2026-12-23
-    Weighted method (ADR-7)                       :2026-12-23, 2026-12-23
-    Browser simulator and public page             :2026-12-23, 2026-12-23
-    Weighted on the ESP32, second rehearsal       :2026-12-30, 2026-12-30
-```
+Total expected effort: about 114 hours for M1 to M3, the original plan, and about 141 hours with M4. M4 was added on 2026-12-23, after the client's clarification of the goal. The date on which each milestone was reached is in the [Conclusion](11-conclusion.md#time).
 
 ## Acceptance Criteria
 

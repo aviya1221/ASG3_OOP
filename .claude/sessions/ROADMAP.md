@@ -197,7 +197,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on the le
 - **Done:** rehearsal 2 logged in doc 10 with the board on the demo network; the video plays on a second device; both items removed from "Open before submission" in doc 11.
 - **Handoff:** no live presentation (user, 2026-12-30), so the backup video, the flash for the demo room and the second device are dropped.
   Rehearsal 2 (code at `4dd7ccc`): every command of the demo script gives the expected result; the ESP32 step ran with `--transport process`, because the laptop was away from the board's network (the board passed it earlier that day, S25).
-  The Gantt chart in doc 02 was added the same day, with the actual dates from the commit history. Open outside the cards: the Quick Start on a second computer.
+  No Gantt chart in doc 02 (user, 2026-12-30): the milestone table and the dates in doc 11 are enough. Open outside the cards: the Quick Start on a second computer.
 
 ### S15: Classmate comparison and the reorder experiment ✅ (needs S13)
 - **Goal:** compare our results with a classmate's on their building and requests; test a middle way between the direction rule and free reordering.
