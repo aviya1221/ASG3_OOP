@@ -1,4 +1,4 @@
-"""Does the ESP32 allocate like the PC? (NFR-03, ADR-5; TC-040, TC-045)
+r"""Does the ESP32 allocate like the PC? (NFR-03, ADR-5; TC-040, TC-045)
 
 Two checks, from the repository root:
 
@@ -10,6 +10,10 @@ Two checks, from the repository root:
     # (needs a run file with a generator section, so config/run.json, not run-hil.json)
     python -m app.elevator_sim.parity config/run.json --scenarios --transport wifi --seeds 1-3
     python -m app.elevator_sim.parity config/run.json --scenarios --transport process
+
+    # other settings of `weighted` (presets of doc 07 ADR-7)
+    python -m app.elevator_sim.parity config/run.json --scenarios --transport process \
+           --methods weighted --preset smooth_ride
 
 `--transport` replaces the run file's transport: `wifi` (the board), `loopback`
 (PC copy of the firmware) or `process` (the firmware's C++ core built for the PC,
@@ -33,6 +37,7 @@ from .link import (DEFAULT_WIFI_ADDRESS, LinkClient, LoopbackTransport, ProcessT
                    WifiTransport)
 from .requests import RequestGenerator, boarding_draws
 from .run import RunController
+from .weighted import PRESETS
 
 HOST_BUILD = Path(__file__).resolve().parents[2] / "firmware" / "host" / "build" / "host_service.exe"
 
@@ -108,15 +113,17 @@ def check_run(run_file: str, transport=None) -> tuple[bool, str]:
 
 
 def check_scenarios(run_file: str, transport, seeds, methods, profiles=PROFILES, loads=LOADS,
-                    progress=None) -> tuple[bool, str]:
-    """Every allocation decision of the evaluation scenarios, PC method vs. link."""
+                    progress=None, settings=None) -> tuple[bool, str]:
+    """Every allocation decision of the evaluation scenarios, PC method vs. link.
+    `settings` (WeightedConfig) replaces the run file's settings of `weighted`."""
     rc = ConfigLoader.load_run_config(run_file)
     building = ConfigLoader.load_building(rc.simulation_config)
     if rc.generator is None:
         raise ValueError(f"{run_file}: --scenarios needs a run file with a generator section")
     rows, all_ok = [], True
+    settings = settings or rc.weighted
     link = LinkClient(transport, building, rc.passenger_weight_kg, rc.link.timeout_ms,
-                      rc.link.max_retries)
+                      rc.link.max_retries, settings)
     transport.open()
     try:
         for method in methods:
@@ -131,10 +138,12 @@ def check_scenarios(run_file: str, transport, seeds, methods, profiles=PROFILES,
                         gen = RequestGenerator(b, replace(rc.generator, profile=profile,
                                                           arrivals_per_minute=rate))
                         requests = gen.requests()
-                        cmp = CompareAllocator(REGISTRY.get(method, b, rc.passenger_weight_kg), link)
+                        pc = REGISTRY.get(method, b, rc.passenger_weight_kg, settings)
+                        cmp = CompareAllocator(pc, link)
                         engine = SimulationEngine(b, replace(rc, method=method),
                                                   AllocationGateway(cmp, b),
-                                                  boarding_draws(requests, seed))
+                                                  boarding_draws(requests, seed),
+                                                  getattr(pc, "planner", None))
                         engine.run(requests)
                         decisions += cmp.decisions
                         mismatches += [dict(m, profile=profile, rate=rate, seed=seed)
@@ -152,7 +161,10 @@ def check_scenarios(run_file: str, transport, seeds, methods, profiles=PROFILES,
            f"firmware {st['firmware']}; profiles {', '.join(profiles)}; loads "
            f"{', '.join(f'{x:g}' for x in loads)} calls/min; seeds {seeds[0]}..{seeds[-1]}.",
            "At every request the PC method and the link answer the same state; the PC answer "
-           "drives the run, so every later state is the PC's (NFR-03, ADR-5).", "",
+           "drives the run, so every later state is the PC's (NFR-03, ADR-5).",
+           *([f"Settings of `weighted`: floor {settings.floor_weight:g}, cabin {settings.cabin_weight:g}, "
+              f"detours {'allowed' if settings.allow_detour else 'not allowed'}, "
+              f"load price {settings.load_price:g}."] if "weighted" in methods else []), "",
            "| Method | Decisions | Different answers | Round trip median (ms) | Max (ms) | Time (s) |",
            "|--------|----------:|------------------:|----------------------:|---------:|---------:|"]
     for method, n, mm, rt, wall in rows:
@@ -182,6 +194,8 @@ def main(argv=None) -> int:
     ap.add_argument("--cmd", help="process transport: program to run (default: host build)")
     ap.add_argument("--seeds", default="1-10", help="scenarios: seed range, e.g. 1-3")
     ap.add_argument("--methods", default=",".join(BOARD_METHODS))
+    ap.add_argument("--preset", choices=sorted(PRESETS),
+                    help="scenarios: settings of `weighted` (default: the run file's)")
     ap.add_argument("--out", help="also write the report to this Markdown file")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
@@ -194,7 +208,8 @@ def main(argv=None) -> int:
                 print(f"{method:15s} {profile:12s} {rate:4g}/min seed {seed:2d}: {n:5d} decisions, "
                       f"{bad} different", file=sys.stderr)
             ok, report = check_scenarios(args.run_file, transport, _seeds(args.seeds),
-                                         args.methods.split(","), progress=progress)
+                                         args.methods.split(","), progress=progress,
+                                         settings=PRESETS.get(args.preset))
         else:
             ok, report = check_run(args.run_file, transport)
     except (OSError, ValueError, RuntimeError) as exc:

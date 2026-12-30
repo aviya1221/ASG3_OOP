@@ -362,3 +362,13 @@ def test_cpp_core_parity_on_scenarios():
     ok, report = check_scenarios(str(B20_PATH.parent / "run.json"), ProcessTransport([str(HOST_BUILD)]),
                                  [1, 2], BOARD_METHODS)
     assert ok, report
+
+
+@needs_host
+@pytest.mark.parametrize("preset", ["clear_lobby", "smooth_ride", "classic"])
+def test_cpp_core_parity_of_weighted_with_other_settings(preset):
+    """Unequal weights and the direction rule (allow_detour off) through the C++ core."""
+    ok, report = check_scenarios(str(B20_PATH.parent / "run.json"), ProcessTransport([str(HOST_BUILD)]),
+                                 [3], ["weighted"], profiles=("mixed",), loads=(20.0,),
+                                 settings=PRESETS[preset])
+    assert ok, report
