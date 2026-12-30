@@ -37,16 +37,16 @@ About 11 minutes. All commands run from the repository root with the project `.v
 | 5:00 | Baseline on the same requests: `python -m app.elevator_sim config/run.json --method nearest_car --name demo-nearest`. Expected: W = 26177.83 s, mean 41.75 s, max 147.93 s, against 22547.47 s / 35.96 s / 105.23 s for `weighted` (−13.9 % W, −29 % max). | UC-04 main flow |
 | 6:00 | Comparison table over all scenarios, loads and 10 seeds: `results/evaluation/comparison.md` (prepared; 320 runs take about 4 minutes with `--jobs 6`). `weighted` has a lower mean W than both baselines in all 8 cells, and the lowest W of all four methods in 7; in light up-peak `best_insertion` is 1.3 % lower. Then `results/evaluation/optimality-gap.md`: mean gap to W*, the best fixed assignment, is 4.7 % for `weighted`, 7.7 % for `best_insertion`, 12.7 % for `nearest_car`, 14.1 % for `eta`. | UC-04 postcondition; NFR-09 |
 | 7:30 | Browser simulator, from the public link: [Balanced against Smooth ride](https://aviya1221.github.io/ASG3_OOP/?b=20_4_noon_20_0.5_0.5_1&compare=0&c=0.5_0.5_1&c=0.6_1_0&speed=16). Two copies of one building get the same passengers. Point at the table: Smooth ride has a shorter time in the car, a longer wait at the floor and 0 passengers who rode the wrong way. One run is one sample, so let it run while you talk and quote the averages of `results/evaluation/weighted.md`. Then change a weight, the traffic and the detour switch while it runs. | UC-07 main flow; REQ-09, REQ-26 to REQ-29 |
-| 8:45 | Allocation on the ESP32 (hardware in the loop): `python -m app.elevator_sim.parity config/run-hil.json`. The board runs `best_insertion`, so the PC run of this step uses it too. Expected: `ASSIGN rows with the same elevator: 627 / 627`, output CSVs byte-identical, `Result: PASS (TC-040)`. Without the board, the same command with `--transport process` uses the PC build of the same C++ firmware core. | UC-05 main flow; NFR-03 |
+| 8:45 | Allocation on the ESP32 (hardware in the loop): `python -m app.elevator_sim.parity config/run-hil.json`. The board runs `weighted`, the official method, on the request list of step 4:30. Expected: `ASSIGN rows with the same elevator: 627 / 627`, output CSVs byte-identical, W = 22547.47 s on both sides as in step 4:00, `Result: PASS (TC-040)`. The run takes about 10 seconds. Without the board, the same command with `--transport process` uses the PC build of the same C++ firmware core. | UC-05 main flow; NFR-03 |
 | 9:45 | Error case: a simulation JSON with `"floors": "ten"`. Expected: `error: ...: building/floors: 'ten' is not valid under any of the given schemas`, exit code 2, no output file. Also `--method magic` → `unknown method 'magic'`. | UC-02 alternative flow 2a |
 | 10:15 | Questions; Known Issues said up front. | |
 
 ## Release
 
 - Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again. So far only `app/elevator_sim/parity.py` (the ESP32 step, 8:45) and `firmware/README.md` changed; that step was run again on 2026-12-21 with `--transport process`: 627 / 627, PASS.
-- **Rehearse again before the demo:** on 2026-12-23 the default method of `config/run.json` changed to `weighted`. The expected values in the script are updated from runs of the new code; the full script, including the 3D view, has not been rehearsed with it.
+- **Rehearse again before the demo:** on 2026-12-23 the default method of `config/run.json` changed to `weighted`. The expected values in the script are updated from runs of the new code; the full script, including the 3D view, has not been rehearsed with it. On 2026-12-30 the firmware and the ESP32 step changed too (S25); that step was run on the board and passed.
 - Python 3.13.15 with `requirements.txt`; the 3D view uses only `tkinter` (no extra install).
-- ESP32 step: firmware 0.1.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
+- ESP32 step: firmware 0.2.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
 
 ## Demo Data
 
@@ -54,7 +54,7 @@ About 11 minutes. All commands run from the repository root with the project `.v
 |-------|------|-----------------|
 | Small example (2 cars, 3 requests) | `config/run-example-small.json`, `data/requests/example-small.csv` | `nearest_car`: W = 51.0 s, mean 17.0 s, max 22.0 s; output = `results/example-small.output.csv` |
 | Default scenario (mixed, 10/min, 1 h, seed of `config/simulation.json`) | `config/run.json`, `config/simulation.json` | 627 passengers, 0 retries. W: `weighted` 22547.47 s, `best_insertion` 23991.82 s, `eta` 23862.44 s, `nearest_car` 26177.83 s |
-| Hardware in the loop | `config/run-hil.json` | 627 / 627 same allocations, byte-identical CSV, TC-040 PASS |
+| Hardware in the loop | `config/run-hil.json` (`weighted`) | 627 / 627 same allocations, byte-identical CSV, W = 22547.47 s, TC-040 PASS |
 | Evaluation (prepared) | `results/evaluation/comparison.md`, `runs.json` | `weighted` below both baselines in all 8 scenario × load cells |
 | Optimality gap (prepared) | `results/evaluation/optimality-gap.md` | gap to W* of `weighted` / `best_insertion` / `nearest_car` / `eta`: 4.7 % / 7.7 % / 12.7 % / 14.1 % (mean, seeds 1..10) |
 | Error case | a copy of `config/simulation.json` with `"floors": "ten"`, and a run file that points to it (kept outside the repository) | schema error naming `building/floors`, exit code 2 |
@@ -79,12 +79,12 @@ Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) 
 
 - **3D view does not open** (projector or display problem): run the same command without `--view` and show the output file; play a screen recording of the 3D view made from the rehearsal command (`config/run.json --view --speed 60`), recorded before the demo day.
 - **No internet for the browser simulator:** run `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://localhost:8000> with the same options after the address. The page loads nothing else from the internet.
-- **ESP32 does not connect:** run the parity check with `--transport process` (same C++ core, built for the PC) and show `results/evaluation/esp32-parity-host.md` (218,991 decisions, all equal).
+- **ESP32 does not connect:** run the parity check with `--transport process` (same C++ core, built for the PC) and show `results/evaluation/esp32-parity-host.md` (334,724 decisions, all equal).
 - **Laptop fails:** the repository on GitHub has every prepared result under `results/`; the recording plays from a second device.
 
 ## Known Issues
 
-- The on-board ESP32 run passed in S11b through a home WiFi router (station mode, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)). The board is left flashed for that network, so it must be flashed again for the demo room, and the access point mode has not been run on the board yet: rehearse this step with the demo network, with the backup above ready.
+- The ESP32 step passed on the board in both WiFi modes (S25, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)): through a home WiFi router, and once on the board's own access point, which needs no other network. The board is left flashed for the home router, so it must be flashed again for the demo room. While the laptop is connected to the access point it has no internet, so do the browser step (7:30) before it, or use the local copy of the page. Rehearse this step in the demo room, with the backup above ready.
 - On the default scenario seed, `weighted` has the lowest W of the four methods, but its maximum wait (105.23 s) is slightly above that of `best_insertion` (101.87 s). Some passengers ride away from their target floor for a while. Say this when showing step 5:00.
 - `weighted` is not optimal: in the optimality-gap study it is up to 14.9 % above W*, and one of the baselines is lower on seeds 3, 4, 6 and 7. On seed 2 it is below W*, because W* covers only fixed assignments with the direction rule.
 - Closing the 3D window during a run stops the run (UC-06 alternative flow 3a: the output is written up to that moment, exit code 1). Do not close the window during the demo until the run has ended.
