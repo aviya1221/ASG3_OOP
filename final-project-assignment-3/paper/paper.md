@@ -4,7 +4,7 @@ Aviya Cohen, Object-Oriented Programming, Ariel University
 
 ## Abstract
 
-When a passenger calls an elevator, a smart building must decide at once which car, the cabin of an elevator, will serve the call. We compare two algorithms that make this decision. DCS, a known method, chooses the car that costs the least time to the new passenger and to those who have already called. Our method, Load-Priced Allocation, counts the same time and also a price for making a car's route longer, in order to consider the next passenger as well. A single weight sets the strength of this price, and we measure how it affects the result. In 360 simulated scenarios, the weight we chose shortened the time to the target floor by 5.2 % on average, but lengthened it in heavy morning traffic, when the cars are already full. A smaller weight was better there, so no single weight is the best in every situation. Both algorithms also ran on an ESP32 microcontroller.
+When a passenger calls an elevator, a smart building must decide at once which car, the cabin of an elevator, will serve the call. We compare two algorithms that make this decision. DCS (destination control system), a known method, chooses the car that costs the least time to the new passenger and to those who have already called. Our method, Load-Priced Allocation, counts the same time and also a price for making a car's route longer, in order to consider the next passenger as well. A single weight sets the strength of this price, and we measure how it affects the result. In 360 simulated scenarios, the weight we chose shortened the time to the target floor by 5.2 % on average, but lengthened it in heavy morning traffic, when the cars are already full. A smaller weight was better there, so no single weight is the best in every situation. Both algorithms also ran on an ESP32 microcontroller.
 
 ## 1. Introduction
 
@@ -24,7 +24,7 @@ DCS and the methods of [3] and [4] count only people who have already called. Se
 
 Sorsa et al. [10] describe future calls with random processes. They found that average values alone do not predict the situation accurately, and that a model in which passengers can arrive in groups gives better forecasts. Zhang et al. [11] do not even wait for the call. Their method follows people who walk on a floor, and a neural network predicts which of them are going to the elevators. In their simulations of afternoon traffic, the wait became about 15 % shorter at a medium load, and in the best cases more than 50 % shorter at a light load.
 
-These studies show that it is worth thinking of the next passenger. However, their methods need a statistical model of the future calls, a way to follow people in the building, or a long training. The programs of Crites and Barto, for example, trained for 60,000 hours of simulated operation for a single kind of traffic [9].
+These studies show that it is worth thinking of the next passenger. However, their methods need a statistical model of the future calls, a way to follow people in the building, or long training. The programs of Crites and Barto [6], for example, trained for 60,000 hours of simulated operation for a single kind of traffic, as reported in [9].
 
 **Our approach.** We ask how far a much simpler step can go, without any forecast. We developed our method, Load-Priced Allocation, in an earlier project [12], before we knew the study of Vallavaraj. It starts from the principle that Smith and Peters described: the time of the new passenger and the delay to the others. The difference is in what else counts. Their method asks only what a choice costs the people who have already called. Our method also asks how much longer the choice keeps the car busy, because a busy car is not free for the next passenger. It therefore adds a price for every second by which the car's route becomes longer.
 
@@ -87,7 +87,7 @@ The wait ends when the doors begin to open, so getting in is already part of the
 
 $$\min_{x}\ \ \frac{1}{|P|} \sum_{i \in P} \min\bigl(D_i(x) - A_i,\ 900\ \mathrm{s}\bigr) \qquad (1)$$
 
-The sum adds up the times of all passengers, where a time above 900 s counts as 900 s. Dividing by the number of passengers, |*P*|, gives the mean, and we look for the decisions *x* that make it as small as possible. If three passengers need 40 s, 60 s and 950 s, the mean is (40 + 60 + 900) / 3 = 333 s. We call this mean RT900.
+The sum adds up the times of all passengers, where a time above 900 s counts as 900 s. Dividing by the number of passengers, |*P*|, gives the mean, and we look for the decisions *x* that make it as small as possible. If three passengers need 40 s, 60 s and 950 s, the mean is (40 + 60 + 900) / 3 ≈ 333 s. We call this mean RT900.
 
 **The constraints.** Every passenger is given exactly one car:
 
@@ -122,7 +122,7 @@ We study the problem under the following conditions. They are the same for both 
 
 - **The lobby is the lowest floor.** Neither method depends on this, but the simulator that we use has no floors below the lobby. Our results are therefore for buildings without them.
 - **All passengers are equal.** Nobody has priority. Everyone takes one place and needs the same time to get in or out.
-- **Passengers call one by one.** Each person enters a target floor, also if several people arrive together. The controller therefore knows how many people are waiting.
+- **Passengers call one by one.** Each person enters a target floor, even if several people arrive together. The controller therefore knows how many people are waiting.
 - **Nobody has to walk.** Passengers stand in front of their car as soon as they have called.
 - **Passengers follow the instructions.** They enter the correct floor, take only the car that they were given, and do not give up, however long they wait.
 - **No detours.** A car never carries a passenger away from the target floor.
@@ -162,7 +162,7 @@ Here *c\** is the car with the smallest cost. Algorithm 1 gives all steps.
 >    3. compute the cost *J*(*c*) from the two plans.
 > 2. Give the passenger the car with the lowest *J*(*c*). If two costs are equal, take the car with the lower number.
 
-**When a decision is changed.** A decision is final, with one exception. If a car is full when it leaves a floor, everyone who is still waiting there for this car is given a new one, also those who want to go in the other direction. The algorithm runs again for these passengers, one after another, without the car that has just left. Their time is still counted from the first call. This happens almost only when more people call than the cars can carry, and Section 4.5 gives the numbers.
+**When a decision is changed.** A decision is final, with one exception. If a car is full when it leaves a floor, everyone who is still waiting there for this car is given a new one, including those who want to go in the other direction. The algorithm runs again for these passengers, one after another, without the car that has just left. Their time is still counted from the first call. This happens almost only when more people call than the cars can carry, and Section 4.5 gives the numbers.
 
 **What is left to define.** Both methods in this paper use Algorithm 1 with the same plans. The only open question is the cost *J*(*c*): what should count, besides the time of the new passenger? Chapter 3 gives the two answers.
 
@@ -212,13 +212,13 @@ Chapter 4 describes how we chose *w* = 0.15 and what other values do.
 
 ### 3.3 One decision, step by step
 
-Figure 2 shows one decision from our simulation, in a building with 10 floors above the lobby and three cars, in lunch traffic at 50 % load. Passenger 1, on floor 4, wants to go down to the lobby. Car A comes down from floor 9 and stops on floor 4 anyway, because somebody gets out there. Car B stands empty in the lobby. Car C, which is not drawn, is on floor 4 but goes up to floor 8 first.
+Figure 2 shows one decision from our simulation, in a building with 10 floors above the lobby and three cars, in lunch traffic at 50 % load. Passenger 1, on floor 4, wants to go down to the lobby. Car A comes down from floor 9 and stops on floor 4 anyway, because somebody gets out there. Car B stands empty in the lobby. Car C, which is not drawn, is on floor 4, where its doors are just opening, and then goes up to floor 8.
 
 ![Figure 2](../charts/dcs-example.png)
 
 **Figure 2.** One decision in which the methods differ, and what follows from it. The times are measured in two runs that differ only in this decision. Pictures 2 and 3 show two moments together: passenger 2 calls after 8 s, and the cars open on floor 4 after 15 s. Car C is not shown.
 
-Three people are riding and there are three cars, so one second of route costs *μ* = 0.15 · 3 / 3 = 0.15.
+Three people are riding and there are three cars, so one second of route costs *μ* = 0.15 · 3 / 3 = 0.15 (Table 3). The plan of car C contains a stop on floor 4 that will not take place, because of an inaccuracy in the simulator (Section 4.1). Without it, the route would become 34.6 s longer and not 18.5 s. Car C has the highest cost in both cases.
 
 **Table 3.** The cost of each car for passenger 1, in planned seconds. The lowest cost of each method is in bold.
 
@@ -261,6 +261,8 @@ At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.
 
 **Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [2]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared (54 scenarios of that study, 20 repetitions of each). To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
 
+**An inaccuracy in the plans.** After the experiment we found a small error in the simulator. While the doors of a car open, it also plans a second, later stop on the same floor for the people who are getting out there. This stop will not take place. It happens with both methods. We therefore repeated the check (Section 4.3) with corrected plans. Our method was then 4.7 % faster than DCS instead of 5.2 %, and it was faster in 324 scenarios instead of 330. At lunch and in the evening the result hardly changed. In the morning above a load of 100 %, the loss grew from 9.3 % to 13.1 %, and the largest loss from 67 % to 104 %. With the weight 0.05, our method was still faster there, by 3.2 %. The conclusions of Chapter 5 therefore stay the same. All other results in this paper come from the original simulator.
+
 ### 4.2 Buildings, traffic and load
 
 **Buildings.** We studied 20 buildings: every combination of five heights and four numbers of cars. Three of them (10 floors with 3 cars, 16 with 4, and 24 with 6) come from the study of Vallavaraj, and the other 17 are our own. Taller buildings have larger and faster cars, as Table 4 shows.
@@ -275,7 +277,7 @@ At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.
 | 32 | 16 | 5.0 | 1.2 | 74 / 98 / 147 / 196 |
 | 40 | 16 | 6.0 | 1.2 | 71 / 94 / 141 / 188 |
 
-**Traffic.** Each passenger makes one of three kinds of trip: from the lobby to another floor, from another floor to the lobby, or between two other floors. The three kinds of traffic differ in how often each trip occurs. All floors are equally likely.
+**Traffic.** Each passenger makes one of three kinds of trip: from the lobby to another floor, from another floor to the lobby, or between two other floors. The three kinds of traffic differ in how often each trip occurs (Table 5). All floors are equally likely.
 
 **Table 5.** The kinds of traffic, with the shares of the trips.
 
@@ -291,7 +293,7 @@ $$\text{load} = \frac{\text{people who call in five minutes, on average}}{\text{
 
 The capacity comes from the classical calculation, in which every car leaves the lobby full, stops at the expected number of floors and returns empty [13]. The building with 10 floors and 3 cars has a capacity of 75 people. At a load of 50 %, about 37 people call in five minutes, and at 130 % about 97.
 
-We used the six load levels of Vallavaraj's study: 50, 70, 85, 100, 115 and 130 %. The capacity is always that of cars that carry people up from the lobby, also when we study lunch or the evening. A load of 100 % is therefore a reference and not a fixed limit. At lunch the cars carry people in both directions, and almost every building could still serve 130 %. In the evening, a load above 100 % was already too much for some of the buildings.
+We used the six load levels of Vallavaraj's study: 50, 70, 85, 100, 115 and 130 %. The capacity is always that of cars that carry people up from the lobby, even when we study lunch or the evening. A load of 100 % is therefore a reference and not a fixed limit. At lunch the cars carry people in both directions, and almost every building could still serve 130 %. In the evening, a load above 100 % was already too much for some of the buildings.
 
 The 20 buildings, three kinds of traffic and six load levels give 20 · 3 · 6 = 360 scenarios.
 
@@ -324,7 +326,7 @@ The rule looks only at the mean over all scenarios, and this has a disadvantage.
 
 ### 4.4 Results
 
-**Over all scenarios**, our method shortened the time from call to target floor by 5.2 %.
+**Over all scenarios**, our method shortened the time from call to target floor by 5.2 % (Table 6).
 
 **Table 6.** The main result, on new passengers. The measures are defined in Section 2.2. The first two columns are means over all scenarios. The last one is the mean of the differences in the single scenarios, so it is not exactly the ratio of the first two.
 
@@ -335,13 +337,15 @@ The rule looks only at the mean over all scenarios, and this has a disadvantage.
 | 95 % time: only 5 % of the passengers need longer | 202.1 s | 190.1 s | −6.2 % |
 | Passengers who needed more than 900 s | 0.51 % | 0.43 % | |
 
+With the correction of Section 4.1, the difference is −4.7 %.
+
 Because the passengers are random, another set of passengers would give a slightly different number. We estimated this uncertainty by drawing the 20 repetitions of each scenario again at random, with replacement, 10,000 times. In 95 % of the draws the result was between −5.4 % and −5.0 %, so chance does not explain the difference.
 
 **The gain comes from the wait.** Up to a load of 100 %, the wait became shorter in all 240 scenarios, while the ride became slightly longer in 232 of them. This is what we expect from the method: more people share a car, so the cars stop more often on the way, but a car is free sooner for the next passenger.
 
 **The slowest passengers gain too.** The better mean is not paid for by a few passengers who arrive very late. The time that only 5 % of the passengers exceed became 6.2 % shorter on average, and it was shorter in 332 of the 360 scenarios. The exception is again the morning above a load of 100 %, where it became 9.2 % longer. In the other 320 scenarios it was 8.1 % shorter.
 
-**The result depends on the traffic and the load.** Our method was faster in 330 of the 360 scenarios: in all 120 at lunch, in all 120 in the evening, and in 90 of the 120 in the morning. On average it was 7.4 % faster at lunch and 8.3 % faster in the evening. Figure 4 shows where the losses are. In the morning, our method was 4.6 % faster up to a load of 100 %, but 9.3 % slower above it. The largest loss was 67 %, in the building with 10 floors and 8 cars at a load of 130 %.
+**The result depends on the traffic and the load.** Our method was faster in 330 of the 360 scenarios: in all 120 at lunch, in all 120 in the evening, and in 90 of the 120 in the morning. On average it was 7.4 % faster at lunch and 8.3 % faster in the evening. Figure 4 shows where the losses are. In the morning, our method was 4.6 % faster up to a load of 100 %, but 9.3 % slower above it. The largest loss was 67 %, in the building with 10 floors and 8 cars at a load of 130 %. With the correction of Section 4.1, the losses in the busy morning are larger.
 
 ![Figure 4](../charts/dcs-overview.png)
 
@@ -363,11 +367,11 @@ Because the passengers are random, another set of passengers would give a slight
 | already stops at the target floor | 0 % | 27 % |
 | already makes a trip and gets one more stop | 12 % | 67 % |
 
-DCS usually starts a new trip, because this delays nobody who has already called. Our method usually adds the passenger to a trip that is already planned. Over all three kinds of traffic at this load, when the methods disagreed, our choice made the route 31 s shorter than the choice of DCS and picked up the new passenger 25 s earlier. Because the ride was longer, this passenger was planned to arrive only 9 s earlier. In return, the other passengers of the car were delayed by 24 s more, all of them together. The next passenger benefits: the cars had 13 to 16 % less route left when somebody called.
+DCS usually starts a new trip, because this delays nobody who has already called. Our method usually adds the passenger to a trip that is already planned. Over all three kinds of traffic at this load, when the methods disagreed, our choice made the route 31 s shorter than the choice of DCS and picked up the new passenger 25 s earlier. Because the ride was longer, this passenger was planned to arrive only 9 s earlier. In return, the other passengers of the car were delayed by 24 s more, all of them together. The next passenger benefits: in separate runs of the two methods at this load, the cars of our method had 13 to 16 % less route left when somebody called, depending on the kind of traffic.
 
 **When it does harm.** Adding passengers to a planned trip helps as long as the cars have free places. When every car leaves the lobby full, it cannot carry more people. It only adds stops, and every trip takes longer. Table 8 shows this for our largest loss. People are also left behind more often and need a new decision (Section 2.4). In the morning above a load of 100 %, there were 1.7 decisions per passenger with DCS and 1.9 with our method. Up to a load of 100 % there was almost exactly one.
 
-**Table 8.** The building with 10 floors and 8 cars, morning, load 130 %, from minute 5 to minute 60. Means of 10 runs.
+**Table 8.** The building with 10 floors and 8 cars, morning, load 130 %, from minute 5 to minute 60. Means of the 10 runs of the test described below.
 
 | | DCS | Our method |
 |---|---|---|
@@ -399,7 +403,7 @@ Everyone can repeat the experiment and see the results. The code, the saved resu
 python demo.py
 ```
 
-It repeats 120 of the 21,600 runs of the check, which takes about two minutes on our computer, and compares every value with the saved results. The command `python demo.py --full` repeats the whole experiment, 79,200 runs, in about 80 minutes. We did this once with a fresh copy of the project, and all 79,200 runs were equal to the saved ones. This is possible because the random passengers are always created from the same starting numbers.
+It repeats 120 of the 21,600 runs of the check, which takes about two minutes on our computer, and compares every value with the saved results. The command `python demo.py --full` repeats both stages of the experiment, 79,200 runs, in about 80 minutes. We did this once with a fresh copy of the project, and all 79,200 runs were equal to the saved ones. This is possible because the random passengers are always created from the same starting numbers.
 
 At the end, a page opens in the browser (Figure 6). It shows the same building twice, side by side, once with DCS and once with our method, with the same passengers. The reader can watch three runs that were recorded on this computer a moment before: the example of Section 3.3, a lunch hour, and our largest loss.
 
@@ -438,7 +442,7 @@ We ran both methods with the same passengers in 360 scenarios: 20 buildings, thr
 1. **The weight has a clear effect, and on average it helps.** With the weight 0.15, the mean time from call to target floor became 5.2 % shorter, and our method was faster than DCS in 330 of the 360 scenarios.
 2. **The gain comes from a shorter wait.** Our method adds a passenger to a trip that is already planned, where DCS usually starts a new one. The ride becomes slightly longer, but a car is free sooner for the next passenger.
 3. **The same weight does harm when the cars are already full.** In the morning above a load of 100 %, our method with the weight 0.15 was 9.3 % slower than DCS. The price grows with the queue, the cars stop at more floors on each trip, and the queue grows further.
-4. **A smaller weight helps there too.** With the weight 0.05, our method was 4.6 % faster than DCS in the same scenarios. The price itself is therefore not wrong in a busy morning; 0.15 is only too much.
+4. **A smaller weight helps there too.** In a test that we added after we had seen the losses, our method with the weight 0.05 was 4.6 % faster than DCS in the same scenarios. The price itself is therefore not wrong in a busy morning; 0.15 is only too much.
 5. **No single weight is best in every situation.** A larger weight was better at a low load and much worse in a busy morning. The value 0.15 is a compromise.
 
 This leads to a simple conclusion: the weight should change with the time of day. A small weight is right for the busy morning hours, and a larger one, such as 0.15, for the rest of the day. Section 5.4 describes this.
@@ -485,10 +489,10 @@ This is the limit that we used in Section 4.5 to test our explanation. In that t
 
 ### 5.5 Limits of this study
 
-- **The results come from a simulator.** We did not test the methods with a real elevator. The ESP32 was real, but the building around it was simulated.
+- **The results come from a simulator.** We did not test the methods with a real elevator. The ESP32 was real, but the building around it was simulated. The simulator also has a small inaccuracy in its plans (Section 4.1).
 - **The traffic was simple.** Within one run the average rate did not change, and all floors were equally likely. In a real building the traffic changes during the day, and some floors are busier than others.
 - **The people were simple too.** Everyone entered a target floor, took the correct car and needed the same time at the door. Passengers with special needs were not included.
-- **The building was simplified.** Nobody had to walk to the car, and every car served every floor, also in the tallest buildings. Free cars always returned to the lobby, although another floor may be better in the evening. The system also knew at once who had not been able to get into a full car.
+- **The building was simplified.** Nobody had to walk to the car, and every car served every floor, even in the tallest buildings. Free cars always returned to the lobby, although another floor may be better in the evening. The system also knew at once who had not been able to get into a full car.
 - **Not all buildings are realistic.** A building with 40 floors and only 3 cars, for example, would hardly be built. We included such cases to see the whole range. None of the buildings has floors below the lobby.
 - **We compared our method with one other method.** DCS fits our problem and its code is public, but there are other methods for destination control, and our results say nothing about them.
 
@@ -520,6 +524,6 @@ A decision for one passenger also changes the time of the passengers who call la
 
 [11] J. Zhang, A. Tsiligkaridis, H. Taguchi, A. Raghunathan and D. Nikovski, "Transformer networks for predictive group elevator control," in *2022 European Control Conference (ECC)*, pp. 1429–1435, 2022. doi:10.23919/ECC55457.2022.9838059. arXiv:2208.08948
 
-[12] The code, results and instructions of this paper: github.com/aviya1221/ASG3_OOP, branch final-project, folder final-project-assignment-3. The earlier project, in which our method was developed, is in the same repository, branch main
+[12] The code, results and instructions of this paper: github.com/aviya1221/final-project-assignment-3. The earlier project, in which our method was developed: github.com/aviya1221/ASG3_OOP
 
 [13] G. Barney and L. Al-Sharif, *Elevator Traffic Handbook: Theory and Practice*, 2nd ed. Routledge, 2016. doi:10.4324/9781315723600
