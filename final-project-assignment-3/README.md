@@ -16,7 +16,7 @@ python -m venv .venv
 | Command | What it repeats | Time on our computer |
 |---|---|---|
 | `demo.py` | 120 of the 21,600 runs of the check | about 2 minutes |
-| `demo.py --full` | the whole experiment, 79,200 runs | about 80 minutes |
+| `demo.py --full` | both stages of the experiment, 79,200 runs | about 80 minutes |
 
 Both commands compare every repeated run with the saved results, column by column, and say if anything is different. They print the result table and then open a page that shows the two methods side by side. The runs on the page are recorded at that moment, on your computer.
 
@@ -38,6 +38,7 @@ The passengers are drawn at random from fixed seeds, so everybody gets the same 
 | `results/grid-search.csv.gz`, `results/grid-check.csv.gz` | every run of the two stages |
 | [grid.py](grid.py) | the experiment and its statistics |
 | [tail.py](tail.py) | two later checks: the slowest passengers, and a smaller weight in the busy morning |
+| [opening.py](opening.py) | a check of an inaccuracy in the simulator (Section 4.1 of the paper) |
 | [ours.py](ours.py), [core.cpp](core.cpp) | our method in Python, and the choice of the car in C++ |
 | [record.py](record.py), [demo_page.html](demo_page.html) | the recording and the page |
 | [board.py](board.py), [live.py](live.py), [firmware/](firmware/README.md) | the ESP32 chooses the cars |

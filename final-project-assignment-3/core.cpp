@@ -118,6 +118,18 @@ void make_plan(Core& k, const Car& c, double now, bool with_new, Plan& p) {
     } else {
       time = c.door_t;
     }
+#ifdef LEAVING_ONCE                                 // only for the check in opening.py
+    if (c.status == OPENING) {                      // who gets out now is not a later stop as well
+      int i = k.head[pos];
+      k.head[pos] = -1;
+      while (i >= 0) {
+        int following = k.next[i];
+        pending--;
+        if (item[i].pickup) push(i); else load -= item[i].people;
+        i = following;
+      }
+    }
+#endif
     if (d != 0 && c.status != CLOSING) {            // who boards in the current stop
       int i = k.head[pos];
       k.head[pos] = -1;
