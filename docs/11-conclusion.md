@@ -49,42 +49,19 @@ The total waiting times and the other metrics are in [comparison.md](../results/
 - **Where the gain is small.** In up-peak at 10 calls/min `best_insertion` is still 1.3 % better, and `weighted` won only 5 of the 10 seeds. Over all 80 paired runs it was lower than `best_insertion` in 75 and lower than each baseline in all 80.
 - **Distance from the best fixed assignment.** For 10 small cases (10 requests, 3 elevators) we simulated all 59,049 possible assignments, with the stop order of the direction rule. `weighted` was on average 4.7 % above the lowest total (worst case 14.9 %), `best_insertion` 7.7 %, `nearest_car` 12.7 % and `eta` 14.1 %. In 4 of the 10 cases one of the baselines did better than `weighted`. In one case `weighted` was 2.0 % below the lowest total, because it can also change the stop order. The search knows all requests in advance and an online method does not, so part of this gap cannot be closed. Details: [optimality-gap.md](../results/evaluation/optimality-gap.md).
 
-The experiments below were made before `weighted`, and they led to it. "Our method" there is `best_insertion`.
+### What led to `weighted`
 
-- **Comparison with a classmate's simulator.** We ran their building (floors -2 to 20, 2 elevators) and their 251 requests.
-  - **Same elevator choice:** both chose the same elevator for every request.
-  - **Different stop order:** their car reorders its stops to pick waiting passengers up sooner. Their total was 11 % lower (22,614 s against 25,473 s), but 64 passengers were carried away from their target floor and the longest trip was 392 s, against 290 s for us.
+Our first method was `best_insertion`. We tested other ideas on the same 80 runs. The table shows the change of the total waiting time against `best_insertion`; a minus is better.
 
-  So there are two ways to lower the total through the stop order, with a trade-off between them. At that time we kept the direction rule, because we judged a passenger who rides the wrong way or waits that long as a worse result than the 11 % (ADR-6). Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md).
+| Idea | 10 calls/min | 20 calls/min | Result |
+|------|--------------|--------------|--------|
+| Put the new stops anywhere in the car's route ([reorder.md](../results/evaluation/reorder.md)) | at most 2.5 % lower | higher in 7 of 8 cases, up to +7.5 % | Not used |
+| Plan the car's whole route again on every call ([replan.md](../results/evaluation/replan.md)) | −1.0 % to +0.1 % | +0.3 % to +3.0 % | Not used |
+| Move waiting passengers to another car ([reassign.md](../results/evaluation/reassign.md)) | −3.5 % | −7.1 % | Rejected: a passenger who was given a car keeps it |
+| Add a fixed price for a longer route ([load-aware.md](../results/evaluation/load-aware.md)) | −3.6 % (weight 0.5), −1.1 % (weight 1) | −3.9 % (weight 0.5), −6.1 % (weight 1) | Used in `weighted`, with a price that follows the traffic |
+| `weighted` ([weighted.md](../results/evaluation/weighted.md)) | −5.3 % | −7.2 % | The official method |
 
-  We then tested the middle way: Best Insertion with every insertion position, never against a rider's direction (`reorder_bounded`), and with no limit (`reorder_free`), on the same 80 runs per method as the table above.
-  - **10 calls/min:** at most 2.5 % lower $W$ with passengers riding the wrong way, and at most 1.2 % without.
-  - **20 calls/min:** higher $W$ in 7 of the 8 cases, by up to 7.5 %, and up to 74 % longer maximum times.
-
-  A greedy insertion with free positions is not the balance we looked for. Details: [reorder.md](../results/evaluation/reorder.md).
-
-  We then re-planned the whole route on every new request, still never against a rider's direction (`replan`), on the same runs.
-  - **10 calls/min:** $W$ between 1.0 % lower and 0.1 % higher, with up to 32 % longer maximum times.
-  - **20 calls/min:** $W$ 0.3 to 3.0 % higher in all 4 scenarios, and maximum times about twice as long.
-  - **Classmate building:** $W$ 3.7 % higher, and the longest trip 795 s against 290 s.
-
-  Without passengers riding the wrong way, a better stop order did not lower $W$; it only let some passengers wait much longer, because each new call can move them back. Details: [replan.md](../results/evaluation/replan.md).
-
-  Then we tested two ideas from the literature on the same runs, again with no passenger riding the wrong way: offering waiting passengers again to all cars on every new request (`reassign`), and a penalty on long floor waits when the route is re-planned.
-  - **Reassignment alone:** $W$ 3.5 % lower at 10 calls/min and 7.1 % lower at 20 calls/min, but the maximum times at 20 calls/min are 12 to 52 % longer.
-  - **Both together** (penalty weight 0.005 / s): $W$ 4.0 % and 8.9 % lower, and the maximum times are shorter in every scenario.
-  - **Classmate building:** $W$ 2.1 % lower with reassignment alone, but 4.2 % higher with both. This is one run with 2 elevators.
-
-  So a clearly lower total is possible without carrying anyone the wrong way, but in this experiment the gain comes from changing the car, not from the stop order. We rejected it (team decision): once a passenger has been given a car, it does not change. The numbers show what that promise costs. The penalty without reassignment keeps the promise, but lowers $W$ by only 1.2 % and 2.2 % (ADR-6). Details: [reassign.md](../results/evaluation/reassign.md).
-
-  Finally we looked for a better choice at the moment of the call. We added a price to the cost for the extra route time the choice leaves to the car, because a longer route also delays later calls. Every allocation stays final and nobody rides the wrong way.
-  - **20 calls/min:** $W$ 3.9 % lower with weight 0.5 and 6.1 % lower with weight 1, and the maximum times are 5 to 16 % shorter.
-  - **10 calls/min:** $W$ 3.6 % and 1.1 % lower in total, but in the morning up-peak it is 3.6 % and 13.5 % higher.
-  - **Classmate building:** almost no change, because 139 of the 251 requests can only use one of the two elevators. As a what-if, letting both elevators serve every floor lowers the total of `best_insertion` by 17.5 %, more than any method gained on this building with the ranges.
-
-  So most of the gain of reassignment is possible without breaking the promise to the passenger. But one fixed weight did not fit both loads. Details: [load-aware.md](../results/evaluation/load-aware.md).
-
-  The client then made clear that the goal is the lowest total, also when a passenger in the car arrives a little later. So `weighted` combines the two ideas: a price that follows the traffic, and detours when they lower the total. It also has settings for buildings that prefer short queues or direct rides (ADR-7). On the classmate building it gains only 0.6 %, and its longest trip is 6.4 % longer. Details: [weighted.md](../results/evaluation/weighted.md).
+We also ran a classmate's building (2 elevators, 251 requests) and compared with their simulator. Both chose the same elevator for every request, but their car changes the order of its stops, and their total was 11 % lower than that of `best_insertion`. In return, 64 passengers were carried away from their target floor for a while. At first we did not allow such detours. The client then made clear that the goal is the lowest total, so `weighted` allows them when they lower it. On that building it gains only 0.6 %. Details: [classmate-comparison.md](../results/evaluation/classmate-comparison.md) and the decisions ADR-6 and ADR-7 in [07-allocation-method.md](07-allocation-method.md).
 
 ### ESP32
 
@@ -175,7 +152,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 
 ## Future Work
 
-- **Tune the long-wait penalty.** It changes only the order of a car's stops, never the passenger's car. We tried only a few weights, and on the classmate building re-planning was still worse than Best Insertion (ADR-6). More buildings would show when it pays off.
+- **Tune a penalty for long waits.** We tried one together with planning the whole route again. It changes only the order of a car's stops, never the passenger's car, and lowered the total by 1.2 % at 10 calls/min and 2.2 % at 20 calls/min ([reassign.md](../results/evaluation/reassign.md)). We tried only a few weights, and on the classmate building it was still worse than `best_insertion`. More buildings would show when it pays off.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
 - **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
