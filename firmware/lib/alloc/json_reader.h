@@ -23,6 +23,8 @@ class JsonReader {
   bool readNumber(double& v);
   // A JSON number with an integral value in [lo, hi] (1, 1.0 and 1e0 all accepted).
   bool readInt(long& v, long lo, long hi);
+  // true or false.
+  bool readBool(bool& v);
   // Skips any value (used for unknown keys).
   bool skipValue();
   // True if only white space is left.

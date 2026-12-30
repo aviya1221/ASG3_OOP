@@ -119,6 +119,22 @@ bool JsonReader::readInt(long& v, long lo, long hi) {
   return true;
 }
 
+bool JsonReader::readBool(bool& v) {
+  if (!ok_) return false;
+  skipWs();
+  size_t left = (size_t)(end_ - p_);
+  if (left >= 4 && strncmp(p_, "true", 4) == 0) {
+    v = true;
+    p_ += 4;
+  } else if (left >= 5 && strncmp(p_, "false", 5) == 0) {
+    v = false;
+    p_ += 5;
+  } else {
+    ok_ = false;
+  }
+  return ok_;
+}
+
 bool JsonReader::skipValue() {
   if (!ok_) return false;
   skipWs();
