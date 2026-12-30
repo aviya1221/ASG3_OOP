@@ -33,7 +33,7 @@ main idea and its time/space complexity, results).
 
 This document gives the method that solves the problem of [05-optimization-problem.md](05-optimization-problem.md) and uses its notation. It fixes the method names used in the run file (`allocator.method`) and behind `Allocator.allocate(request, state) → ElevatorId` ([06-design.md](06-design.md), EDD-Allocator). It realizes REQ-20..25.
 
-**Official method.** `weighted` with the Balanced preset is the official method since 2026-12-23 (team decision, ADR-7). It extends Best Insertion, so `best_insertion` is described first. The ESP32 still runs `best_insertion`, until `weighted` is added to the firmware.
+**Official method.** `weighted` with the Balanced preset is the official method since 2026-12-23 (team decision, ADR-7). It extends Best Insertion, so `best_insertion` is described first. The ESP32 firmware has all four methods, and `config/run-hil.json` runs `weighted` on the board.
 
 ## Baseline Methods
 
@@ -119,7 +119,7 @@ $$\Delta J_{e,i}(r) = J(\sigma'_{e,i}) - J(\sigma_e) + \mu\,\big(R'_{e,i} - R_e\
 
 ## Pseudocode
 
-The same procedure runs in `ProposedAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by all three methods; the baselines replace only the score.
+The same procedure runs in `ProposedAllocator.allocate` on the PC and in `AllocationService` on the ESP32. `route`, `insert` and `stop_times` are shared by the first three methods; the baselines replace only the score. `weighted` runs on both sides too, with its own search over the positions.
 
 ```text
 allocate(r, S):                               # r = (t, src, dst), S = state of all cars
@@ -196,10 +196,10 @@ The work does not grow with the length of the request list or with the time of d
 
 The method is the same on the ESP32; nothing is simplified, so the board can return the same car as the PC (NFR-03). What the board needs:
 
-- **Building parameters once, in `hello`:** per car the floors $F_e$, $v_e$, $\alpha_e$, $\tau^{open}_e$, $\tau^{close}_e$, the mean boarding time $\bar\beta_e$ and the capacity in persons $C^{eff}_e$ (computed by the PC from `max_persons`, `max_weight_kg` and the run file's passenger weight). These are kept between messages; nothing else is.
+- **Building parameters once, in `hello`:** per car the floors $F_e$, $v_e$, $\alpha_e$, $\tau^{open}_e$, $\tau^{close}_e$, the mean boarding time $\bar\beta_e$ and the capacity in persons $C^{eff}_e$ (computed by the PC from `max_persons`, `max_weight_kg` and the run file's passenger weight). For `weighted` also its four settings (ADR-7); $\mu$ is not sent, because the board computes it from every `alloc` message. These are kept between messages; nothing else is.
 - **State per request, in `alloc`:** per car `pos`, `next`, `dir`, `load` and the stops as `[floor, dir, on, off]` (ADR-4). The PC builds this from its `StopList`, so the two sides plan with identical routes.
 - **64-bit floats** and the same order of operations as the PC code (ADR-5).
-- **No dynamic growth:** routes use fixed arrays of $2N + 2$ stops sized at `hello`, so a long run cannot fragment memory. A message that does not fit gets `out_of_memory` or `too_long` (doc 06 error reasons).
+- **No dynamic growth:** routes use fixed arrays, sized for 128 stops per car, so a long run cannot fragment memory. A message that does not fit gets `out_of_memory` or `too_long` (doc 06 error reasons).
 - **What is estimated, not known:** boarding times (mean instead of the drawn values), the remaining dwell of a car whose doors are already open, and the speed of a moving car (the travel time from `pos` is computed as if from rest). These are the same on PC and ESP32, so they make the estimate less accurate but never make the two sides disagree.
 
 ## Decisions
@@ -316,7 +316,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
 
 ### ADR-7: Weights for the floor wait and the ride, and detours allowed as an option
 
-- **Status.** Accepted; built on the PC, measured (S20) and adopted as the official method (team decision, 2026-12-23). It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. The ESP32 keeps `best_insertion` until the firmware is extended (S25).
+- **Status.** Accepted; built on the PC, measured (S20) and adopted as the official method (team decision, 2026-12-23). It supersedes the decision of ADR-6 that a passenger is never carried away from the target floor. The ESP32 firmware has it since S25.
 - **Context.** ADR-6 kept the direction rule as a comfort promise and accepted a higher $W$ for it. The client has since made clear that the official goal is the smallest $W$, also at the expense of the passenger in the car. The rule is our own addition, not part of the brief, so it can no longer be a fixed constraint. Buildings still differ in what they prefer: an office lobby in the morning needs short queues, a hospital needs calm rides.
 - **Decision.**
   - **Two weights,** $P_{floor}$ and $P_{cabin}$, each from 0.1 to 1, score the floor wait and the time in the car (doc 05, "Weights as an operating preference"). The default is 0.5 / 0.5, which is exactly the official goal $W$. They are normalized to sum to 2.
@@ -342,7 +342,7 @@ The method is the same on the ESP32; nothing is simplified, so the board can ret
   - **Comfort:** with detours on, some passengers ride the wrong way for a while. Their number and the maximum waiting time are reported next to $W$.
   - **Detours need the price:** in the first experiment of ADR-6, free insertion positions raised $W$ in most scenarios at 20 calls/min. The measurements below confirm this without a price and show a gain with it.
   - **Data:** the weighted score needs only the numbers of passengers who board and leave at each stop, which the `alloc` message already carries (ADR-4).
-  - **More work per request:** the search covers insertion positions, not only cars. The bound is in Complexity and Real-Time Budget; it is checked again before the method goes to the ESP32, which stays on `best_insertion` until then.
+  - **More work per request:** the search covers insertion positions, not only cars. The bound is in Complexity and Real-Time Budget; it was measured on the ESP32 when the method was added to the firmware (S25).
 - **Tuning of the load price** (seeds 11 to 15 only, Balanced weights, 40 runs per row; change of $W$ against `best_insertion`).
 
   | Price $\mu$ | 10 calls/min | 20 calls/min | Up-peak, 10 calls/min |
@@ -400,7 +400,7 @@ The other presets of `weighted` are measured on the same scenarios, loads and se
 4. Maximum and 95th-percentile waiting time next to the mean, so that a gain in $W$ bought with a few very long waits is visible (ADR-3).
 5. Distance from the best possible allocation, on small cases: 10 requests, 3 cars, seeds 1..10. An exhaustive search simulates every one of the $3^{10} = 59{,}049$ ways to assign the requests to cars (each assignment fixed in advance, same route model and boarding times) and keeps the lowest $W^{*}$. The gap $(W - W^{*}) / W^{*}$ in percent is reported for all four methods. The fixed assignments follow the direction rule; `weighted` also chooses the stop order, so $W^{*}$ is not a lower limit for it and its gap can be negative. This is the price of deciding online without knowing later requests; it is an evaluation result, not a pass / fail test. Made by `python -m app.elevator_sim.gap`; results in `results/evaluation/optimality-gap.md`.
 
-**Hardware check.** One scenario (`mixed`, seed 1) is also run in hardware-in-the-loop mode with `best_insertion`; every elevator chosen by the ESP32 is compared with the PC-only run (NFR-03, ADR-5). The detailed test cases go to [09-STP-STD.md](09-STP-STD.md) and the results and discussion to [11-conclusion.md](11-conclusion.md).
+**Hardware check.** One scenario (`mixed`, seed 1) is also run in hardware-in-the-loop mode with `weighted`; every elevator chosen by the ESP32 is compared with the PC-only run (NFR-03, ADR-5). The detailed test cases go to [09-STP-STD.md](09-STP-STD.md) and the results and discussion to [11-conclusion.md](11-conclusion.md).
 
 ## Sources
 
