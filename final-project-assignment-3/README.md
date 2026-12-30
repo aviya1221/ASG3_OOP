@@ -2,6 +2,8 @@
 
 Two methods choose the elevator for each passenger: DCS, the method of Vallavaraj (2026), and ours, which adds a price for making a car's route longer. Both run in his simulator, [liftsim](https://github.com/alanvallavaraj/liftsim), with the same passengers.
 
+**The paper:** [The Next Passenger Pays: Pricing Route Time in Elevator Dispatching](paper/paper.pdf) (PDF, 23 pages).
+
 ## Run it
 You need Python 3.13, Git and an internet connection. We tested on Windows 11.
 
@@ -33,6 +35,7 @@ The passengers are drawn at random from fixed seeds, so everybody gets the same 
 ## Where things are
 | File | Content |
 |---|---|
+| [paper/](paper/) | the paper: `paper.pdf`, built from `paper.md` by `build_pdf.py`; `paper-he.md` is a Hebrew translation |
 | [PROTOCOL-DCS.md](PROTOCOL-DCS.md) | the rules, written before the runs (Hebrew) |
 | [notes/dcs-results.md](notes/dcs-results.md) | the results (Hebrew, with a summary in English) |
 | `results/grid-search.csv.gz`, `results/grid-check.csv.gz` | every run of the two stages |
