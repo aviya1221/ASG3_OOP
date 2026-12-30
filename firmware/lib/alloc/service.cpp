@@ -297,10 +297,7 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
         return error(out, cap, n, "bad_message");
       settings_ = w;
     }
-    for (int i = 0; i < m.ncars; ++i) {
-      specs_[i] = m.specs[i];
-      specs_[i].prepare();
-    }
+    for (int i = 0; i < m.ncars; ++i) specs_[i].prepare(m.specs[i]);
     nspecs_ = m.ncars;
     method_ = method;
     size_t at = (size_t)snprintf(out, cap, "{\"type\":\"ready\",\"n\":%ld,\"fw\":\"%s\",\"method\":",
@@ -313,7 +310,7 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
   if (!strcmp(m.type, "alloc")) {
     if (method_ == METHOD_UNKNOWN) return error(out, cap, n, "no_hello");
     if (m.req_seen != 15 || !m.has_cars) return error(out, cap, n, "bad_message");
-    static const CarSpec* specOf[kMaxCars];
+    static const PreparedSpec* specOf[kMaxCars];
     const CarState* cars = m.states;
     for (int i = 0; i < m.ncars; ++i) {
       if ((m.seen[i] & kAllocCar) != kAllocCar) return error(out, cap, n, "bad_message");

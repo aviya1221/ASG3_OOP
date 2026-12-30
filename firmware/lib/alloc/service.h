@@ -26,7 +26,7 @@ class AllocationService {
 
  private:
   Method method_ = METHOD_UNKNOWN;
-  CarSpec specs_[kMaxCars];
+  PreparedSpec specs_[kMaxCars];
   int nspecs_ = 0;
   WeightedSettings settings_ = {};
   unsigned long allocations_ = 0;

@@ -34,18 +34,19 @@ double CarSpec::travelTime(double from, double to) const {
   return 2.0 * sqrt(d / a);                  // triangular profile
 }
 
-void CarSpec::prepare() {
+void PreparedSpec::prepare(const CarSpec& spec) {
+  static_cast<CarSpec&>(*this) = spec;
   for (int d = 0; d < kTable; ++d) travel_s[d] = travelTime(0.0, (double)d);
   for (int k = 0; k < kTable; ++k) dwell_s[k] = t_open + t_board * (double)k + t_close;
 }
 
 // Between whole floors the time depends only on the distance, which is exact.
-double CarSpec::travelFloors(int from, int to) const {
+double PreparedSpec::travelFloors(int from, int to) const {
   int d = to > from ? to - from : from - to;
   return d < kTable ? travel_s[d] : travelTime((double)from, (double)to);
 }
 
-double CarSpec::dwell(int people) const {
+double PreparedSpec::dwell(int people) const {
   return people < kTable ? dwell_s[people] : t_open + t_board * (double)people + t_close;
 }
 
@@ -224,7 +225,7 @@ struct Walk {
 
 struct Scorer {
   const CarState& car;
-  const CarSpec& spec;
+  const PreparedSpec& spec;
   Weights w;
   bool rule;  // allow_detour is off: wrong_way_floors is needed
 
@@ -258,9 +259,8 @@ struct Scorer {
   }
 };
 
-static Walk g_prefix[kMaxStops + 1];  // g_prefix[i]: after the first i planned stops
-static double g_leg[kMaxStops];       // legTo of every planned stop
-static double g_coef[kMaxStops];      // coef of every planned stop
+static double g_leg[kMaxStops];   // legTo of every planned stop
+static double g_coef[kMaxStops];  // coef of every planned stop
 
 static int sign(double x) { return (x > 1e-9) - (x < -1e-9); }  // EPS of route.py
 
@@ -287,7 +287,7 @@ double loadPrice(const WeightedSettings& ws, const CarState* cars, int ncars) { 
 }
 
 // best: the score of the cheapest insertion into this car, and whether it has room.
-double evaluateWeighted(const Request& r, const CarState& car, const CarSpec& spec,
+double evaluateWeighted(const Request& r, const CarState& car, const PreparedSpec& spec,
                         const WeightedSettings& ws, double mu, bool& feasible) {
   const double scale = 2.0 / (ws.floor_weight + ws.cabin_weight);  // normalize
   const double p_floor = ws.floor_weight * scale, p_cabin = ws.cabin_weight * scale;
@@ -296,24 +296,22 @@ double evaluateWeighted(const Request& r, const CarState& car, const CarSpec& sp
   const int n = car.nstops, src = (int)r.src, dst = (int)r.dst;
   const int8_t delta = dst > src ? 1 : -1;
 
-  Walk& start = g_prefix[0];
-  start = Walk{0.0, 0.0, 0, 0, false, (int)car.load, 0, 0.0, {0, 0, 0}};
+  Walk start{0.0, 0.0, 0, 0, false, (int)car.load, 0, 0.0, {0, 0, 0}};
   for (int i = 0; i < n; ++i) start.aboard[old[i].dir + 1] += old[i].off - old[i].on;
+  Walk planned = start;
   for (int i = 0; i < n; ++i) {
-    g_prefix[i + 1] = g_prefix[i];
-    g_leg[i] = sc.legTo(g_prefix[i], old[i].floor);
+    g_leg[i] = sc.legTo(planned, old[i].floor);
     g_coef[i] = sc.coef(old[i]);
-    sc.append(g_prefix[i + 1], old[i], g_leg[i], g_coef[i]);
+    sc.append(planned, old[i], g_leg[i], g_coef[i]);
   }
-  const double base = sc.total(g_prefix[n], mu);
-  const double limit = g_prefix[n].wrong;
+  const double base = sc.total(planned, mu);
+  const double limit = planned.wrong;
 
   bool found = false, best_feasible = false;
   double best = 0.0;
 
-  // The planned stops before the pickup, then the pickup stop. `next`: the next old stop.
-  auto pickup = [&](int i_on, bool join_on, int& next) {
-    Walk s = g_prefix[i_on];
+  // s: the planned stops before the pickup; adds the pickup stop. `next`: the next old stop.
+  auto pickup = [&](Walk s, int i_on, bool join_on, int& next) {
     Stop q{(int16_t)src, delta, 1, 0};
     if (join_on) {
       q = old[i_on];
@@ -352,19 +350,23 @@ double evaluateWeighted(const Request& r, const CarState& car, const CarSpec& sp
   Insertion ins = planInsertion(old, n, (int)car.dir, (int)car.next, src, dst);
   if (routeOk(car, ins.i_on, ins.join_on, src)) {
     int next;
-    Walk s = pickup(ins.i_on, ins.join_on, next);
+    Walk s = start;
+    for (int i = 0; i < ins.i_on; ++i) sc.append(s, old[i], g_leg[i], g_coef[i]);
+    s = pickup(s, ins.i_on, ins.join_on, next);
     for (int at = ins.i_on + 1; at < ins.i_off; ++at, ++next)
       sc.append(s, old[next]);
     consider(s, next, ins.join_off);
   }
   // candidate_insertions: every pair of positions, joining a stop with the same floor
   // and direction instead of adding a twin next to it.
+  Walk before = start;  // after the planned stops 0 .. i_on - 1
   for (int i_on = 0; i_on <= n; ++i_on) {
+    if (i_on > 0) sc.append(before, old[i_on - 1], g_leg[i_on - 1], g_coef[i_on - 1]);
     bool join_on = i_on < n && same(i_on, src);
     if (!join_on && i_on > 0 && same(i_on - 1, src)) continue;
     if (!routeOk(car, i_on, join_on, src)) continue;
     int first;
-    Walk s = pickup(i_on, join_on, first);
+    Walk s = pickup(before, i_on, join_on, first);
     for (int next = first;; ++next) {
       if (next < n && same(next, dst)) consider(s, next, true);
       else if (!(next > first && same(next - 1, dst))) consider(s, next, false);
@@ -377,13 +379,13 @@ double evaluateWeighted(const Request& r, const CarState& car, const CarSpec& sp
   return best;
 }
 
-int allocate(Method m, const Request& r, const CarState* cars, const CarSpec* const* specOf,
+int allocate(Method m, const Request& r, const CarState* cars, const PreparedSpec* const* specOf,
              int ncars, const WeightedSettings& ws) {
   const double mu = m == WEIGHTED ? loadPrice(ws, cars, ncars) : 0.0;
   int best = -1, fallback = -1;
   double best_cost = INFINITY, fallback_cost = INFINITY;
   for (int i = 0; i < ncars; ++i) {  // message (= building) order
-    const CarSpec& spec = *specOf[i];
+    const PreparedSpec& spec = *specOf[i];
     if (!(spec.serves((int)r.src) && spec.serves((int)r.dst))) continue;
     bool feasible;
     double cost = m == WEIGHTED ? evaluateWeighted(r, cars[i], spec, ws, mu, feasible)
