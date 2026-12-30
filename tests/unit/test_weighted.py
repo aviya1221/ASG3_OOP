@@ -104,10 +104,12 @@ def test_tc050_run_file_settings_reach_the_method(tmp_path):
         path.write_text(json.dumps(wrong))
         with pytest.raises(ConfigError, match=key):
             ConfigLoader.load_run_config(path)
-    data["esp32"]["enabled"] = True
+    data["esp32"] = {**data["esp32"], "enabled": True, "transport": "loopback"}
     path.write_text(json.dumps(data))
-    with pytest.raises(ConfigError, match="firmware"):
-        ctl.load(str(path))
+    ctl.run(str(path), requests_out=str(tmp_path / "r.csv"))      # PC copy of the firmware
+    hello = json.loads(ctl.link.transport.service.received[0])
+    assert hello["weighted"] == {"floor_weight": 1, "cabin_weight": 0.4, "allow_detour": False,
+                                 "load_price": 0.1}
 
 
 def test_defaults_are_the_balanced_preset():
