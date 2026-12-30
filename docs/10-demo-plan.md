@@ -25,6 +25,8 @@ making the decisions over BLE/WiFi.
 
 ## Demo Script
 
+There is no live presentation (team decision, 2026-12-30). The script is kept as a guided tour: a reader can run every step and compare the result with the expected value.
+
 About 11 minutes. All commands run from the repository root with the project `.venv` (`python` below = `.venv/Scripts/python.exe`). Every step shows a use case or a requirement; the expected values come from the rehearsal (see Rehearsals).
 
 | Time | Step | Shows (UC / REQ) |
@@ -43,10 +45,9 @@ About 11 minutes. All commands run from the repository root with the project `.v
 
 ## Release
 
-- Code: `main` at commit `fa4129b` (rehearsed). This plan is added in a later commit that changes documentation only; before the demo, check that `git log` after `fa4129b` touches no file under `app/`, `firmware/` or `config/`, or rehearse again. So far only `app/elevator_sim/parity.py` (the ESP32 step, 8:45) and `firmware/README.md` changed; that step was run again on 2026-12-21 with `--transport process`: 627 / 627, PASS.
-- **Rehearse again before the demo:** on 2026-12-23 the default method of `config/run.json` changed to `weighted`. The expected values in the script are updated from runs of the new code; the full script, including the 3D view, has not been rehearsed with it. On 2026-12-30 the firmware and the ESP32 step changed too (S25); that step was run on the board and passed.
+- Code: `main` at commit `4dd7ccc`, used in Rehearsal 2. Later commits change documents only. After a change under `app/`, `firmware/`, `web/` or `config/`, run the script again.
 - Python 3.13.15 with `requirements.txt`; the 3D view uses only `tkinter` (no extra install).
-- ESP32 step: firmware 0.2.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with the network of the demo room ([firmware/README.md](../firmware/README.md)).
+- ESP32 step: firmware 0.2.0 from `firmware/` (board: Waveshare ESP32-S3-Zero, access point `elevator-esp32`, `192.168.4.1:3333`). Flash it without `include/secrets.h` for this access point, or use station mode with an existing network ([firmware/README.md](../firmware/README.md)).
 
 ## Demo Data
 
@@ -73,18 +74,31 @@ About 11 minutes. All commands run from the repository root with the project `.v
 | ESP32 | Pass with `--transport process`: 627 / 627, byte-identical, round trip median 0.1 ms, 0.9 s wall time | board not connected; run on the board later in S11b: 627 / 627, byte-identical, round trip median 12.3 ms, 9.5 s wall time |
 | Error case | Pass: schema error, exit 2; unknown method, exit 2 | |
 
-Lesson: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) are left in the working tree; delete them after the demo.
+**Rehearsal 2 (2026-12-30, code at `4dd7ccc`, Windows 11, laptop):** every command of the script, with `weighted` as the default method. Some steps ran at the same time as the 3D view, so this was a check of the commands and results, not of the speaking time.
+
+| Step | Result | Notes |
+|------|--------|-------|
+| Small example | Pass: W = 51.0 s; output byte-identical to `results/example-small.output.csv` | under 1 s |
+| 3D view `--speed 60` | Pass: 627 passengers, W = 22547.47 s; output byte-identical to `results/run.output.csv` | 65 s, 29.5 redraws per second on average |
+| Request list | Pass: 627 rows, unchanged by the run | |
+| Baseline | Pass: W = 26177.83 s, max 147.93 s | 2 s |
+| Comparison table | Pass: the counts of the script recomputed from `runs.json` | the 320 runs were not repeated |
+| Browser simulator | Pass on the public page after 45 s: Smooth ride has 28 s in the car against 34 s, 37 s at the floor against 30 s, and 0 passengers who rode the wrong way against 18 | a weight, the call rate and the detour switch changed during the run; no page errors |
+| ESP32 | Pass with `--transport process`: 627 / 627, byte-identical | the laptop was away from the network the board is set for; the board passed the same step earlier that day, in both WiFi modes ([esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)) |
+| Error case | Pass: schema error, exit 2; unknown method, exit 2 | no output file |
+
+Lessons: generated files (`results/demo-*`, `data/requests/*.csv` from `--name`) are left in the working tree; delete them afterwards. A board in station mode works only within reach of the network it is set for; the access point mode works anywhere.
 
 ## Backup Plan
 
-- **3D view does not open** (projector or display problem): run the same command without `--view` and show the output file; play a screen recording of the 3D view made from the rehearsal command (`config/run.json --view --speed 60`), recorded before the demo day.
+- **3D view does not open** (projector or display problem): run the same command without `--view` and show the output file; the browser simulator shows the same method in 3D.
 - **No internet for the browser simulator:** run `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://localhost:8000> with the same options after the address. The page loads nothing else from the internet.
 - **ESP32 does not connect:** run the parity check with `--transport process` (same C++ core, built for the PC) and show `results/evaluation/esp32-parity-host.md` (334,724 decisions, all equal).
-- **Laptop fails:** the repository on GitHub has every prepared result under `results/`; the recording plays from a second device.
+- **Laptop fails:** the repository on GitHub has every prepared result under `results/`, and the browser simulator opens on any other computer or phone.
 
 ## Known Issues
 
-- The ESP32 step passed on the board in both WiFi modes (S25, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)): through a home WiFi router, and once on the board's own access point, which needs no other network. The board is left flashed for the home router, so it must be flashed again for the demo room. While the laptop is connected to the access point it has no internet, so do the browser step (7:30) before it, or use the local copy of the page. Rehearse this step in the demo room, with the backup above ready.
+- The ESP32 step passed on the board in both WiFi modes (S25, [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md)): through a home WiFi router, and once on the board's own access point, which needs no other network. The board is left set for the home router, so elsewhere it must be flashed again ([firmware/README.md](../firmware/README.md)) or replaced by `--transport process`. While a laptop is connected to the access point it has no internet, so the browser step (7:30) then needs the local copy of the page.
 - On the default scenario seed, `weighted` has the lowest W of the four methods, but its maximum wait (105.23 s) is slightly above that of `best_insertion` (101.87 s). Some passengers ride away from their target floor for a while. Say this when showing step 5:00.
 - `weighted` is not optimal: in the optimality-gap study it is up to 14.9 % above W*, and one of the baselines is lower on seeds 3, 4, 6 and 7. On seed 2 it is below W*, because W* covers only fixed assignments with the direction rule.
 - Closing the 3D window during a run stops the run (UC-06 alternative flow 3a: the output is written up to that moment, exit code 1). Do not close the window during the demo until the run has ended.
