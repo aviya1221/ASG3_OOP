@@ -4,6 +4,8 @@ Two methods choose the elevator for each passenger: DCS, the method of Vallavara
 
 **The paper:** [The Next Passenger Pays: Pricing Route Time in Elevator Dispatching](paper/paper.pdf) (PDF, 23 pages).
 
+**Where our method comes from:** we first developed it in [assignment 3](https://github.com/aviya1221/ASG3_OOP), where it is called `weighted` and has more parts. Here we add only its price for a longer route to DCS, with a weight of 0.15 instead of 0.25.
+
 ## Run it
 You need Python 3.13, Git and an internet connection. We tested on Windows 11.
 
