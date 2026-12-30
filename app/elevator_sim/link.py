@@ -25,16 +25,16 @@ import time
 from collections import deque
 
 from .allocation import BOARD_METHODS, REGISTRY, AllocationError, Allocator, LinkError
-from .config import Building, ElevatorSpec, LinkConfig
+from .config import Building, ElevatorSpec, LinkConfig, WeightedConfig
 from .requests import Request
 from .route import PlanStop
 from .state import BuildingState, ElevatorState
 
 log = logging.getLogger("elevator_sim.link")
 
-PROTO = 2
+PROTO = 3
 MAX_LINE = 4096                  # bytes per line, "\n" included (ESP32 line buffer)
-FW_VERSION = "0.1.0"             # same as FW_VERSION in firmware/lib/alloc/service.h
+FW_VERSION = "0.2.0"             # same as FW_VERSION in firmware/lib/alloc/service.h
 DEFAULT_WIFI_ADDRESS = "192.168.4.1:3333"   # the board's own access point (firmware/README.md)
 
 
@@ -214,6 +214,12 @@ def hello_cars(building: Building, passenger_weight_kg: float) -> list[dict]:
              "cap": e.capacity_persons(passenger_weight_kg)} for e in building.elevators]
 
 
+def hello_weighted(settings: WeightedConfig) -> dict:
+    """Settings of `weighted`. mu is not here: the board computes it from each state."""
+    return {"floor_weight": settings.floor_weight, "cabin_weight": settings.cabin_weight,
+            "allow_detour": settings.allow_detour, "load_price": settings.load_price}
+
+
 class LinkClient(Allocator):
     """Sends each request with the elevator state to the ESP32 and returns its answer.
 
@@ -224,8 +230,9 @@ class LinkClient(Allocator):
     """
 
     def __init__(self, transport: Transport, building: Building, passenger_weight_kg: float,
-                 timeout_ms: int, max_retries: int):
+                 timeout_ms: int, max_retries: int, settings: WeightedConfig | None = None):
         self.transport = transport
+        self.settings = settings or WeightedConfig()    # sent only for the method `weighted`
         self.building = building
         self.weight = passenger_weight_kg
         self.timeout_s = timeout_ms / 1000.0
@@ -253,9 +260,11 @@ class LinkClient(Allocator):
         self._hello()
 
     def _hello(self) -> None:
-        line = encode({"type": "hello", "n": 0, "proto": PROTO, "method": self.method,
-                       "lobby": self.building.lobby,
-                       "cars": hello_cars(self.building, self.weight)})
+        msg = {"type": "hello", "n": 0, "proto": PROTO, "method": self.method,
+               "lobby": self.building.lobby, "cars": hello_cars(self.building, self.weight)}
+        if self.method == "weighted":
+            msg["weighted"] = hello_weighted(self.settings)
+        line = encode(msg)
         reply = self._exchange(line, 0, "hello")
         if reply.get("type") != "ready" or reply.get("method") != self.method:
             raise LinkError(f"link: hello answered with {reply!r}, expected ready for {self.method}")
@@ -407,9 +416,19 @@ class AllocationService:
             raise ValueError("speed and acceleration must be > 0")
         floors = tuple(sorted({f for s in specs for f in s.served_floors}))
         building = Building("esp32", floors, int(msg["lobby"]), 0, specs)
-        self.allocator = REGISTRY.get(method, building, 1.0)
+        settings = self._weighted(msg["weighted"]) if method == "weighted" else None
+        self.allocator = REGISTRY.get(method, building, 1.0, settings)
         self.method = method
         return encode({"type": "ready", "n": n, "fw": FW_VERSION, "method": method})
+
+    @staticmethod
+    def _weighted(w: dict) -> WeightedConfig:
+        s = WeightedConfig(float(w["floor_weight"]), float(w["cabin_weight"]), w["allow_detour"],
+                           float(w["load_price"]))
+        if not (s.floor_weight > 0 and s.cabin_weight > 0 and s.load_price >= 0
+                and isinstance(s.allow_detour, bool)):
+            raise ValueError("bad settings of weighted")
+        return s
 
     def _alloc(self, msg: dict, n: int) -> str:
         if self.allocator is None:

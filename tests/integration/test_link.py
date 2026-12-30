@@ -13,13 +13,15 @@ from app.elevator_sim.parity import HOST_BUILD, check_run, check_scenarios
 from app.elevator_sim.route import PlanStop
 from app.elevator_sim.run import RunController
 from app.elevator_sim.state import BuildingState, ElevatorState
+from app.elevator_sim.weighted import PRESETS
 from tests.helpers import B2_PATH, B20_PATH, load, reqs
 
 needs_host = pytest.mark.skipif(not HOST_BUILD.exists(),
                                 reason="C++ core not built for the PC (firmware/README.md)")
 
 
-def _run_file(tmp_path, transport="loopback", timeout_ms=1000, retries=3, n=20, sim=B2_PATH):
+def _run_file(tmp_path, transport="loopback", timeout_ms=1000, retries=3, n=20, sim=B2_PATH,
+              allocator=None):
     req = tmp_path / "requests.csv"
     rows = ["request_id,time_s,src,dst"]
     for i in range(1, n + 1):
@@ -29,7 +31,7 @@ def _run_file(tmp_path, transport="loopback", timeout_ms=1000, retries=3, n=20, 
     req.write_text("\n".join(rows) + "\n")
     data = {"schema_version": "1.0", "simulation_config": str(sim), "requests_file": str(req),
             "simulation": {"time_step_s": 0.1, "passenger_weight_kg": 75},
-            "allocator": {"method": "best_insertion"},
+            "allocator": allocator or {"method": "best_insertion"},
             "esp32": {"enabled": True, "transport": transport, "timeout_ms": timeout_ms,
                       "max_retries": retries},
             "output_dir": str(tmp_path / "results")}
@@ -127,7 +129,27 @@ def test_tc006_hil_loopback_output_equals_pc_only(tmp_path):
     assert ok, report
 
 
+@pytest.mark.parametrize("floor,cabin,detour", [(0.5, 0.5, True), (0.6, 1.0, False)])
+def test_tc006_hil_weighted_keeps_the_stop_order_of_the_pc(tmp_path, floor, cabin, detour):
+    """The board only chooses the car; the stop order comes from the PC's `weighted`."""
+    ok, report = check_run(str(_run_file(tmp_path, n=40, allocator={
+        "method": "weighted", "floor_weight": floor, "cabin_weight": cabin,
+        "allow_detour": detour, "load_price": 0.25})))
+    assert ok, report
+
+
 # --- TC-039 ---------------------------------------------------------------------
+def test_tc039_hello_carries_the_settings_of_weighted():
+    tap = Tap(LoopbackTransport())
+    client = LinkClient(tap, load(B20_PATH), 75.0, 200, 3, PRESETS["smooth_ride"])
+    client.open("weighted")
+    assert json.loads(tap.sent[0])["weighted"] == {"floor_weight": 0.6, "cabin_weight": 1.0,
+                                                   "allow_detour": False, "load_price": 0.25}
+    r, state = reqs((1, 10.0, 0, 12))[0], _b20_state()
+    pc = REGISTRY.get("weighted", load(B20_PATH), 75.0, PRESETS["smooth_ride"])
+    assert client.allocate(r, state) == pc.allocate(r, state)
+
+
 def test_tc039_messages_carry_request_and_state():
     tap = Tap(LoopbackTransport())
     client = _client(tap)
@@ -136,7 +158,7 @@ def test_tc039_messages_carry_request_and_state():
     e = client.allocate(r, state)
     hello, alloc = (json.loads(x) for x in tap.sent)
     ready, result = (json.loads(x) for x in tap.got)
-    assert hello["type"] == "hello" and hello["proto"] == 2 and ready["type"] == "ready"
+    assert hello["type"] == "hello" and hello["proto"] == 3 and "weighted" not in hello and ready["type"] == "ready"
     assert [c["id"] for c in hello["cars"]] == ["E1", "E2", "E3", "E4"]
     assert alloc["type"] == "alloc" and alloc["n"] == 1
     assert alloc["req"] == {"id": "R1", "t": 10.0, "src": 0, "dst": 12}
@@ -267,25 +289,33 @@ def test_tc044_link_lost_and_reconnect_fails_stops():
 
 
 # --- AllocationService (PC copy) and the C++ core -----------------------------------
-HELLO = encode({"type": "hello", "n": 0, "proto": 2, "method": "best_insertion", "lobby": 0,
+HELLO = encode({"type": "hello", "n": 0, "proto": 3, "method": "best_insertion", "lobby": 0,
                 "cars": [{"id": "E1", "floors": [0, 1, 2, 3], "v": 1.0, "a": 0.5, "t_open": 2.0,
                           "t_close": 2.0, "t_board": 1.2, "cap": 8}]})
 ALLOC = encode({"type": "alloc", "n": 1, "req": {"id": "R1", "t": 3.5, "src": 0, "dst": 3},
                 "cars": [{"id": "E1", "pos": 2.0, "next": 2, "dir": 0, "load": 0, "stops": []}]})
+SETTINGS = '"weighted":{"floor_weight":1,"cabin_weight":0.6,"allow_detour":false,"load_price":0.25}'
+HELLO_W = HELLO.replace("best_insertion", "weighted")[:-1] + "," + SETTINGS + "}"
 SERVICE_CASES = [  # (lines sent in order, expected reply of the last one)
     ([ALLOC], {"type": "error", "n": 1, "reason": "no_hello"}),
-    ([HELLO], {"type": "ready", "n": 0, "fw": "0.1.0", "method": "best_insertion"}),
+    ([HELLO], {"type": "ready", "n": 0, "fw": "0.2.0", "method": "best_insertion"}),
     ([HELLO, ALLOC], {"type": "result", "n": 1, "elevator_id": "E1"}),
     ([HELLO, ALLOC, ALLOC], {"type": "result", "n": 1, "elevator_id": "E1"}),   # resend
     (["not json"], {"type": "error", "n": -1, "reason": "bad_message"}),
     (['{"type":"alloc"}'], {"type": "error", "n": -1, "reason": "bad_message"}),
     (['{"type":"ping","n":4}'], {"type": "error", "n": 4, "reason": "bad_message"}),
-    ([HELLO.replace('"proto":2', '"proto":3')], {"type": "error", "n": 0, "reason": "bad_message"}),
+    ([HELLO.replace('"proto":3', '"proto":2')], {"type": "error", "n": 0, "reason": "bad_message"}),
     ([HELLO.replace("best_insertion", "random")], {"type": "error", "n": 0, "reason": "unknown_method"}),
     ([HELLO, HELLO.replace("best_insertion", "random"), ALLOC],
      {"type": "error", "n": 1, "reason": "no_hello"}),
     ([HELLO, ALLOC.replace('"E1","pos"', '"E7","pos"')], {"type": "error", "n": 1, "reason": "bad_message"}),
     ([HELLO, ALLOC.replace('"dst":3', '"dst":9')], {"type": "error", "n": 1, "reason": "bad_message"}),
+    ([HELLO_W], {"type": "ready", "n": 0, "fw": "0.2.0", "method": "weighted"}),
+    ([HELLO_W, ALLOC], {"type": "result", "n": 1, "elevator_id": "E1"}),
+    ([HELLO.replace("best_insertion", "weighted")],                               # no settings
+     {"type": "error", "n": 0, "reason": "bad_message"}),
+    ([HELLO_W.replace('"floor_weight":1', '"floor_weight":0')], {"type": "error", "n": 0, "reason": "bad_message"}),
+    ([HELLO_W.replace(',"load_price":0.25', "")], {"type": "error", "n": 0, "reason": "bad_message"}),
     (["x" * MAX_LINE], {"type": "error", "n": -1, "reason": "too_long"}),
 ]
 
@@ -319,7 +349,7 @@ def test_cpp_core_out_of_memory_on_too_many_cars():
     t = ProcessTransport([str(HOST_BUILD)])
     t.open()
     try:
-        t.send_line(encode({"type": "hello", "n": 0, "proto": 2, "method": "eta", "lobby": 0, "cars": cars}))
+        t.send_line(encode({"type": "hello", "n": 0, "proto": 3, "method": "eta", "lobby": 0, "cars": cars}))
         assert json.loads(t.receive_line(5.0))["reason"] == "out_of_memory"
     finally:
         t.close()

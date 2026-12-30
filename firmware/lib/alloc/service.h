@@ -8,8 +8,8 @@
 
 namespace alloc {
 
-#define FW_VERSION "0.1.0"           // same as FW_VERSION in app/elevator_sim/link.py
-const int kProto = 2;
+#define FW_VERSION "0.2.0"           // same as FW_VERSION in app/elevator_sim/link.py
+const int kProto = 3;
 const size_t kMaxLine = 4096;        // bytes per line, "\n" included
 
 class AllocationService {
@@ -28,6 +28,7 @@ class AllocationService {
   Method method_ = METHOD_UNKNOWN;
   CarSpec specs_[kMaxCars];
   int nspecs_ = 0;
+  WeightedSettings settings_ = {};
   unsigned long allocations_ = 0;
 };
 

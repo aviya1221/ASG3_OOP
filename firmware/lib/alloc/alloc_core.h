@@ -1,5 +1,5 @@
-// Allocation methods of doc 07, ported from app/elevator_sim/route.py and
-// allocation.py (S11 decision: a C++ port, checked against the PC on every request).
+// Allocation methods of doc 07, ported from app/elevator_sim/route.py, allocation.py
+// and weighted.py (S11 decision: a C++ port, checked against the PC on every request).
 //
 // Rules that keep the answer equal to the PC's (ADR-5, NFR-03):
 //  * every quantity is a double (64-bit) and every expression keeps Python's
@@ -17,13 +17,14 @@ const int kMaxCars = 8;
 const int kMaxFloors = 64;              // served floors per car
 const int kMaxStops = 2 * kMaxFloors;   // a stop is (floor, direction)
 const int kIdLen = 16;                  // car / request ID, NUL included
+const int kTable = 64;                  // entries of the tables of CarSpec
 const double kCostEps = 1e-6;           // seconds (ADR-5)
 
-enum Method { NEAREST_CAR = 0, ETA = 1, BEST_INSERTION = 2, METHOD_UNKNOWN = -1 };
+enum Method { NEAREST_CAR = 0, ETA = 1, BEST_INSERTION = 2, WEIGHTED = 3, METHOD_UNKNOWN = -1 };
 Method methodFromName(const char* name);
 const char* methodName(Method m);
 
-struct Stop {        // [floor, dir, on, off] of protocol v2
+struct Stop {        // [floor, dir, on, off] of the alloc message
   int16_t floor;
   int8_t dir;
   int16_t on;
@@ -38,6 +39,14 @@ struct CarSpec {     // from hello
   long cap;
   bool serves(int floor) const;
   double travelTime(double from, double to) const;
+
+  // Tables for `weighted`, which scores hundreds of routes per decision: the ESP32
+  // computes doubles in software. Same expressions as without them, so same bits.
+  double travel_s[kTable];  // travelTime over d whole floors
+  double dwell_s[kTable];   // door time of a stop where k passengers board or leave
+  void prepare();           // fills them; call it when the fields above are set
+  double travelFloors(int from, int to) const;
+  double dwell(int people) const;
 };
 
 struct CarState {    // from alloc
@@ -54,13 +63,21 @@ struct Request {
   long src, dst;
 };
 
+struct WeightedSettings {  // from hello (WeightedConfig in config.py)
+  double floor_weight, cabin_weight, load_price;
+  bool allow_detour;
+};
+
 // Index of the chosen car in `cars`, or -1 if no car serves both floors.
-// specOf[i] is the CarSpec of cars[i].
+// specOf[i] is the CarSpec of cars[i]. `ws` is read only by WEIGHTED.
 int allocate(Method m, const Request& r, const CarState* cars, const CarSpec* const* specOf,
-             int ncars);
+             int ncars, const WeightedSettings& ws);
 
 // Exposed for tests: the score of giving r to one car, and whether it fits.
 double evaluate(Method m, const Request& r, const CarState& car, const CarSpec& spec,
                 bool& feasible);
+double evaluateWeighted(const Request& r, const CarState& car, const CarSpec& spec,
+                        const WeightedSettings& ws, double mu, bool& feasible);
+double loadPrice(const WeightedSettings& ws, const CarState* cars, int ncars);  // mu
 
 }  // namespace alloc

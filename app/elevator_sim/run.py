@@ -66,6 +66,7 @@ class RunController:
         if transport is not None and not rc.link.enabled:
             rc = self.run_config = replace(rc, link=replace(rc.link, enabled=True))
         self.link = None
+        pc_method = REGISTRY.get(rc.method, building, rc.passenger_weight_kg, rc.weighted)
         requests = self.requests()
         if rc.generator is not None and not requests_out:     # REQ-48, doc 08 "Output"
             requests_out = f"data/requests/{run_name or rc.run_name}.csv"
@@ -74,14 +75,14 @@ class RunController:
         if rc.link.enabled:             # HIL: the gateway's target is the ESP32 (EDD-Link)
             from .link import LinkClient, make_transport
             allocator = LinkClient(transport or make_transport(rc.link), building, rc.passenger_weight_kg,
-                                   rc.link.timeout_ms, rc.link.max_retries)
+                                   rc.link.timeout_ms, rc.link.max_retries, rc.weighted)
             allocator.open(rc.method)
             self.link = allocator
         else:
-            allocator = REGISTRY.get(rc.method, building, rc.passenger_weight_kg, rc.weighted)
+            allocator = pc_method
         gateway = AllocationGateway(allocator, building)
         engine = SimulationEngine(building, rc, gateway, boarding_draws(requests, building.seed),
-                                  getattr(allocator, "planner", None))
+                                  getattr(pc_method, "planner", None))     # the PC keeps the stop order
         writer = OutputWriter(rc.output_dir, run_name or rc.run_name)
         metrics = MetricsCollector()
         for listener in (writer, metrics, *listeners):

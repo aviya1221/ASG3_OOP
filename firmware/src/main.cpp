@@ -4,7 +4,8 @@
 // port; the PC simulator connects and sends one JSON line per request. Each line
 // goes to AllocationService::handleLine and the reply goes back as one line.
 // Serial (USB) log: connections, errors, and every 100 allocations the free heap
-// and the slowest decision (TC-045, performance budget in docs/06-design.md).
+// and the slowest decision since the last hello (TC-045, performance budget in
+// docs/06-design.md).
 #include <Arduino.h>
 #include <WiFi.h>
 
@@ -73,6 +74,7 @@ static void handleLine() {
   } else {
     g_reply[n] = '\0';
     Serial.printf("%s\n", g_reply);  // ready
+    g_slowest_us = 0;
   }
 }
 

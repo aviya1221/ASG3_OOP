@@ -161,7 +161,7 @@ class AllocatorRegistry:
 
 
 BASELINE_METHODS = ("nearest_car", "eta", "best_insertion")    # compared with `weighted` (doc 07)
-BOARD_METHODS = BASELINE_METHODS                               # built in the ESP32 firmware
+BOARD_METHODS = (*BASELINE_METHODS, "weighted")                # built in the ESP32 firmware
 REGISTRY = AllocatorRegistry()
 for _cls in (NearestCarAllocator, EtaAllocator, BestInsertionAllocator):
     REGISTRY.register(_cls)

@@ -38,6 +38,8 @@ struct Msg {
   bool has_method;
   long lobby;
   bool has_lobby;
+  WeightedSettings weighted;  // hello: settings of the method `weighted`
+  unsigned weighted_seen;
   Request req;
   unsigned req_seen;
   CarSpec specs[kMaxCars];
@@ -163,6 +165,25 @@ bool readReq(JsonReader& r, Msg& m) {
   return r.expect('}');
 }
 
+bool readWeighted(JsonReader& r, Msg& m) {
+  m.weighted_seen = 0;
+  if (!r.expect('{')) return false;
+  if (r.consume('}')) return true;
+  WeightedSettings& w = m.weighted;
+  do {
+    char key[32];
+    if (!r.readString(key, sizeof key) || !r.expect(':')) return false;
+    bool ok;
+    if (!strcmp(key, "floor_weight")) ok = r.readNumber(w.floor_weight), m.weighted_seen |= 1;
+    else if (!strcmp(key, "cabin_weight")) ok = r.readNumber(w.cabin_weight), m.weighted_seen |= 2;
+    else if (!strcmp(key, "allow_detour")) ok = r.readBool(w.allow_detour), m.weighted_seen |= 4;
+    else if (!strcmp(key, "load_price")) ok = r.readNumber(w.load_price), m.weighted_seen |= 8;
+    else ok = r.skipValue();
+    if (!ok) return false;
+  } while (r.consume(','));
+  return r.expect('}');
+}
+
 bool readCars(JsonReader& r, Msg& m) {
   m.ncars = 0;
   if (!r.expect('[')) return false;
@@ -182,7 +203,7 @@ bool readCars(JsonReader& r, Msg& m) {
 bool readMsg(JsonReader& r, Msg& m) {
   m.has_n = m.has_proto = m.has_method = m.has_lobby = m.has_cars = m.oom = false;
   m.type[0] = '\0';
-  m.req_seen = 0;
+  m.req_seen = m.weighted_seen = 0;
   m.ncars = 0;
   if (!r.expect('{')) return false;
   if (r.consume('}')) return r.atEnd();
@@ -200,6 +221,8 @@ bool readMsg(JsonReader& r, Msg& m) {
       ok = r.readString(m.method, sizeof m.method), m.has_method = true;
     } else if (!strcmp(key, "lobby")) {
       ok = r.readInt(m.lobby, -kFloorMax, kFloorMax), m.has_lobby = true;
+    } else if (!strcmp(key, "weighted")) {
+      ok = readWeighted(r, m);
     } else if (!strcmp(key, "req")) {
       ok = readReq(r, m);
     } else if (!strcmp(key, "cars")) {
@@ -267,7 +290,17 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
           !(s.a > 0.0))
         return error(out, cap, n, "bad_message");
     }
-    for (int i = 0; i < m.ncars; ++i) specs_[i] = m.specs[i];
+    if (method == WEIGHTED) {
+      const WeightedSettings& w = m.weighted;
+      if (m.weighted_seen != 15 || !(w.floor_weight > 0.0) || !(w.cabin_weight > 0.0) ||
+          !(w.load_price >= 0.0))
+        return error(out, cap, n, "bad_message");
+      settings_ = w;
+    }
+    for (int i = 0; i < m.ncars; ++i) {
+      specs_[i] = m.specs[i];
+      specs_[i].prepare();
+    }
     nspecs_ = m.ncars;
     method_ = method;
     size_t at = (size_t)snprintf(out, cap, "{\"type\":\"ready\",\"n\":%ld,\"fw\":\"%s\",\"method\":",
@@ -289,7 +322,7 @@ size_t AllocationService::handleLine(const char* line, size_t len, char* out, si
         if (!strcmp(specs_[j].id, cars[i].id)) specOf[i] = &specs_[j];
       if (!specOf[i]) return error(out, cap, n, "bad_message");  // car not in hello
     }
-    int chosen = allocate(method_, m.req, cars, specOf, m.ncars);
+    int chosen = allocate(method_, m.req, cars, specOf, m.ncars, settings_);
     if (chosen < 0) return error(out, cap, n, "bad_message");  // no car serves both floors
     ++allocations_;
     size_t at = (size_t)snprintf(out, cap, "{\"type\":\"result\",\"n\":%ld,\"elevator_id\":", n);
