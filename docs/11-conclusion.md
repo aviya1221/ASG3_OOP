@@ -155,8 +155,6 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 
 The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
 
-- The Gantt chart of the [Scope of Work](02-SoW.md) waits for the submission date.
-
 ## Retrospective
 
 **Keep**
