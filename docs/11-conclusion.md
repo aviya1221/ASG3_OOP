@@ -25,7 +25,7 @@ deliverables D-1..D-7) vs. Actual, and give a concise retrospective.
 
 ## Results Summary
 
-The proposed allocation method, `weighted` with equal weights, had a lower total waiting time than both baselines (`nearest_car` and `eta`) in all 8 traffic conditions we tested. It extends our first method, `best_insertion`, and lowers its total by 5.3 % at 10 calls/min and 7.2 % at 20 calls/min. The ESP32 still runs `best_insertion`, and there it chose the same elevator as the PC for every request. Waiting time is measured from the call until the passenger reaches the destination floor.
+The proposed allocation method, `weighted` with equal weights, had a lower total waiting time than both baselines (`nearest_car` and `eta`) in all 8 traffic conditions we tested. It extends our first method, `best_insertion`, and lowers its total by 5.3 % at 10 calls/min and 7.2 % at 20 calls/min. The ESP32 runs `weighted` too, and it chose the same elevator as the PC for every request. Waiting time is measured from the call until the passenger reaches the destination floor.
 
 ### Waiting time
 
@@ -90,14 +90,14 @@ The experiments below were made before `weighted`, and they led to it. "Our meth
 
 | Check | Result |
 |-------|--------|
-| Hardware-in-the-loop run vs. PC-only run (TC-040) | Same elevator for 627 of 627 requests; output files identical |
-| All three methods over the evaluation scenarios, seeds 1 and 2, on the board | 43,329 decisions, 0 different |
-| Slowest decision on the board | 2.95 ms |
-| Round trip over WiFi, TC-040 run | Median 12.3 ms, maximum 39.4 ms |
-| Longest round trip over all scenario decisions | 107.9 ms, no timeouts |
-| Board reset during a run (TC-044) | 4 of 4 runs reconnected once and finished with the same output |
+| Hardware-in-the-loop run vs. PC-only run with `weighted` (TC-040) | Same elevator for 627 of 627 requests; output files identical |
+| All four methods over the evaluation scenarios, seeds 1 and 2, on the board | 57,701 decisions, 0 different |
+| Slowest decision on the board | 5.3 ms for `weighted`, 2.9 ms for the other methods; the budget is 10 ms |
+| Round trip over WiFi, TC-040 run | Home router: median 12.0 ms, maximum 36.7 ms. The board's own access point: median 11.1 ms, maximum 21.5 ms |
+| Longest round trip over all scenario decisions | 126.2 ms, no timeouts |
+| Board reset during a run (TC-044) | 4 of 4 runs reconnected once and finished with the same output (first firmware version) |
 
-The round trips were measured through a home WiFi router. The board's own access point mode has not been tested on the board. Details: [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md) and [esp32-parity-board.md](../results/evaluation/esp32-parity-board.md).
+`weighted` tries every pair of positions, and the board computes 64-bit numbers in software, so the firmware reuses the shared part of the routes it compares. The board was tested with the official settings only; the other presets were compared with the same C++ code on the PC, also with 0 differences. The scenario decisions went through a home WiFi router, and the access point mode was run once. Details: [esp32-hil-run.md](../results/evaluation/esp32-hil-run.md) and [esp32-parity-board.md](../results/evaluation/esp32-parity-board.md).
 
 ### Browser simulator
 
@@ -105,7 +105,7 @@ A 3D page runs the same method in the browser, with live controls and a compare 
 
 ### Tests
 
-208 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 15 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run. The browser simulator has 42 more tests in JavaScript, and all pass.
+226 automated tests pass and 5 are skipped when the firmware's allocation code is built for the PC; on a fresh clone without it, 23 more are skipped. Of the 5, three need the board and passed there by hand (TC-040, TC-044, TC-045). The other two need the 3D window (TC-037, TC-038): a script compared the drawn car positions with the simulation and checked that closing the window stops the run. The browser simulator has 42 more tests in JavaScript, and all pass.
 
 ## Plan vs. Actual
 
@@ -133,9 +133,9 @@ Two results were added to the plan: the comparison with the lowest possible tota
 | M1 Design | 2026-12-09 |
 | M2 Simulation | 2026-12-09 for the first full run, 2026-12-17 with the 3D view |
 | M3 ESP32, tests, demo, conclusion | 2026-12-21 |
-| M4 Weighted allocation and browser simulator | 2026-12-23 |
+| M4 Weighted allocation and browser simulator | 2026-12-23; `weighted` on the ESP32 on 2026-12-30 |
 
-The dates come from the commit history, which starts on 2026-12-08 and has commits on 8 days.
+The dates come from the commit history, which starts on 2026-12-08 and has commits on 10 days.
 
 ### Risks
 
@@ -156,7 +156,7 @@ The dates come from the commit history, which starts on 2026-12-08 and has commi
 The SoW also asks that the repository runs from the README Quick Start on a clean machine. This works on a fresh clone with a new Python environment, tried on the development laptop only.
 
 - The backup video of the 3D view is not recorded.
-- The board is set up for the home network. It must be flashed for the demo network and rehearsed there.
+- The board is set up for the home network. It must be flashed for the demo room, for example with its own access point, and rehearsed there.
 
 ## Retrospective
 
@@ -178,9 +178,7 @@ The SoW also asks that the repository runs from the README Quick Start on a clea
 
 ## Future Work
 
-- **Bring `weighted` to the ESP32.** The firmware has only the first three methods, so a run with the board still uses `best_insertion` (ADR-7).
 - **Tune the long-wait penalty.** It changes only the order of a car's stops, never the passenger's car. We tried only a few weights, and on the classmate building re-planning was still worse than Best Insertion (ADR-6). More buildings would show when it pays off.
 - **Limit car travel.** Add the distance travelled to the cost function and measure how much waiting time it costs to save energy.
 - **Park idle cars.** Send empty cars to the floors where the next calls are expected, for example the lobby in the morning.
 - **Test more buildings and real traffic.** All results come from one building and generated requests that arrive one at a time. Other building sizes, groups of passengers and recorded traffic would show how general the gain is.
-- **Test the board's own access point**, so that the demo does not depend on a router.
