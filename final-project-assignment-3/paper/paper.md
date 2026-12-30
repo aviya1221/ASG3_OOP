@@ -261,7 +261,7 @@ At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.
 
 **Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [2]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared (54 scenarios of that study, 20 repetitions of each). To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
 
-**An inaccuracy in the plans.** After the experiment we found a small error in the simulator. While the doors of a car open, it also plans a second, later stop on the same floor for the people who are getting out there. This stop will not take place. It happens with both methods. We therefore repeated the check (Section 4.3) with corrected plans. Our method was then 4.7 % faster than DCS instead of 5.2 %, and it was faster in 324 scenarios instead of 330. At lunch and in the evening the result hardly changed. In the morning above a load of 100 %, the loss grew from 9.3 % to 13.1 %, and the largest loss from 67 % to 104 %. With the weight 0.05, our method was still faster there, by 3.2 %. The conclusions of Chapter 5 therefore stay the same. All other results in this paper come from the original simulator.
+**An inaccuracy in the plans.** After the experiment we found a small error in the simulator. While the doors of a car open, the simulator also plans a second, later stop on the same floor for the people who are getting out there. This stop will not take place. It happens with both methods. We therefore repeated the check (Section 4.3) with corrected plans. Our method was then 4.7 % faster than DCS instead of 5.2 %, and it was faster in 324 scenarios instead of 330. At lunch and in the evening the result hardly changed. In the morning above a load of 100 %, the loss grew from 9.3 % to 13.1 %, and the largest loss from 67 % to 104 %. With the weight 0.05, our method was still faster there in 37 of the 40 scenarios, by 3.2 % on average. The conclusions of Section 5.2 therefore stay the same. All other results in this paper come from the original simulator.
 
 ### 4.2 Buildings, traffic and load
 
@@ -349,7 +349,7 @@ Because the passengers are random, another set of passengers would give a slight
 
 ![Figure 4](../charts/dcs-overview.png)
 
-**Figure 4.** Mean difference in the time from call to target floor between our method and DCS, over the 20 buildings. On average, our method is faster everywhere except in the morning above a load of 100 %.
+**Figure 4.** Mean difference in the time from call to target floor between our method and DCS, over the 20 buildings. On average, our method is faster everywhere except in the morning above a load of 100 %. The grey line is the mean of lunch and evening. At a load of 130 %, the difference is −6.7 % at lunch and −11.2 % in the evening.
 
 **The gain grows with the building.** Up to a load of 100 %, it rose from 5.1 % with 10 floors to 7.7 % with 40 floors, and from 4.9 % with 3 cars to 7.6 % with 8 cars. The height includes the larger and faster cars of the tall buildings, so we cannot separate these effects.
 
@@ -475,7 +475,7 @@ The results suggest four improvements. We list them from the simplest to the mos
 
 **1. A smaller weight in the busy hours.** With the weight 0.15, our method loses almost only when the cars are overloaded in the morning. If this happens at about the same time every day, the solution is simple. The operator can measure for some weeks when people call, and find the hours in which the load rises above 100 %. The controller then uses a small weight during these hours, for example 0.05, and 0.15 at all other times. This is easy to build: the program stays the same, and only one number changes with the time of day.
 
-Our results show what this can bring. If we take the weight 0.05 in the 40 morning scenarios above a load of 100 % and 0.15 in the other 320, the mean gain rises from 5.2 % to 6.8 %. Our method is then faster than DCS in 358 of the 360 scenarios, and the largest loss falls from 67 % to 2 %. The weight can also be set to 0 in the busy hours, which means that DCS itself is used there. The mean gain is then 6.3 %. This calculation assumes that the switch always happens at the right time. A real test must also include the change from one weight to the other during the day, and days on which the busy hours begin earlier or later than usual.
+Our results show what this can bring. If we take the weight 0.05 in the 40 morning scenarios above a load of 100 % and 0.15 in the other 320, the mean gain rises from 5.2 % to 6.8 %. Our method is then faster than DCS in 358 of the 360 scenarios, and the largest loss falls from 67 % to 2 %. (With the correction of Section 4.1, the mean gain is 6.5 %, our method is faster in 353 scenarios, and the largest loss is 4 %.) The weight can also be set to 0 in the busy hours, which means that DCS itself is used there. The mean gain is then 6.3 %. This calculation assumes that the switch always happens at the right time. A real test must also include the change from one weight to the other during the day, and days on which the busy hours begin earlier or later than usual.
 
 **2. An upper limit on the price.** This solution needs no timetable. The number of people per car is counted only up to half of the places in the car:
 
@@ -489,7 +489,7 @@ This is the limit that we used in Section 4.5 to test our explanation. In that t
 
 ### 5.5 Limits of this study
 
-- **The results come from a simulator.** We did not test the methods with a real elevator. The ESP32 was real, but the building around it was simulated. The simulator also has a small inaccuracy in its plans (Section 4.1).
+- **The results come from a simulator.** We did not test the methods with a real elevator. The ESP32 was real, but the building around it was simulated. The simulator also has a small inaccuracy in its plans (Section 4.1). With corrected plans, the mean gain was 4.7 % instead of 5.2 %.
 - **The traffic was simple.** Within one run the average rate did not change, and all floors were equally likely. In a real building the traffic changes during the day, and some floors are busier than others.
 - **The people were simple too.** Everyone entered a target floor, took the correct car and needed the same time at the door. Passengers with special needs were not included.
 - **The building was simplified.** Nobody had to walk to the car, and every car served every floor, even in the tallest buildings. Free cars always returned to the lobby, although another floor may be better in the evening. The system also knew at once who had not been able to get into a full car.
