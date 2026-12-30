@@ -421,7 +421,7 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   Decided by the user: exact package versions; no copy of liftsim in our repository; the page is an illustration, the proof is the repeated experiment.
   For S35: `Recorded` in `record.py` collects flights, stops and boardings from any subclass of the simulator; the page now plays finished recordings only, a live run must feed it during the run. In a full DCS run the example's passengers need 33 and 52 s, not 36 and 57 s: in the notes only one choice differs.
 
-### S37: The paper ⬜ (needs S34, S35, S36)
+### S37: The paper ✅ (needs S34, S35, S36)
 - **Goal:** the paper in English, section by section with the user, in the structure that the lecturer gave:
   1. **Introduction:** an eye-catching illustration; the problem, well defined; a short literature review; the motivation (people do not like to wait); the structure of the paper at the end.
   2. **Technical chapter:** the environment (smart elevator, building); the algorithm in general terms; our conditions at a high level; the objective function.
@@ -430,7 +430,11 @@ Cards S32 to S37 are the new paper comparison: our method against **DCS**. Same 
   5. **Summary:** conclusions from the comparison and a summary of the paper. The user wants here the regularities that repeated in the scenarios and what they suggest for a better method, including the limit on the price (draft: `notes/dcs-patterns.md`, section 5 and the last text).
 - **Wording (user, 2026-12-29):** the pages and the video keep the word "car"; the paper explains it once, at its first use: a car is the cabin of an elevator.
 - **Done:** all assumptions declared; every number comes from a results file; sources verified.
-- **Handoff:**
+- **Handoff:** The paper is `paper/paper.pdf` (23 pages, 9 tables, 7 figures, 13 references), built from `paper/paper.md` by `paper/build_pdf.py`; `paper/paper-he.md` is the full Hebrew translation.
+  Public in its own repository, https://github.com/aviya1221/final-project-assignment-3, with the whole history. This branch holds the same files.
+  Found by the last outside review: liftsim plans a second stop for people who are just getting out. The check was repeated without it (`opening.py`, Section 4.1): 4.7 % instead of 5.2 %, same conclusions.
+  Last check from a fresh public copy (2026-12-30): installation and `demo.py` by the README, 120 of 120 runs equal; 267 tests passed, 3 skipped (they need the code of assignment 3); the main numbers recomputed from the raw files; every link and reference opens.
+  After a change of the text: change both language versions, run `build_pdf.py`, commit here, and publish the folder again with `git subtree split`.
 
 ---
 
