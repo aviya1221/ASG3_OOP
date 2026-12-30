@@ -302,11 +302,15 @@ Cards S19 to S25 follow [PLAN-S19-S25.md](PLAN-S19-S25.md) (approved 2026-12-23)
   After the user's review of the S23 panel: the status card is small and can be folded, and a table sets floors and cars per building.
 - **Open:** rehearse the new demo script (S14b); the frame rate on a phone was not measured.
 
-### S25: The `weighted` method on the ESP32 ⬜ (needs S20; needs the board connected by USB)
+### S25: The `weighted` method on the ESP32 ✅ (needs S20; needs the board connected by USB)
 - **Goal:** `firmware/lib/alloc/` gets `weighted`; the weights, the switch and mu travel in `hello` (protocol version 3); `link.py` and `parity.py` follow. The board only chooses the car; the PC keeps the stop order. Until then the board stays on `best_insertion`.
 - **Read:** the plan file, the S20 Handoff, `weighted.py`, `firmware/lib/alloc/`, `link.py`, `parity.py`, `firmware/README.md`, doc 06 (protocol).
 - **Done:** 100 % parity with the PC on the host build and then on the board; docs 06, 09, 11 and `firmware/README.md` updated; `check_docs.py` at 0 errors. First card to drop if time is short.
-- **Handoff:**
+- **Handoff:** firmware 0.2.0, protocol 3 (settings of `weighted` in `hello`, mu computed on the board); `config/run-hil.json` uses `weighted`; `parity --preset` checks the other settings.
+  Results: PC build 334,724 decisions and board 57,701, 0 different; TC-040 627 / 627; slowest decision 5.31 ms (budget 10); 26 KB static memory (budget 32).
+  Access point mode (the board part of S14b) passed one TC-040 run; the board is flashed again for the home network (station mode).
+  Not done: other presets on the board (PC build only); TC-044 was not repeated with firmware 0.2.0.
+  `config/local/` is git-ignored: set its method to `weighted` too, or copy `config/run-hil.json` again and set the address.
 
 ---
 
