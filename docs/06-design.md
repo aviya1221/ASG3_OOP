@@ -122,7 +122,7 @@ Draws the building, every car at its current position and every waiting passenge
 
 ### 2.9 ESP32 Allocation Firmware
 
-Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. It is a C++ port of the PC Allocator (S11 decision, because ADR-5 needs 64-bit floats), and it must return the same elevator as the PC for every request (NFR-03); the port is checked against the PC on every decision of the evaluation scenarios ([firmware/README.md](../firmware/README.md)).
+Runs on the ESP32. Receives a request message, runs the allocation method on the request and the elevator state in the message, and returns the elevator ID with the same message number. It keeps no building state between messages beyond the building parameters needed by the cost function, sent once at the start of the run. It has the four methods of the PC. It chooses only the car; the order of the stops inside the car stays on the PC (§2.3). It is a C++ port of the PC Allocator (S11 decision, because ADR-5 needs 64-bit floats), and it must return the same elevator as the PC for every request (NFR-03); the port is checked against the PC on every decision of the evaluation scenarios ([firmware/README.md](../firmware/README.md)).
 
 ### 2.10 Browser Simulation Engine
 
@@ -155,7 +155,7 @@ The page also has the control panel: number and size of the buildings, traffic, 
 
 | Message | Direction | Fields |
 |---------|-----------|--------|
-| `hello` | PC → ESP32 | Message number, building parameters the method needs (floors, lobby, per car: served floors, speed, acceleration, door times, `max_persons`), method name |
+| `hello` | PC → ESP32 | Message number, building parameters the method needs (floors, lobby, per car: served floors, speed, acceleration, door times, `max_persons`), method name, and for `weighted` its settings (the two weights, the detour switch, the load price) |
 | `ready` | ESP32 → PC | Message number, firmware version, method name |
 | `alloc` | PC → ESP32 | Message number, request (`request_id`, `src`, `dst`, `time_s`), per car: floor, direction, load, assigned stops |
 | `result` | ESP32 → PC | Message number, `elevator_id` |
@@ -564,7 +564,7 @@ classDiagram
     class LinkClient {
         -transport: Transport
         -next_number: int
-        +LinkClient(transport: Transport, building: Building, passenger_weight_kg: float, timeout_ms: int, max_retries: int)
+        +LinkClient(transport: Transport, building: Building, passenger_weight_kg: float, timeout_ms: int, max_retries: int, settings: WeightedConfig)
         +open(method: str) None
         +name() str
         +allocate(request: Request, state: BuildingState) ElevatorId
@@ -758,7 +758,7 @@ Covers §2.4 Allocator and §2.5 Allocation Gateway.
 
 - **`Allocator.allocate(request, state) → ElevatorId`** is the shared interface. Contract: the result is the ID of a car that serves both `src` and `dst`. The method reads only `request` and `state`, plus the building parameters given to its constructor. It keeps nothing between calls and uses no randomness, so the same input always gives the same ID (needed for NFR-03 and for safe resends).
 - **`BaselineAllocator`**: at least one baseline. **`ProposedAllocator`**: picks the car with the lowest `cost(request, car)`, the estimated added total waiting time. Ties go to the lowest elevator ID. Method names (`nearest_car`, `eta`, `best_insertion`, `weighted`), the cost function and the pseudocode are in [07-allocation-method.md](07-allocation-method.md); this document fixes only the interface.
-- **`WeightedAllocator`** (`weighted`, ADR-7): searches every insertion position of every car with the weights, the detour switch and the load price of the run file (`WeightedConfig`). Because it also chooses the stop order, the engine asks its `planner(car, request, state)` where to put the two stops in the chosen car. Both calls get the same snapshot, so the car drives exactly the route that was scored. It is the official method and the default of `config/run.json`. The other methods have no planner: their cars follow the direction rule of the route model. PC only so far.
+- **`WeightedAllocator`** (`weighted`, ADR-7): searches every insertion position of every car with the weights, the detour switch and the load price of the run file (`WeightedConfig`). Because it also chooses the stop order, the engine asks its `planner(car, request, state)` where to put the two stops in the chosen car. Both calls get the same snapshot, so the car drives exactly the route that was scored. It is the official method and the default of `config/run.json`. The other methods have no planner: their cars follow the direction rule of the route model. In HIL mode the ESP32 chooses the car with the same method, and the engine still asks the PC's `planner` for the stop order, because the reply holds only the elevator ID.
 - **`AllocatorRegistry.get(name, building, settings)`** turns the method name of the run file into an object, so a new method is one new class plus one `register` call.
 - **`AllocationGateway.allocate`** calls its target, checks that the returned ID exists and serves both floors, and returns it. The engine then calls `ElevatorCar.assign`.
 
@@ -783,16 +783,17 @@ Covers §2.8 3D View.
 
 Covers §2.9 ESP32 Allocation Firmware.
 
-- **`AllocationService.handle_line(line) → line`**: parses one JSON line and answers with one JSON line. `hello` stores the building parameters and selects the method by name, answering `ready`. `alloc` builds a `BuildingState` from the message, calls `allocator.allocate`, and answers `result`. Anything else answers `error`. It keeps only the building parameters between messages.
+- **`AllocationService.handle_line(line) → line`**: parses one JSON line and answers with one JSON line. `hello` stores the building parameters and the settings of `weighted`, and selects the method by name, answering `ready`. `weighted` without its settings, or with a weight that is not positive, is answered `error` `bad_message`. `alloc` builds a `BuildingState` from the message, calls `allocator.allocate`, and answers `result`. Anything else answers `error`. It keeps only the `hello` parameters between messages.
+- **`weighted` on the board.** The load price $\mu$ changes with the state, so it is not sent: the board computes it from the people in the `alloc` message. The method scores every pair of positions, and the board computes 64-bit floats in software, so the port avoids repeated work in two ways: the travel times between floors and the door times are kept in small tables made at `hello`, and routes that begin with the same stops share the sums of that beginning. The additions and their order are the same as in Python, so the scores are equal bit for bit.
 - The main loop reads bytes from the transport into a fixed line buffer, calls `handle_line` at each `\n`, and writes the reply. A line longer than the buffer is dropped and answered with `error` reason `too_long`.
-- Language (S11): C++ with a port of `route.py` and `allocation.py`, because ADR-5 needs 64-bit floats and default MicroPython has 32-bit floats. The port computes in `double` in Python's order of operations, is built with `-ffp-contract=off` (no fused multiply-add), and reads numbers with `strtod`, so every value arrives bit for bit. It has no heap: fixed limits of 8 cars, 64 served floors and 128 stops per car; a message over a limit is answered `error` `out_of_memory`.
+- Language (S11): C++ with a port of `route.py`, `allocation.py` and `weighted.py`, because ADR-5 needs 64-bit floats and default MicroPython has 32-bit floats. The port computes in `double` in Python's order of operations, is built with `-ffp-contract=off` (no fused multiply-add), and reads numbers with `strtod`, so every value arrives bit for bit. It has no heap: fixed limits of 8 cars, 64 served floors and 128 stops per car; a message over a limit is answered `error` `out_of_memory`.
 - Board: Waveshare ESP32-S3-Zero. Build, flash and the parity check: [firmware/README.md](../firmware/README.md).
 
 ### EDD-Link
 
 Covers §2.6 ESP32 Link Client.
 
-- **`LinkClient.open(method)`**: connects the transport, sends `hello`, and waits for `ready` with the same method name (otherwise it stops the run).
+- **`LinkClient.open(method)`**: connects the transport, sends `hello` (for `weighted` with the settings of the run file), and waits for `ready` with the same method name (otherwise it stops the run).
 - **`LinkClient.allocate(request, state)`**: sends `alloc` with the next message number and waits up to the run file's timeout. On timeout it logs the request (REQ-66) and resends the same line (same number), up to the run file's retry count (REQ-64), then raises a link error that stops the run (REQ-65). A reply with another message number is dropped. A `result` with an unknown elevator ID is logged and rejected (REQ-67); it counts as a failed try.
 - **`Transport`** carries text lines ending in `\n`. `WifiTransport` uses one TCP socket to `esp32.address` (default `192.168.4.1:3333`, the board's own access point). `LoopbackTransport` calls a PC copy of `AllocationService` directly. `ProcessTransport` talks to the firmware's C++ core built for the PC over stdin / stdout. BLE is not built (S11 chose WiFi); a run file asking for it is refused.
 - A lost connection (TCP reset) is reopened once, with a new `hello`, and the same line is resent; if reopening fails, or the link is lost again during the same request, the run stops with a link error.
@@ -1035,7 +1036,7 @@ The simulation clock does not advance during a link call, so link latency change
 
 | Type | Direction | Fields (name: type) |
 |------|-----------|---------------------|
-| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 2), `method`: str, `lobby`: int, `cars`: list of {`id`: str (contract car ID), `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `t_board`: float (s, mean boarding time per passenger), `cap`: int (capacity in persons: min of `max_persons` and `max_weight_kg` / passenger weight)} |
+| `hello` | PC → ESP32 | `n`: int, `proto`: int (protocol version, 3), `method`: str, `lobby`: int, `cars`: list of {`id`: str (contract car ID), `floors`: list of int, `v`: float (floors/s), `a`: float (floors/s²), `t_open`: float (s), `t_close`: float (s), `t_board`: float (s, mean boarding time per passenger), `cap`: int (capacity in persons: min of `max_persons` and `max_weight_kg` / passenger weight)}; only for `weighted`, `weighted`: {`floor_weight`: float, `cabin_weight`: float, `allow_detour`: bool, `load_price`: float (score per second of route time, per person per car)} |
 | `ready` | ESP32 → PC | `n`: int, `fw`: str (firmware version), `method`: str |
 | `alloc` | PC → ESP32 | `n`: int, `req`: {`id`: str, `t`: float (s), `src`: int, `dst`: int}, `cars`: list of {`id`: str, `pos`: float, `next`: int (nearest floor where the car can still stop), `dir`: int, `load`: int (persons), `stops`: list of [`floor`: int, `dir`: int, `on`: int, `off`: int] in visiting order} |
 | `result` | ESP32 → PC | `n`: int, `elevator_id`: str |
@@ -1044,10 +1045,10 @@ The simulation clock does not advance during a link call, so link latency change
 Example exchange:
 
 ```text
-PC  → {"type":"hello","n":0,"proto":2,"method":"best_insertion","lobby":0,"cars":[{"id":"E1","floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"t_board":1.2,"cap":8}]}
-ESP → {"type":"ready","n":0,"fw":"0.1.0","method":"best_insertion"}
+PC  → {"type":"hello","n":0,"proto":3,"method":"weighted","lobby":0,"cars":[{"id":"E1","floors":[0,1,2,3],"v":1.0,"a":0.5,"t_open":2.0,"t_close":2.0,"t_board":1.2,"cap":8}],"weighted":{"floor_weight":0.5,"cabin_weight":0.5,"allow_detour":true,"load_price":0.25}}
+ESP → {"type":"ready","n":0,"fw":"0.2.0","method":"weighted"}
 PC  → {"type":"alloc","n":1,"req":{"id":"R1","t":3.5,"src":0,"dst":3},"cars":[{"id":"E1","pos":2.0,"next":2,"dir":0,"load":0,"stops":[]}]}
 ESP → {"type":"result","n":1,"elevator_id":"E1"}
 ```
 
-Version 2 (S7, ADR-4 in [07-allocation-method.md](07-allocation-method.md)) added `t_board`, `cap`, `next` and the per-stop counts that the cost function needs. Car and request IDs are the contract's strings (S8 decision): no index table is needed on either side, a `result` is checked by direct lookup, and the cost is a few bytes per car. Any further field is added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
+Version 2 (S7, ADR-4 in [07-allocation-method.md](07-allocation-method.md)) added `t_board`, `cap`, `next` and the per-stop counts that the cost function needs. Car and request IDs are the contract's strings (S8 decision): no index table is needed on either side, a `result` is checked by direct lookup, and the cost is a few bytes per car. Version 3 (S25, ADR-7) added the settings of `weighted` to `hello`; the `alloc` message did not change. Any further field is added to `hello` or `alloc` and `proto` goes up by 1; the firmware answers `error` `bad_message` to a protocol version it does not know.
