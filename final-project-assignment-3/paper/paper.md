@@ -261,7 +261,7 @@ At a stop, the doors need 2 s to open and 3 s to close, and each person needs 1.
 
 **Checks.** Vallavaraj reports that the simulator agrees within 2 % with the classical calculation of the time for a round trip of a car [2]. We checked our addition in two ways. With the weight 0, our program gave exactly the published results of DCS in all 1,080 runs that we compared (54 scenarios of that study, 20 repetitions of each). To make the experiment faster, we also wrote the calculation of the cost in C++; in 60 runs over all buildings it made the same 127,303 choices as the original Python code.
 
-**An inaccuracy in the plans.** After the experiment we found a small error in the simulator. While the doors of a car open, the simulator also plans a second, later stop on the same floor for the people who are getting out there. This stop will not take place. It happens with both methods. We therefore repeated the check (Section 4.3) with corrected plans. Our method was then 4.7 % faster than DCS instead of 5.2 %, and it was faster in 324 scenarios instead of 330. At lunch and in the evening the result hardly changed. In the morning above a load of 100 %, the loss grew from 9.3 % to 13.1 %, and the largest loss from 67 % to 104 %. With the weight 0.05, our method was still faster there in 37 of the 40 scenarios, by 3.2 % on average. The conclusions of Section 5.2 therefore stay the same. All other results in this paper come from the original simulator.
+**An inaccuracy in the plans.** After the experiment we found a small error in the simulator. While the doors of a car open, the simulator also plans a second, later stop on the same floor for the people who are getting out there. This stop will not take place. It happens with both methods. We therefore repeated the check (Section 4.3) with corrected plans. Our method was then 4.7 % faster than DCS on average instead of 5.2 %, and our conclusions stay the same. Section 4.4 gives the details. All other results in this paper come from the original simulator.
 
 ### 4.2 Buildings, traffic and load
 
@@ -337,15 +337,13 @@ Over all scenarios, our method shortened the time from call to target floor by 5
 | 95 % time: only 5 % of the passengers need longer | 202.1 s | 190.1 s | −6.2 % |
 | Passengers who needed more than 900 s | 0.51 % | 0.43 % | |
 
-With the correction of Section 4.1, the difference is −4.7 %.
-
 Because the passengers are random, another set of passengers would give a slightly different number. We estimated this uncertainty by drawing the 20 repetitions of each scenario again at random, with replacement, 10,000 times. In 95 % of the draws the result was between −5.4 % and −5.0 %, so chance does not explain the difference.
 
 **The gain comes from the wait.** Up to a load of 100 %, the wait became shorter in all 240 scenarios, while the ride became slightly longer in 232 of them. This is what we expect from the method: more people share a car, so the cars stop more often on the way, but a car is free sooner for the next passenger.
 
 **The slowest passengers gain too.** The better mean is not paid for by a few passengers who arrive very late. The time that only 5 % of the passengers exceed became 6.2 % shorter on average, and it was shorter in 332 of the 360 scenarios. The exception is again the morning above a load of 100 %, where it became 9.2 % longer. In the other 320 scenarios it was 8.1 % shorter. We added this measure after we had seen the main result, because a mean can hide a few passengers who arrive very late, and we wanted to know whether this happens here.
 
-**The result depends on the traffic and the load.** Our method was faster in 330 of the 360 scenarios: in all 120 at lunch, in all 120 in the evening, and in 90 of the 120 in the morning. On average it was 7.4 % faster at lunch and 8.3 % faster in the evening. Figure 4 shows where the losses are. In the morning, our method was 4.6 % faster up to a load of 100 %, but 9.3 % slower above it. The largest loss was 67 %, in the building with 10 floors and 8 cars at a load of 130 %. With the correction of Section 4.1, the losses in the busy morning are larger.
+**The result depends on the traffic and the load.** Our method was faster in 330 of the 360 scenarios: in all 120 at lunch, in all 120 in the evening, and in 90 of the 120 in the morning. On average it was 7.4 % faster at lunch and 8.3 % faster in the evening. Figure 4 shows where the losses are. In the morning, our method was 4.6 % faster up to a load of 100 %, but 9.3 % slower above it. The largest loss was 67 %, in the building with 10 floors and 8 cars at a load of 130 %.
 
 ![Figure 4](../charts/dcs-overview.png)
 
@@ -354,6 +352,8 @@ Because the passengers are random, another set of passengers would give a slight
 **The gain grows with the building.** Up to a load of 100 %, it rose from 5.1 % with 10 floors to 7.7 % with 40 floors, and from 4.9 % with 3 cars to 7.6 % with 8 cars. The height includes the larger and faster cars of the tall buildings, so we cannot separate these effects.
 
 **The best weight depends on the load.** The third weight, 0.25, was better than 0.15 by 1.7 percentage points up to a load of 85 %, but worse by 22 points in the morning above 100 %. No single weight is therefore best everywhere.
+
+**The result with corrected plans.** With the correction of Section 4.1, our method was faster than DCS in 324 scenarios instead of 330, and by 4.7 % on average instead of 5.2 %. At lunch and in the evening the result hardly changed. In the morning above a load of 100 %, the loss grew from 9.3 % to 13.1 %, and the largest loss from 67 % to 104 %. With the weight 0.05, our method was still faster there in 37 of the 40 scenarios, by 3.2 % on average.
 
 ### 4.5 Why the weight helps, and when it does harm
 
@@ -391,7 +391,7 @@ The price makes this worse, because it grows with the number of people, *N* in E
 
 This test used a third set of passengers, which is why the loss is 9.7 % here and 9.3 % in Section 4.4. We designed it after we had seen the losses. The limit explains the loss. It is not part of our method, and the results in Section 4.4 do not include it.
 
-**Why the evening is different.** In the evening, many cars are full too, but our method was faster in all 40 scenarios above a load of 100 %. The likely reason is the target floor. In the morning, an additional passenger often adds another target floor to the trip. In the evening, most passengers go to the lobby, so a shared car needs no additional stop to let them out.
+**Why the evening is different.** In the evening, many cars are full too, but our method was faster in all 40 scenarios above a load of 100 %. The likely reason is the target floor. In the morning, an additional passenger often adds another target floor to the trip. In the evening, most passengers go to the lobby, so a shared car needs no additional stop to let them out. In our runs above a load of 100 %, our method made 6.8 % more stops per trip than DCS in the morning, and 0.6 % fewer in the evening.
 
 **A smaller weight in the busy morning.** If the price becomes too high there, a smaller weight should help as well. In the search stage, 0.05 was faster than DCS in 39 of the 40 scenarios with morning traffic above a load of 100 %. After we had seen the losses, we also ran it with the passengers of Section 4.4. It was faster than DCS in all 40 scenarios, by 4.6 % on average (95 % of the draws between 3.9 % and 5.2 %). A price on the route is therefore useful even when the cars are full, as long as it is small.
 

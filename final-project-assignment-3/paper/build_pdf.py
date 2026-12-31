@@ -20,7 +20,7 @@ PRINTED = WORK / "paper.pdf"
 CHROME = os.environ.get("CHROME", "C:/Program Files/Google/Chrome/Application/chrome.exe")
 PACKAGES = {"katex": "0.19.4", "latex.css": "1.14.0"}               # latex.css: only its fonts
 
-FIGURE_WIDTH = {"lobby-waiting.jpg": "76%"}                          # all others: the full text width
+FIGURE_WIDTH = {"lobby-waiting.jpg": "76%", "page-lunch.png": "90%", "esp32-live.png": "90%"}   # others: the full text width
 
 RENDER = """
 const katex = require("katex"), input = JSON.parse(require("fs").readFileSync(0, "utf8"));
