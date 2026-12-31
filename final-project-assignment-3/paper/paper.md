@@ -14,9 +14,9 @@ When a passenger calls an elevator, a smart building must decide at once which c
 
 People do not like to wait. How a wait feels, and what makes it worse, has been studied for a long time [1]. In a tall building, many people wait for an elevator several times every day (Figure 1), and each of them wants the same thing: to arrive soon. More or faster elevators would help, but they are expensive and hard to add to a building that already exists. Better decisions need only a different program.
 
-**The problem.** In a smart building, passengers enter their target floor before they get in, and the system tells them at once which elevator to take. The cabin of an elevator is called a car. For every passenger, the system must choose one car immediately. The choice should be good for this passenger, for the people who are already on their way, and also for those who will call next. Nobody knows, however, who these will be. We look for a method that makes the time from call to target floor as short as possible, on average over all passengers. Chapter 2 defines this problem formally.
+In a smart building, passengers enter their target floor before they get in, and the system tells them at once which elevator to take. The cabin of an elevator is called a car. For every passenger, the system must choose one car immediately. The choice should be good for this passenger, for the people who are already on their way, and also for those who will call next. Nobody knows, however, who these will be. We look for a method that makes the time from call to target floor as short as possible, on average over all passengers. Chapter 2 defines this problem formally.
 
-**Earlier work.** In this paper we compare our method with DCS, a method from the study of Vallavaraj [2]. That study examines priority for passengers with special needs, and it comes with an open simulator. For each car, DCS adds the time that the new passenger will need to the delay that this passenger will cause to everyone else, and it takes the car with the smallest sum. This principle was known before. Smith and Peters [3] described it in 2002. Hiller and Tuchscherer [4] used a similar one in a method that is fast enough for small controllers, and a version of their method runs in real buildings.
+In this paper we compare our method with DCS, a method from the study of Vallavaraj [2]. That study examines priority for passengers with special needs, and it comes with an open simulator. For each car, DCS adds the time that the new passenger will need to the delay that this passenger will cause to everyone else, and it takes the car with the smallest sum. This principle was known before. Smith and Peters [3] described it in 2002. Hiller and Tuchscherer [4] used a similar one in a method that is fast enough for small controllers, and a version of their method runs in real buildings.
 
 Many other methods exist, and Fernández and Cortés [5] give a survey of them. Some authors let the computer learn how to choose. Crites and Barto [6] studied conventional elevators, with buttons for up and down. They trained a team of programs, one for each car, by trial and error in a simulation. The team did better than the best rule-based methods that the authors knew. Wan et al. [7] trained one neural network for several kinds of traffic together, so that no separate program is needed for the morning, for lunch and for the evening. It also did well in traffic that it had not seen in its training. Koehler and Ottiger [8] give an overview of artificial intelligence in the elevator industry and present a project that uses automatic planning.
 
@@ -26,17 +26,17 @@ Sorsa et al. [10] describe future calls with random processes. They found that a
 
 These studies show that it is worth thinking of the next passenger. However, their methods need a statistical model of the future calls, a way to follow people in the building, or long training. The programs of Crites and Barto [6], for example, trained for 60,000 hours of simulated operation for a single kind of traffic, as reported in [9].
 
-**Our approach.** We ask how far a much simpler step can go, without any forecast. We developed our method, Load-Priced Allocation, in an earlier project [12], before we knew the study of Vallavaraj. It starts from the principle that Smith and Peters described: the time of the new passenger and the delay to the others. The difference is in what else counts. Their method asks only what a choice costs the people who have already called. Our method also asks how much longer the choice keeps the car busy, because a busy car is not free for the next passenger. It therefore adds a price for every second by which the car's route becomes longer.
+We ask how far a much simpler step can go, without any forecast. We developed our method, Load-Priced Allocation, in an earlier project [12], before we knew the study of Vallavaraj. It starts from the principle that Smith and Peters described: the time of the new passenger and the delay to the others. The difference is in what else counts. Their method asks only what a choice costs the people who have already called. Our method also asks how much longer the choice keeps the car busy, because a busy car is not free for the next passenger. It therefore adds a price for every second by which the car's route becomes longer.
 
 The strength of the price is set by one number, the weight, which we chose again for this study. With the weight 0 there is no price, and our method makes exactly the same choices as DCS. This allows us to measure what the weight alone changes.
 
-**What this paper contributes:**
+This paper contributes:
 
 - a simple method with one weight, which takes the next passenger into account without a forecast;
 - a comparison with DCS in 360 scenarios, with the same passengers for both methods, which shows where the weight helps, where it does harm, and why;
 - an experiment that everyone can repeat on their own computer, and a test of both methods on an ESP32 microcontroller.
 
-**The structure of the paper.** Chapter 2 describes the elevators, the objective, our conditions and the general algorithm. Chapter 3 explains the two methods in detail and follows one decision step by step. Chapter 4 describes the experiments and their results, including the ESP32. Chapter 5 gives the summary and the conclusions, and suggests how the method can be improved.
+Chapter 2 describes the elevators, the objective, our conditions and the general algorithm. Chapter 3 explains the two methods in detail and follows one decision step by step. Chapter 4 describes the experiments and their results, including the ESP32. Chapter 5 gives the summary and the conclusions, and suggests how the method can be improved.
 
 ## 2. The problem and the general algorithm
 
@@ -77,13 +77,13 @@ To state this exactly, we use the symbols in Table 1.
 | *x_ic* | the decision: 1 if passenger *i* is given car *c*, and 0 if not |
 | *y_i*(*t*) | 1 while passenger *i* is inside a car, and 0 at any other time |
 
-**The time of one passenger** has two parts, the wait and the ride:
+The time of one passenger has two parts, the wait and the ride:
 
 $$D_i - A_i = \underbrace{(B_i - A_i)}_{\text{wait}} + \underbrace{(D_i - B_i)}_{\text{ride}}$$
 
 The wait ends when the doors begin to open, so getting in is already part of the ride. Suppose that a passenger calls at 10:00:00, the doors begin to open at 10:00:20, and the passenger gets out at 10:00:50. The wait is 20 s and the ride 30 s, so the time is 50 s. This time also depends on the other passengers, because they decide where the car stops and how full it is. We therefore write *D_i*(*x*), where *x* stands for all decisions together.
 
-**The objective** is the shortest mean time:
+The objective is the shortest mean time:
 
 $$\min_{x}\ \ \frac{1}{|P|} \sum_{i \in P} \min\bigl(D_i(x) - A_i,\ 900\ \mathrm{s}\bigr) \qquad (1)$$
 
@@ -137,7 +137,7 @@ Some of these conditions make the problem simpler than it is in a real building,
 
 The algorithm runs once for every call. It asks the same question about each car: what would change if this car took the new passenger? To answer it, the controller plans the route of the car twice, once as it is now and once with the pickup and the drop-off of the new passenger added.
 
-**A plan** is the list of the car's stops, each with an estimated time. It starts from the present position of the car and adds up the time for the travel between the stops, for the doors, and for the people who get in and out. Table 2 shows such a plan. It comes from the example that Section 3.3 follows in full: car B stands in the lobby with nothing to do, and a passenger on floor 4 wants to go down.
+A plan is the list of the car's stops, each with an estimated time. It starts from the present position of the car and adds up the time for the travel between the stops, for the doors, and for the people who get in and out. Table 2 shows such a plan. It comes from the example that Section 3.3 follows in full: car B stands in the lobby with nothing to do, and a passenger on floor 4 wants to go down.
 
 **Table 2.** The plan of car B with the new passenger. Without this passenger the plan is empty.
 
@@ -231,9 +231,9 @@ Three people are riding and there are three cars, so one second of route costs *
 | Price of the longer route (× 0.15) | 2.8 | 5.8 | 2.8 |
 | **Cost of our method** | **36.0** | 38.3 | 55.6 |
 
-**DCS chooses car B**, to save passenger 1 a planned 0.7 s. Car B leaves the lobby empty after 4 s. After 8 s passenger 2 calls in the lobby and has to wait. After 15 s cars A and B open on floor 4 at almost the same moment, although one of them would have been enough. Passenger 2 waits 25 s for car B to return.
+DCS chooses car B, to save passenger 1 a planned 0.7 s. Car B leaves the lobby empty after 4 s. After 8 s passenger 2 calls in the lobby and has to wait. After 15 s cars A and B open on floor 4 at almost the same moment, although one of them would have been enough. Passenger 2 waits 25 s for car B to return.
 
-**Our method chooses car A**, because its route becomes only 18.5 s longer, against 38.7 s for car B. Car B is still in the lobby when passenger 2 calls, and passenger 2 gets in without waiting.
+Our method chooses car A, because its route becomes only 18.5 s longer, against 38.7 s for car B. Car B is still in the lobby when passenger 2 calls, and passenger 2 gets in without waiting.
 
 Passenger 2 reaches the target floor in 29 s instead of 57 s. Passenger 1 needs 43 s instead of 36 s, mostly because one more person joins car A on floor 4. These measured times are longer than the planned ones, which end when the car arrives and cannot include people who call later. In total, the decision changed the times of eight passengers: passenger 1 arrived later, the other seven arrived earlier, and together they saved 34 s.
 
@@ -326,7 +326,7 @@ The rule looks only at the mean over all scenarios, and this has a disadvantage.
 
 ### 4.4 Results
 
-**Over all scenarios**, our method shortened the time from call to target floor by 5.2 % (Table 6).
+Over all scenarios, our method shortened the time from call to target floor by 5.2 % (Table 6).
 
 **Table 6.** The main result, on new passengers. The measures are defined in Section 2.2. The first two columns are means over all scenarios. The last one is the mean of the differences in the single scenarios, so it is not exactly the ratio of the first two.
 
