@@ -196,7 +196,7 @@ $$J_{ours}(c) = J_{DCS}(c) + \underbrace{\mu\,(E'_c - E_c)}_{\text{price of the 
 
 - **How much longer the route becomes.** *E_c* is the time at which car *c* finishes its planned route without the new passenger, and *E'_c* the time with this passenger. A route is finished when the doors have closed after the last planned stop. If the car then returns empty to the lobby, this trip is not part of the route. For a car with nothing to do, even if it is on its way back to the lobby, *E_c* is the present time.
 - **The price of one second.** This is *μ*. It is the same for all cars, but it is calculated again for every decision.
-- **How busy the building is.** *N* is the number of people who have been given a car and have not yet reached their target floor, whether they are waiting or riding. The new passenger is not counted. *C* is the number of cars, so *N*/*C* is the number of people per car.
+- **How busy the building is.** *N* is the number of people who have been given a car and have not yet reached their target floor, whether they are waiting or riding. The new passenger is not counted. *C* is the number of cars, so *N*/*C* is the number of people per car. This is the load in the name of our method.
 - **The weight.** *w* is a constant that we choose. It is the only parameter of the method.
 
 For example, take a building with 4 cars, 20 people who wait or ride, and the weight 0.15. One second of route then costs 0.15 · 20 / 4 = 0.75. If a car's route would become 20 s longer, 0.75 · 20 = 15 s are added to its cost. With only 4 people who wait or ride, the same route would add 3 s.
@@ -235,7 +235,7 @@ DCS chooses car B, to save passenger 1 a planned 0.7 s. Car B leaves the lobby e
 
 Our method chooses car A, because its route becomes only 18.5 s longer, against 38.7 s for car B. Car B is still in the lobby when passenger 2 calls, and passenger 2 gets in without waiting.
 
-Passenger 2 reaches the target floor in 29 s instead of 57 s. Passenger 1 needs 43 s instead of 36 s, mostly because one more person joins car A on floor 4. These measured times are longer than the planned ones, which end when the car arrives and cannot include people who call later. In total, the decision changed the times of eight passengers: passenger 1 arrived later, the other seven arrived earlier, and together they saved 34 s.
+Passenger 2 reaches the target floor in 29 s instead of 57 s. Passenger 1 needs 43 s instead of 36 s, mostly because another person calls on floor 4 while the doors of car A are closing, so they open again. These measured times are longer than the planned ones, which end when the car arrives and cannot include people who call later. In total, the decision changed the times of eight passengers: passenger 1 arrived later, the other seven arrived earlier, and together they saved 34 s.
 
 The weight decides this case. Here any weight above about 0.035 gives car A, and any smaller one gives car B, as DCS does.
 
@@ -367,9 +367,9 @@ Because the passengers are random, another set of passengers would give a slight
 | already stops at the target floor | 0 % | 27 % |
 | already makes a trip and gets one more stop | 12 % | 67 % |
 
-DCS usually starts a new trip, because this delays nobody who has already called. Our method usually adds the passenger to a trip that is already planned. Over all three kinds of traffic at this load, when the methods disagreed, our choice made the route 31 s shorter than the choice of DCS and picked up the new passenger 25 s earlier. Because the ride was longer, this passenger was planned to arrive only 9 s earlier. In return, the other passengers of the car were delayed by 24 s more, all of them together. The next passenger benefits: in separate runs of the two methods at this load, the cars of our method had 13 to 16 % less route left when somebody called, depending on the kind of traffic.
+DCS usually starts a new trip, because this delays nobody who has already called. Our method usually adds the passenger to a trip that is already planned. Over all three kinds of traffic at this load, when the methods disagreed, our choice made the route longer by 31 s less than the choice of DCS and picked up the new passenger 25 s earlier. Because the ride was longer, this passenger was planned to arrive only 9 s earlier. In return, the other passengers of the car were delayed by 24 s more, all of them together. The next passenger benefits: in separate runs of the two methods at this load, the cars of our method had 13 to 16 % less route left when somebody called, depending on the kind of traffic.
 
-**When it does harm.** Adding passengers to a planned trip helps as long as the cars have free places. When every car leaves the lobby full, it cannot carry more people. It only adds stops, and every trip takes longer. Table 8 shows this for our largest loss. People are also left behind more often and need a new decision (Section 2.4). In the morning above a load of 100 %, there were 1.7 decisions per passenger with DCS and 1.9 with our method. Up to a load of 100 % there was almost exactly one.
+**When it does harm.** Adding passengers to a planned trip helps as long as the cars have free places. When every car leaves the lobby full, adding passengers to a trip does not bring more people up. It only adds stops, and every trip takes longer. Table 8 shows this for our largest loss. People are also left behind more often and need a new decision (Section 2.4). In the morning above a load of 100 %, there were 1.7 decisions per passenger with DCS and 1.9 with our method. Up to a load of 100 % there was almost exactly one.
 
 **Table 8.** The building with 10 floors and 8 cars, morning, load 130 %, from minute 5 to minute 60. Means of the 10 runs of the test described below.
 
@@ -390,6 +390,8 @@ The price makes this worse, because it grows with the number of people, *N* in E
 **Figure 5.** People waiting in the building with our largest loss (10 floors, 8 cars, morning, load 130 %), mean of 10 runs. With an upper limit on the price, the queue is similar to that of DCS and shorter at the end of the hour.
 
 This test used a third set of passengers, which is why the loss is 9.7 % here and 9.3 % in Section 4.4. We designed it after we had seen the losses. The limit explains the loss. It is not part of our method, and the results in Section 4.4 do not include it.
+
+**Why the evening is different.** In the evening, many cars are full too, but our method was faster in all 40 scenarios above a load of 100 %. The likely reason is the target floor. In the morning, an additional passenger often adds another target floor to the trip. In the evening, most passengers go to the lobby, so a shared car needs no additional stop to let them out.
 
 **A smaller weight in the busy morning.** If the price becomes too high there, a smaller weight should help as well. In the search stage, 0.05 was faster than DCS in 39 of the 40 scenarios with morning traffic above a load of 100 %. After we had seen the losses, we also ran it with the passengers of Section 4.4. It was faster than DCS in all 40 scenarios, by 4.6 % on average (95 % of the draws between 3.9 % and 5.2 %). A price on the route is therefore useful even when the cars are full, as long as it is small.
 
@@ -415,11 +417,11 @@ At the end, a page opens in the browser (Figure 6). It shows the same building t
 
 In a building, the method would have to run on a small controller and not on a PC. We therefore checked whether both methods also run on an ESP32, a cheap microcontroller. We used a Waveshare ESP32-S3-Zero.
 
-**The setup.** The simulator runs on the PC and plays the building. When a passenger calls, the PC sends the state of all cars to the ESP32 over WiFi. The ESP32 plans the routes, calculates the cost of every car and answers with the number of the chosen car. The simulated time stands still during the question, so the speed of the board does not influence the results. The board runs the same C++ code as the PC. One program serves both methods, because they differ only in the weight: 0 for DCS and 0.15 for our method.
+**The setup.** The simulator runs on the PC and plays the role of the building. When a passenger calls, the PC sends the state of all cars to the ESP32 over WiFi. The ESP32 plans the routes, calculates the cost of every car and answers with the number of the chosen car. The simulated time stands still during the question, so the speed of the board does not influence the results. The board runs the same C++ code as the PC. One program serves both methods, because they differ only in the weight: 0 for DCS and 0.15 for our method.
 
 **The memory.** The program on the PC uses large tables, about 300 KB for each car. The board has far less memory, so we reduced them to 47 KB for all cars together. The board can therefore serve at most 8 cars, 64 floors including the lobby, and 128 planned stops for each car, which is enough for all our buildings.
 
-**The result.** The ESP32 made all decisions in 122 complete runs: 60 scenarios and the example of Section 3.3, each with both methods. The 60 scenarios are the 20 buildings with each of the three kinds of traffic, and the six load levels take turns. We compared every decision with that of the PC. All 242,191 were the same.
+**The result.** The ESP32 made all decisions in 122 complete runs: 60 scenarios and the example of Section 3.3, each with both methods. The 60 scenarios are the 20 buildings with each of the three kinds of traffic, and each scenario uses one of the six load levels in turn. We compared every decision with that of the PC. All 242,191 were the same.
 
 The ESP32 needed 1 to 3.3 ms for one decision, depending on the building (median of each run), and never more than 4.3 ms. With the message over WiFi and back, it took 5 to 9 ms, and 106 ms in the slowest case. A passenger does not notice this.
 
@@ -441,13 +443,13 @@ We ran both methods with the same passengers in 360 scenarios: 20 buildings, thr
 
 1. **The weight has a clear effect, and on average it helps.** With the weight 0.15, the mean time from call to target floor became 5.2 % shorter, and our method was faster than DCS in 330 of the 360 scenarios.
 2. **The gain comes from a shorter wait.** Our method adds a passenger to a trip that is already planned, where DCS usually starts a new one. The ride becomes slightly longer, but a car is free sooner for the next passenger.
-3. **The same weight does harm when the cars are already full.** In the morning above a load of 100 %, our method with the weight 0.15 was 9.3 % slower than DCS. The price grows with the queue, the cars stop at more floors on each trip, and the queue grows further.
+3. **The same weight does harm in a busy morning, when the cars are already full.** In the morning above a load of 100 %, our method with the weight 0.15 was 9.3 % slower than DCS. The price grows with the queue, the cars stop at more floors on each trip, and the queue grows further.
 4. **A smaller weight helps there too.** In a test that we added after we had seen the losses, our method with the weight 0.05 was 4.6 % faster than DCS in the same scenarios. The price itself is therefore not wrong in a busy morning; 0.15 is only too much.
 5. **No single weight is best in every situation.** A larger weight was better at a low load and much worse in a busy morning. The value 0.15 is a compromise.
 
 This leads to a simple conclusion: the weight should change with the time of day. A small weight is right for the busy morning hours, and a larger one, such as 0.15, for the rest of the day. Section 5.4 describes this.
 
-### 5.3 What repeated in the scenarios
+### 5.3 Patterns in the scenarios
 
 When we looked at all scenarios together, some patterns appeared again and again. We found them after we knew the results, mostly with the passengers of the search stage. They show what should be tested next, but they are not proven results.
 
@@ -473,7 +475,7 @@ The largest loss of a method depends strongly on the passengers. With the weight
 
 The results suggest four improvements. We list them from the simplest to the most complex.
 
-**1. A smaller weight in the busy hours.** With the weight 0.15, our method loses almost only when the cars are overloaded in the morning. If this happens at about the same time every day, the solution is simple. The operator can measure for some weeks when people call, and find the hours in which the load rises above 100 %. The controller then uses a small weight during these hours, for example 0.05, and 0.15 at all other times. This is easy to build: the program stays the same, and only one number changes with the time of day.
+**1. A smaller weight in the busy morning hours.** With the weight 0.15, our method loses almost only when the cars are overloaded in the morning. If this happens at about the same time every day, the solution is simple. The operator can measure for some weeks when people call, and find the morning hours in which the load rises above 100 %. The controller then uses a small weight during these hours, for example 0.05, and 0.15 at all other times. This is easy to build: the program stays the same, and only one number changes with the time of day.
 
 Our results show what this can bring. If we take the weight 0.05 in the 40 morning scenarios above a load of 100 % and 0.15 in the other 320, the mean gain rises from 5.2 % to 6.8 %. Our method is then faster than DCS in 358 of the 360 scenarios, and the largest loss falls from 67 % to 2 %. (With the correction of Section 4.1, the mean gain is 6.5 %, our method is faster in 353 scenarios, and the largest loss is 4 %.) The weight can also be set to 0 in the busy hours, which means that DCS itself is used there. The mean gain is then 6.3 %. This calculation assumes that the switch always happens at the right time. A real test must also include the change from one weight to the other during the day, and days on which the busy hours begin earlier or later than usual.
 
@@ -498,7 +500,7 @@ This is the limit that we used in Section 4.5 to test our explanation. In that t
 
 ### 5.6 Final remark
 
-A decision for one passenger also changes the time of the passengers who call later. DCS does not count this effect. A simple price on the route time is enough to include it, and one number controls how strong it is. Our experiment shows that this price shortens the time in most situations, and also where it must be kept small: when the cars are already full.
+A decision for one passenger also changes the time of the passengers who call later. DCS does not count this effect. A simple price on the route time is enough to include it, and one number controls how strong it is. Our experiment shows that this price shortens the time in most situations, and also where it must be kept small: in a busy morning, when the cars are already full.
 
 ## References
 
